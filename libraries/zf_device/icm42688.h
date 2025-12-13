@@ -62,121 +62,66 @@
 #define ICM42688_CS_PIN             (P20_10)                                     // CS 片选引脚
 #define ICM42688_CS(x)              ((x) ? (gpio_high(ICM42688_CS_PIN)) : (gpio_low(ICM42688_CS_PIN)))
 
-typedef enum
-{
-    ICM42688_AFS_2G,                                                             // 加速度计量程 ±2G  (ACC = Accelerometer 加速度计) (SGN = signum 带符号数 表示正负范围) (G = g 重力加速度 g≈9.80 m/s^2)
-    ICM42688_AFS_4G,                                                             // 加速度计量程 ±4G
-    ICM42688_AFS_8G,                                                             // 加速度计量程 ±8G
-    ICM42688_AFS_16G,                                                            // 加速度计量程 ±16G
-}icm42688_acc_sample_config;
-
-typedef enum
-{
-    ICM42688_GFS_15_625DPS,                                                      // 陀螺仪量程 ±15.625DPS  (GYRO = Gyroscope 陀螺仪) (SGN = signum 带符号数 表示正负范围) (DPS = Degree Per Second 角速度单位 °/S)
-    ICM42688_GFS_31_25DPS,                                                       // 陀螺仪量程 ±31.25DPS
-    ICM42688_GFS_62_5DPS,                                                        // 陀螺仪量程 ±62.5DPS
-    ICM42688_GFS_125DPS,                                                         // 陀螺仪量程 ±125DPS
-    ICM42688_GFS_250DPS,                                                         // 陀螺仪量程 ±250DPS
-    ICM42688_GFS_500DPS,                                                         // 陀螺仪量程 ±500DPS
-    ICM42688_GFS_1000DPS,                                                        // 陀螺仪量程 ±1000DPS
-    ICM42688_GFS_2000DPS,                                                        // 陀螺仪量程 ±2000DPS
-}icm42688_gyro_sample_config;
-
-typedef enum
-{
-    ICM42688_AODR_1_5625HZ,                                                      // 加速度计输出速率 1.5625Hz
-    ICM42688_AODR_3_125HZ,                                                       // 加速度计输出速率 3.125Hz
-    ICM42688_AODR_6_25HZ,                                                        // 加速度计输出速率 6.25Hz
-    ICM42688_AODR_12_5HZ,                                                        // 加速度计输出速率 12.5Hz
-    ICM42688_AODR_25HZ,                                                          // 加速度计输出速率 25Hz
-    ICM42688_AODR_50HZ,                                                          // 加速度计输出速率 50Hz
-    ICM42688_AODR_100HZ,                                                         // 加速度计输出速率 100Hz
-    ICM42688_AODR_200HZ,                                                         // 加速度计输出速率 200Hz
-    ICM42688_AODR_500HZ,                                                         // 加速度计输出速率 500Hz
-    ICM42688_AODR_1000HZ,                                                        // 加速度计输出速率 1000Hz
-    ICM42688_AODR_2000HZ,                                                        // 加速度计输出速率 2000Hz
-    ICM42688_AODR_4000HZ,                                                        // 加速度计输出速率 4000Hz
-    ICM42688_AODR_8000HZ,                                                        // 加速度计输出速率 8000Hz
-    ICM42688_AODR_16000HZ,                                                       // 加速度计输出速率 16000Hz
-    ICM42688_AODR_32000HZ,                                                       // 加速度计输出速率 32000Hz
-}icm42688_acc_odr_config;
-
-typedef enum
-{
-    ICM42688_GODR_X2HZ,                                                          // 陀螺仪输出速率 2Hz
-    ICM42688_GODR_X1HZ,                                                          // 陀螺仪输出速率 1Hz
-    ICM42688_GODR_X0HZ,                                                          // 陀螺仪输出速率 0Hz
-    ICM42688_GODR_12_5HZ,                                                        // 陀螺仪输出速率 12.5Hz
-    ICM42688_GODR_25HZ,                                                          // 陀螺仪输出速率 25Hz
-    ICM42688_GODR_50HZ,                                                          // 陀螺仪输出速率 50Hz
-    ICM42688_GODR_100HZ,                                                         // 陀螺仪输出速率 100Hz
-    ICM42688_GODR_200HZ,                                                         // 陀螺仪输出速率 200Hz
-    ICM42688_GODR_500HZ,                                                         // 陀螺仪输出速率 500Hz
-    ICM42688_GODR_1000HZ,                                                        // 陀螺仪输出速率 1000Hz
-    ICM42688_GODR_2000HZ,                                                        // 陀螺仪输出速率 2000Hz
-    ICM42688_GODR_4000HZ,                                                        // 陀螺仪输出速率 4000Hz
-    ICM42688_GODR_8000HZ,                                                        // 陀螺仪输出速率 8000Hz
-    ICM42688_GODR_16000HZ,                                                       // 陀螺仪输出速率 16000Hz
-    ICM42688_GODR_32000HZ,                                                       // 陀螺仪输出速率 32000Hz
-}icm42688_gyro_odr_config;
-
-// 兼容旧代码的枚举定义（保持原有枚举值名称和顺序）
+// 加速度计量程枚举
 enum icm42688_afs
 {
-    ICM42688_AFS_16G,                                                           // default
-    ICM42688_AFS_8G,
-    ICM42688_AFS_4G,
-    ICM42688_AFS_2G,
+    ICM42688_AFS_16G,                                                           // 加速度计量程 ±16G (default) (ACC = Accelerometer 加速度计) (SGN = signum 带符号数 表示正负范围) (G = g 重力加速度 g≈9.80 m/s^2)
+    ICM42688_AFS_8G,                                                             // 加速度计量程 ±8G
+    ICM42688_AFS_4G,                                                             // 加速度计量程 ±4G
+    ICM42688_AFS_2G,                                                             // 加速度计量程 ±2G
 };
 
+// 加速度计输出速率枚举
 enum icm42688_aodr
 {
-    ICM42688_AODR_32000HZ,
-    ICM42688_AODR_16000HZ,
-    ICM42688_AODR_8000HZ,
-    ICM42688_AODR_4000HZ,
-    ICM42688_AODR_2000HZ,
-    ICM42688_AODR_1000HZ,                                                       // default
-    ICM42688_AODR_200HZ,
-    ICM42688_AODR_100HZ,
-    ICM42688_AODR_50HZ,
-    ICM42688_AODR_25HZ,
-    ICM42688_AODR_12_5HZ,
-    ICM42688_AODR_6_25HZ,
-    ICM42688_AODR_3_125HZ,
-    ICM42688_AODR_1_5625HZ,
-    ICM42688_AODR_500HZ,
+    ICM42688_AODR_32000HZ,                                                       // 加速度计输出速率 32000Hz
+    ICM42688_AODR_16000HZ,                                                       // 加速度计输出速率 16000Hz
+    ICM42688_AODR_8000HZ,                                                         // 加速度计输出速率 8000Hz
+    ICM42688_AODR_4000HZ,                                                         // 加速度计输出速率 4000Hz
+    ICM42688_AODR_2000HZ,                                                        // 加速度计输出速率 2000Hz
+    ICM42688_AODR_1000HZ,                                                        // 加速度计输出速率 1000Hz (default)
+    ICM42688_AODR_200HZ,                                                         // 加速度计输出速率 200Hz
+    ICM42688_AODR_100HZ,                                                          // 加速度计输出速率 100Hz
+    ICM42688_AODR_50HZ,                                                           // 加速度计输出速率 50Hz
+    ICM42688_AODR_25HZ,                                                           // 加速度计输出速率 25Hz
+    ICM42688_AODR_12_5HZ,                                                        // 加速度计输出速率 12.5Hz
+    ICM42688_AODR_6_25HZ,                                                         // 加速度计输出速率 6.25Hz
+    ICM42688_AODR_3_125HZ,                                                        // 加速度计输出速率 3.125Hz
+    ICM42688_AODR_1_5625HZ,                                                       // 加速度计输出速率 1.5625Hz
+    ICM42688_AODR_500HZ,                                                          // 加速度计输出速率 500Hz
 };
 
+// 陀螺仪量程枚举
 enum icm42688_gfs
 {
-    ICM42688_GFS_2000DPS,                                                       // default
-    ICM42688_GFS_1000DPS,
-    ICM42688_GFS_500DPS,
-    ICM42688_GFS_250DPS,
-    ICM42688_GFS_125DPS,
-    ICM42688_GFS_62_5DPS,
-    ICM42688_GFS_31_25DPS,
-    ICM42688_GFS_15_625DPS,
+    ICM42688_GFS_2000DPS,                                                        // 陀螺仪量程 ±2000DPS (default) (GYRO = Gyroscope 陀螺仪) (SGN = signum 带符号数 表示正负范围) (DPS = Degree Per Second 角速度单位 °/S)
+    ICM42688_GFS_1000DPS,                                                        // 陀螺仪量程 ±1000DPS
+    ICM42688_GFS_500DPS,                                                          // 陀螺仪量程 ±500DPS
+    ICM42688_GFS_250DPS,                                                          // 陀螺仪量程 ±250DPS
+    ICM42688_GFS_125DPS,                                                          // 陀螺仪量程 ±125DPS
+    ICM42688_GFS_62_5DPS,                                                         // 陀螺仪量程 ±62.5DPS
+    ICM42688_GFS_31_25DPS,                                                        // 陀螺仪量程 ±31.25DPS
+    ICM42688_GFS_15_625DPS,                                                       // 陀螺仪量程 ±15.625DPS
 };
 
+// 陀螺仪输出速率枚举
 enum icm42688_godr
 {
-    ICM42688_GODR_32000HZ,
-    ICM42688_GODR_16000HZ,
-    ICM42688_GODR_8000HZ,
-    ICM42688_GODR_4000HZ,
-    ICM42688_GODR_2000HZ,
-    ICM42688_GODR_1000HZ,                                                       // default
-    ICM42688_GODR_200HZ,
-    ICM42688_GODR_100HZ,
-    ICM42688_GODR_50HZ,
-    ICM42688_GODR_25HZ,
-    ICM42688_GODR_12_5HZ,
-    ICM42688_GODR_X0HZ,
-    ICM42688_GODR_X1HZ,
-    ICM42688_GODR_X2HZ,
-    ICM42688_GODR_500HZ,
+    ICM42688_GODR_32000HZ,                                                       // 陀螺仪输出速率 32000Hz
+    ICM42688_GODR_16000HZ,                                                       // 陀螺仪输出速率 16000Hz
+    ICM42688_GODR_8000HZ,                                                         // 陀螺仪输出速率 8000Hz
+    ICM42688_GODR_4000HZ,                                                         // 陀螺仪输出速率 4000Hz
+    ICM42688_GODR_2000HZ,                                                        // 陀螺仪输出速率 2000Hz
+    ICM42688_GODR_1000HZ,                                                        // 陀螺仪输出速率 1000Hz (default)
+    ICM42688_GODR_200HZ,                                                          // 陀螺仪输出速率 200Hz
+    ICM42688_GODR_100HZ,                                                          // 陀螺仪输出速率 100Hz
+    ICM42688_GODR_50HZ,                                                           // 陀螺仪输出速率 50Hz
+    ICM42688_GODR_25HZ,                                                           // 陀螺仪输出速率 25Hz
+    ICM42688_GODR_12_5HZ,                                                        // 陀螺仪输出速率 12.5Hz
+    ICM42688_GODR_X0HZ,                                                           // 陀螺仪输出速率 0Hz
+    ICM42688_GODR_X1HZ,                                                           // 陀螺仪输出速率 1Hz
+    ICM42688_GODR_X2HZ,                                                           // 陀螺仪输出速率 2Hz
+    ICM42688_GODR_500HZ,                                                          // 陀螺仪输出速率 500Hz
 };
 
 //================================================定义 ICM42688 内部地址================================================
