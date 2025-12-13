@@ -37,6 +37,10 @@ void imu_init(imu_device_enum device)
         //     imu_state = adis_init();
         //     break;
 
+    case IMU_DEVICE_ICM42688:
+        imu_state = icm42688_init();
+        break;
+
     default:
         imu_state = 1;
         break;
@@ -108,6 +112,19 @@ imu_data_t imu_get_data(void)
         // case IMU_DEVICE_ADIS16505:
         //     adis_read_data(&data);
         //     break;
+
+    case IMU_DEVICE_ICM42688:
+        icm42688_get_acc();
+        icm42688_get_gyro();
+
+        data.accel_x = icm42688_acc_transition(icm42688_acc_x) * 9.7936f;
+        data.accel_y = icm42688_acc_transition(icm42688_acc_y) * 9.7936f;
+        data.accel_z = icm42688_acc_transition(icm42688_acc_z) * 9.7936f;
+
+        data.gyro_x = icm42688_gyro_transition(icm42688_gyro_x) * 0.0174533f;
+        data.gyro_y = icm42688_gyro_transition(icm42688_gyro_y) * 0.0174533f;
+        data.gyro_z = icm42688_gyro_transition(icm42688_gyro_z) * 0.0174533f;
+        break;
 
     default:
         printf("Unknown IMU device.\n");

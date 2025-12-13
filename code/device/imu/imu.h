@@ -3,6 +3,7 @@
 
 #include "zf_device_imu660ra.h"
 #include "zf_device_imu963ra.h"
+#include "icm42688.h"
 #include "zf_common_typedef.h"
 
 #define gyroscope_threshold 5
@@ -13,6 +14,7 @@ typedef enum
     IMU_DEVICE_660RB,
     IMU_DEVICE_963RA,
     IMU_DEVICE_ADIS16505,
+    IMU_DEVICE_ICM42688,
 } imu_device_enum;
 
 typedef struct
