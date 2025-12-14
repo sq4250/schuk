@@ -7,9 +7,9 @@
 void test_system()
 {
     // motor test
-    motor_set_pwm(&pf, 510);
+    motor_set_pwm(&lf, 510);
     motor_set_pwm(&rf, 510);
-    motor_set_pwm(&pb, 510);
+    motor_set_pwm(&lb, 510);
     motor_set_pwm(&rb, 510);
 
     // stp23l test
@@ -22,16 +22,16 @@ void test_system()
     // }
 
     // imu test
-    // imu_data_t imu_data;
-    // while (1)
-    // {
-    //     system_delay_ms(100);
-    //     // printf("imu test\r\n");
-    //     imu_data = imu_get_tmp_data();
-    //     printf("%.2f, %.2f, %.2f, %.2f, %.2f, %.2f\r\n",
-    //            imu_data.accel_x, imu_data.accel_y, imu_data.accel_z,
-    //            imu_data.gyro_x, imu_data.gyro_y, imu_data.gyro_z);
-    // }
+    imu_data_t imu_data;
+    while (1)
+    {
+        system_delay_ms(100);
+        // printf("imu test\r\n");
+        imu_data = imu_get_tmp_data();
+        printf("%.2f, %.2f, %.2f, %.2f, %.2f, %.2f\r\n",
+               imu_data.accel_x, imu_data.accel_y, imu_data.accel_z,
+               imu_data.gyro_x, imu_data.gyro_y, imu_data.gyro_z);
+    }
 
     // attitude test
     // while (1)
@@ -43,5 +43,4 @@ void test_system()
     // }
 
     // pid params test
-    
 }

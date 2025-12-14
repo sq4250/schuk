@@ -8,7 +8,8 @@
 #include "zf_driver_pit.h"
 
 stp23l_obj_t stp23l;
-motor_obj_t pf, rb, rf, pb;
+motor_obj_t lf, lb, rf, rb;
+beep_obj_t beep;
 
 static void pid_update_callback(vuint8 pid_index, const float *params)
 {
@@ -19,20 +20,23 @@ void system_init(void)
 {
     // stp23l = stp23l_init(UART_2, UART2_RX_P10_0, UART2_TX_P10_1, 230400);
 
-    wireless_uart_init();
-    receiver_init(pid_update_callback);
+    // wireless_uart_init();
+    // receiver_init(pid_update_callback);
+    beep = beep_init(P32_4);
+    imu_init(IMU_DEVICE_ICM42688);
+    attitude_init(ATTITUDE_EKF);
 
-    // imu_init(IMU_DEVICE_963RA);
-    // attitude_init(ATTITUDE_EKF);
+    beep_keep(&beep, 1000);
 
     // // motor 初始化（频率待定）
-    // pf = motor_init(ATOM0_CH4_P22_3, 50, 500, 800);
-    // rb = motor_init(ATOM0_CH1_P22_0, 50, 500, 800);
-    // rf = motor_init(ATOM0_CH0_P22_1, 50, 500, 800);
-    // pb = motor_init(ATOM0_CH3_P22_2, 50, 500, 800);
+    lf = motor_init(ATOM0_CH4_P02_4, 50, 500, 800);
+    lb = motor_init(ATOM0_CH5_P02_5, 50, 500, 800);
+    rf = motor_init(ATOM0_CH6_P02_6, 50, 500, 800);
+    rb = motor_init(ATOM0_CH7_P02_7, 50, 500, 800);
 
-    // system_delay_ms(5000); // 等待电调初始化完成
+    system_delay_ms(2000); // 等待电调初始化完成
 
+    beep_keep(&beep, 1000);
     // test_system();
 
     // basic_control_init();
