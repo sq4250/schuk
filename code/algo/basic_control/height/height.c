@@ -8,9 +8,9 @@ static vuint8 height_control_cnt = 0;
 
 static void height_controller();
 
-void height_control_init(float *data)
+void height_control_init(const pid_controller_t *data)
 {
-    pid_init(&height_pid, data);
+    pid_init_bystruct(&height_pid, data);
 }
 
 float height_control()

@@ -46,6 +46,7 @@ typedef struct
 } pid_controller_t;
 
 void pid_init(pid_controller_t *ctrller, const float *data);
+void pid_init_bystruct(pid_controller_t *ctrller, const pid_controller_t *source);
 void pid_position_controller(pid_controller_t *ctrller);
 
 #endif

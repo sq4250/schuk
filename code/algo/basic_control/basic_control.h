@@ -5,6 +5,5 @@
 
 void basic_control_init();
 void basic_control_callback();
-void basic_control_update_pid_params(uint8 pid_index, const float *params);
 
 #endif

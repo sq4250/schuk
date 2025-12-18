@@ -1,6 +1,5 @@
 #include "turn.h"
 #include "motor.h"
-#include "pid.h"
 #include "imu.h"
 #include "attitude.h"
 
@@ -13,14 +12,14 @@ static void turn_control_angle();
 pid_controller_t turn_angle_vel_pid;
 pid_controller_t turn_angle_pid;
 
-void turn_control_angle_vel_init(float *data)
+void turn_control_angle_vel_init(const pid_controller_t *data)
 {
-    pid_init(&turn_angle_vel_pid, data);
+    pid_init_bystruct(&turn_angle_vel_pid, data);
 }
 
-void turn_control_angle_init(float *data)
+void turn_control_angle_init(const pid_controller_t *data)
 {
-    pid_init(&turn_angle_pid, data);
+    pid_init_bystruct(&turn_angle_pid, data);
 }
 
 float turn_control()
