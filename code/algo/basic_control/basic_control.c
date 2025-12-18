@@ -49,8 +49,8 @@ void basic_control_callback()
     float rf_duty = base_duty + roll_diff - turn_diff;
     float rb_duty = base_duty - roll_diff - turn_diff;
 
-    motor_set_pwm(&pf, (vint32)(pf_duty));
-    motor_set_pwm(&pb, (vint32)(pb_duty));
+    motor_set_pwm(&lf, (vint32)(pf_duty));
+    motor_set_pwm(&lb, (vint32)(pb_duty));
     // printf("pf: %.2f pb: %.2f diff: %.2f\r\n", pf_duty, pb_duty, pitch_diff);
     motor_set_pwm(&rf, (vint32)(rf_duty));
     motor_set_pwm(&rb, (vint32)(rb_duty));
@@ -67,42 +67,42 @@ void basic_control_callback()
 //-------------------------------------------------------------------------------------------------------------------
 void basic_control_update_pid_params(uint8 pid_index, const float *new_params)
 {
-    if(pid_index >= 7 || new_params == NULL)
+    if (pid_index >= 7 || new_params == NULL)
     {
         return;
     }
-    
+
     // 更新参数数组
-    for(uint8 i = 0; i < 15; i++)
+    for (uint8 i = 0; i < 15; i++)
     {
         params[pid_index][i] = new_params[i];
     }
-    
+
     // 重新初始化对应的PID控制器
-    switch(pid_index)
+    switch (pid_index)
     {
-        case 0:
-            balance_control_pitch_angle_vel_init(params[0]);
-            break;
-        case 1:
-            balance_control_pitch_angle_init(params[1]);
-            break;
-        case 2:
-            balance_control_roll_angle_vel_init(params[2]);
-            break;
-        case 3:
-            balance_control_roll_angle_init(params[3]);
-            break;
-        case 4:
-            turn_control_angle_vel_init(params[4]);
-            break;
-        case 5:
-            turn_control_angle_init(params[5]);
-            break;
-        case 6:
-            height_control_init(params[6]);
-            break;
-        default:
-            break;
+    case 0:
+        balance_control_pitch_angle_vel_init(params[0]);
+        break;
+    case 1:
+        balance_control_pitch_angle_init(params[1]);
+        break;
+    case 2:
+        balance_control_roll_angle_vel_init(params[2]);
+        break;
+    case 3:
+        balance_control_roll_angle_init(params[3]);
+        break;
+    case 4:
+        turn_control_angle_vel_init(params[4]);
+        break;
+    case 5:
+        turn_control_angle_init(params[5]);
+        break;
+    case 6:
+        height_control_init(params[6]);
+        break;
+    default:
+        break;
     }
 }
