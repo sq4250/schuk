@@ -22,21 +22,21 @@ void system_init(void)
 
     // wireless_uart_init();
     // receiver_init(pid_update_callback);
-    beep = beep_init(P32_4);
-    imu_init(IMU_DEVICE_ICM42688);
-    attitude_init(ATTITUDE_EKF);
+    // beep = beep_init(P32_4);
+    // imu_init(IMU_DEVICE_ICM42688);
+    // attitude_init(ATTITUDE_EKF);
 
-    beep_keep(&beep, 1000);
+    // beep_keep(&beep, 1000);
 
-    // // motor 初始化（频率待定）
-    lf = motor_init(ATOM0_CH4_P02_4, 50, 500, 800);
-    lb = motor_init(ATOM0_CH5_P02_5, 50, 500, 800);
-    rf = motor_init(ATOM0_CH6_P02_6, 50, 500, 800);
-    rb = motor_init(ATOM0_CH7_P02_7, 50, 500, 800);
+    // // // motor 初始化（频率待定）
+    // lf = motor_init(ATOM0_CH4_P02_4, 50, 500, 800);
+    // lb = motor_init(ATOM0_CH5_P02_5, 50, 500, 800);
+    // rf = motor_init(ATOM0_CH6_P02_6, 50, 500, 800);
+    // rb = motor_init(ATOM0_CH7_P02_7, 50, 500, 800);
 
-    system_delay_ms(2000); // 等待电调初始化完成
+    // system_delay_ms(2000); // 等待电调初始化完成
 
-    beep_keep(&beep, 1000);
+    // beep_keep(&beep, 1000);
     // test_system();
 
     // basic_control_init();

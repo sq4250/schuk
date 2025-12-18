@@ -26,6 +26,17 @@ void pid_init(pid_controller_t *ctrller, const float *data)
     ctrller->polarity = data[14];
 }
 
+void pid_init_bystruct(pid_controller_t *ctrller, const pid_controller_t *source)
+{
+    if (ctrller == NULL || source == NULL)
+    {
+        return;
+    }
+
+    // 直接复制结构体内容
+    *ctrller = *source;
+}
+
 void pid_position_controller(pid_controller_t *ctrller)
 {
     // 判断控制器是否开启

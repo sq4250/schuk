@@ -18,24 +18,24 @@ pid_controller_t roll_angle_vel_pid;
 pid_controller_t pitch_angle_pid;
 pid_controller_t roll_angle_pid;
 
-void balance_control_pitch_angle_vel_init(float *data)
+void balance_control_pitch_angle_vel_init(const pid_controller_t *data)
 {
-    pid_init(&pitch_angle_vel_pid, data);
+    pid_init_bystruct(&pitch_angle_vel_pid, data);
 }
 
-void balance_control_pitch_angle_init(float *data)
+void balance_control_pitch_angle_init(const pid_controller_t *data)
 {
-    pid_init(&pitch_angle_pid, data);
+    pid_init_bystruct(&pitch_angle_pid, data);
 }
 
-void balance_control_roll_angle_vel_init(float *data)
+void balance_control_roll_angle_vel_init(const pid_controller_t *data)
 {
-    pid_init(&roll_angle_vel_pid, data);
+    pid_init_bystruct(&roll_angle_vel_pid, data);
 }
 
-void balance_control_roll_angle_init(float *data)
+void balance_control_roll_angle_init(const pid_controller_t *data)
 {
-    pid_init(&roll_angle_pid, data);
+    pid_init_bystruct(&roll_angle_pid, data);
 }
 
 float balance_control_pitch()
