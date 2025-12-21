@@ -164,17 +164,21 @@ void basic_control_callback()
     float roll_diff = 0.0f;
 
     float turn_diff = turn_control();
+
     // float base_duty = height_control();
     float base_duty = 600.0f;
 
-    float pf_duty = base_duty + pitch_diff + turn_diff;
-    float pb_duty = base_duty - pitch_diff + turn_diff;
+    // 四旋翼风扇控制
+    // lf lb
+    // rf rb
+    float lf_duty = base_duty + pitch_diff + roll_diff + turn_diff;
+    float lb_duty = base_duty - pitch_diff + roll_diff - turn_diff;
 
-    float rf_duty = base_duty + roll_diff - turn_diff;
-    float rb_duty = base_duty - roll_diff - turn_diff;
+    float rf_duty = base_duty + pitch_diff - roll_diff - turn_diff;
+    float rb_duty = base_duty - pitch_diff - roll_diff + turn_diff;
 
-    motor_set_pwm(&lf, (vint32)(pf_duty));
-    motor_set_pwm(&lb, (vint32)(pb_duty));
+    motor_set_pwm(&lf, (vint32)(lf_duty));
+    motor_set_pwm(&lb, (vint32)(lb_duty));
     // printf("pf: %.2f pb: %.2f diff: %.2f\r\n", pf_duty, pb_duty, pitch_diff);
     motor_set_pwm(&rf, (vint32)(rf_duty));
     motor_set_pwm(&rb, (vint32)(rb_duty));
