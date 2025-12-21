@@ -53,13 +53,19 @@
 
 //====================================================硬件 SPI 驱动====================================================
 #define ICM42688_SPI_SPEED (10 * 1000 * 1000) // 硬件 SPI 速率
-#define ICM42688_SPI (SPI_1)                  // 硬件 SPI 号
-#define ICM42688_SPC_PIN (SPI1_SCLK_P10_2)    // 硬件 SPI SCK 引脚
-#define ICM42688_SDI_PIN (SPI1_MOSI_P10_3)    // 硬件 SPI MOSI 引脚
-#define ICM42688_SDO_PIN (SPI1_MISO_P10_1)    // 硬件 SPI MISO 引脚
+// #define ICM42688_SPI (SPI_1)                  // 硬件 SPI 号
+// #define ICM42688_SPC_PIN (SPI1_SCLK_P10_2)    // 硬件 SPI SCK 引脚
+// #define ICM42688_SDI_PIN (SPI1_MOSI_P10_3)    // 硬件 SPI MOSI 引脚
+// #define ICM42688_SDO_PIN (SPI1_MISO_P10_1)    // 硬件 SPI MISO 引脚
+// #define ICM42688_CS_PIN (P11_11) // CS 片选引脚
+
+#define ICM42688_SPI (SPI_3)               // 硬件 SPI 号
+#define ICM42688_SPC_PIN (SPI3_SCLK_P22_3) // 硬件 SPI SCK 引脚
+#define ICM42688_SDI_PIN (SPI3_MOSI_P22_0) // 硬件 SPI MOSI 引脚
+#define ICM42688_SDO_PIN (SPI3_MISO_P22_1) // 硬件 SPI MISO 引脚
+#define ICM42688_CS_PIN (P22_2)            // CS 片选引脚
 //====================================================硬件 SPI 驱动====================================================
 
-#define ICM42688_CS_PIN (P11_11) // CS 片选引脚
 #define ICM42688_CS(x) ((x) ? (gpio_high(ICM42688_CS_PIN)) : (gpio_low(ICM42688_CS_PIN)))
 
 // 加速度计量程枚举

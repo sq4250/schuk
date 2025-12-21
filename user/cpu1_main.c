@@ -49,7 +49,7 @@ void core1_main(void)
     interrupt_global_enable(0); // 打开全局中断
     // 此处编写用户代码 例如外设初始化代码等
 
-    wireless_uart_init();
+    // wireless_uart_init();
 
     // 此处编写用户代码 例如外设初始化代码等
     cpu_wait_event_ready(); // 等待所有核心初始化完毕
@@ -57,8 +57,8 @@ void core1_main(void)
     {
         // 此处编写需要循环执行的代码
         // printf("aa\n");
-        wireless_uart_send_string("111\n");
-        system_delay_ms(1000);
+        // wireless_uart_send_string("111\n");
+        // system_delay_ms(1000);
 
         // 此处编写需要循环执行的代码
     }

@@ -9,8 +9,8 @@ static imu_data_t tmp_data = {0};
 
 // 旋转矩阵
 static const float imu_rot_matrix[3][3] = {
-    {1.0f, 0.0f, 0.0f},
     {0.0f, 1.0f, 0.0f},
+    {1.0f, 0.0f, 0.0f},
     {0.0f, 0.0f, -1.0f}};
 
 static void imu_rotate_data(imu_data_t *data);

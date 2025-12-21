@@ -14,7 +14,7 @@
 // pitch 角速度环
 pid_controller_t balance_pitch_angle_vel = {
     .kp = 0.0,
-    .ki = 0.0,
+    .ki = 1000.0,
     .kd = 0.0,
     .kp2 = 0.0,
     .time_delta = 1,
@@ -22,11 +22,11 @@ pid_controller_t balance_pitch_angle_vel = {
     .err_limit_flag = 0,
     .err_max = 0.0,
     .integrate_limit_flag = 1,
-    .integrate_max = 90.0,
+    .integrate_max = 900.0,
     .integrate_separation_flag = 0,
     .integrate_separation_err = 0.0,
     .control_output_limit_flag = 1,
-    .control_output_max = 90.0,
+    .control_output_max = 1000.0,
     .polarity = 1.0,
 };
 
@@ -52,19 +52,19 @@ pid_controller_t balance_pitch_angle = {
 // roll 角速度环
 pid_controller_t balance_roll_angle_vel = {
     .kp = 0.0,
-    .ki = 0.0,
+    .ki = 800.0,
     .kd = 0.0,
     .kp2 = 0.0,
     .time_delta = 1,
-    .run_flag = 0,
+    .run_flag = 1,
     .err_limit_flag = 0,
     .err_max = 0.0,
     .integrate_limit_flag = 1,
-    .integrate_max = 90.0,
+    .integrate_max = 900.0,
     .integrate_separation_flag = 0,
     .integrate_separation_err = 0.0,
     .control_output_limit_flag = 1,
-    .control_output_max = 90.0,
+    .control_output_max = 1000.0,
     .polarity = 1.0,
 };
 
@@ -157,11 +157,11 @@ void basic_control_init()
 
 void basic_control_callback()
 {
-    // float pitch_diff = balance_control_pitch();
-    // float roll_diff = balance_control_roll();
-
     float pitch_diff = 0.0f;
-    float roll_diff = 0.0f;
+    // float roll_diff = 0.0f;
+
+    // float pitch_diff = balance_control_pitch();
+    float roll_diff = balance_control_roll();
 
     float turn_diff = turn_control();
 
@@ -182,4 +182,6 @@ void basic_control_callback()
     // printf("pf: %.2f pb: %.2f diff: %.2f\r\n", pf_duty, pb_duty, pitch_diff);
     motor_set_pwm(&rf, (vint32)(rf_duty));
     motor_set_pwm(&rb, (vint32)(rb_duty));
+
+    // printf("%d %d %d %d\r\n", (vint32)(lf_duty), (vint32)(lb_duty), (vint32)(rf_duty), (vint32)(rb_duty));
 }
