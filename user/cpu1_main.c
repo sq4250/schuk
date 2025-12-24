@@ -34,6 +34,7 @@
  ********************************************************************************************************************/
 
 #include "zf_common_headfile.h"
+#include "attitude.h"
 #pragma section all "cpu1_dsram"
 // 将本语句与#pragma section all restore语句之间的全局变量都放在CPU1的RAM中
 
@@ -56,9 +57,8 @@ void core1_main(void)
     while (TRUE)
     {
         // 此处编写需要循环执行的代码
-        // printf("aa\n");
-        // wireless_uart_send_string("111\n");
-        // system_delay_ms(1000);
+        // printf("%f %f\r\n", attitude_get_pitch(), attitude_get_roll());
+        // system_delay_ms(100);
 
         // 此处编写需要循环执行的代码
     }

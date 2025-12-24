@@ -16,6 +16,7 @@ void attitude_init(Attitude_algorithm algo)
     {
     case ATTITUDE_EKF:
         IMU_QuaternionEKF_Init(5, 20, 100, 0.9, 0.001f, 0);
+        // IMU_QuaternionEKF_Init(20, 0.004, 300000, 0.998, 0.002f, 0);
         break;
     case ATTITUDE_MADGWICK:
         MadgwickAHRS_init();
