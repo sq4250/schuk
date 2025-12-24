@@ -7,10 +7,10 @@
 void test_system()
 {
     // motor test
-    motor_set_pwm(&lf, 550);
-    motor_set_pwm(&rf, 550);
-    motor_set_pwm(&lb, 550);
-    motor_set_pwm(&rb, 550);
+    motor_set_pwm(&lf, 530);
+    motor_set_pwm(&rf, 530);
+    motor_set_pwm(&lb, 0);
+    motor_set_pwm(&rb, 0);
 
     // stp23l test
     // stp23l_frame_t frame;

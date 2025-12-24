@@ -13,77 +13,77 @@
 
 // pitch 角速度环
 pid_controller_t balance_pitch_angle_vel = {
-    .kp = 0.0,
-    .ki = 1000.0,
-    .kd = 0.0,
-    .kp2 = 0.0,
-    .time_delta = 1,
-    .run_flag = 0,
-    .err_limit_flag = 0,
-    .err_max = 0.0,
-    .integrate_limit_flag = 1,
-    .integrate_max = 900.0,
-    .integrate_separation_flag = 0,
-    .integrate_separation_err = 0.0,
-    .control_output_limit_flag = 1,
-    .control_output_max = 1000.0,
-    .polarity = 1.0,
-};
-
-// pitch 角度环
-pid_controller_t balance_pitch_angle = {
-    .kp = 0.0,
-    .ki = 0.0,
-    .kd = 0.0,
-    .kp2 = 0.0,
-    .time_delta = 1,
-    .run_flag = 0,
-    .err_limit_flag = 0,
-    .err_max = 0.0,
-    .integrate_limit_flag = 1,
-    .integrate_max = 90.0,
-    .integrate_separation_flag = 0,
-    .integrate_separation_err = 0.0,
-    .control_output_limit_flag = 1,
-    .control_output_max = 90.0,
-    .polarity = 1.0,
-};
-
-// roll 角速度环
-pid_controller_t balance_roll_angle_vel = {
-    .kp = 0.0,
-    .ki = 800.0,
-    .kd = 0.0,
+    .kp = 13.0,
+    .ki = 530.0, // 430
+    .kd = 0.1,
     .kp2 = 0.0,
     .time_delta = 1,
     .run_flag = 1,
     .err_limit_flag = 0,
     .err_max = 0.0,
     .integrate_limit_flag = 1,
-    .integrate_max = 900.0,
+    .integrate_max = 100.0,
     .integrate_separation_flag = 0,
     .integrate_separation_err = 0.0,
     .control_output_limit_flag = 1,
-    .control_output_max = 1000.0,
+    .control_output_max = 100.0,
+    .polarity = -1.0,
+};
+
+// pitch 角度环
+pid_controller_t balance_pitch_angle = {
+    .kp = 0.005,
+    .ki = 0.001,
+    .kd = 0.001,
+    .kp2 = 0.0,
+    .time_delta = 5,
+    .run_flag = 1,
+    .err_limit_flag = 0,
+    .err_max = 0.0,
+    .integrate_limit_flag = 1,
+    .integrate_max = 2.0,
+    .integrate_separation_flag = 1,
+    .integrate_separation_err = 5.0,
+    .control_output_limit_flag = 1,
+    .control_output_max = 30.0,
+    .polarity = 1.0,
+};
+
+// roll 角速度环
+pid_controller_t balance_roll_angle_vel = {
+    .kp = 14.0,
+    .ki = 430.0,
+    .kd = 0.2,
+    .kp2 = 0.0,
+    .time_delta = 1,
+    .run_flag = 1,
+    .err_limit_flag = 0,
+    .err_max = 0.0,
+    .integrate_limit_flag = 1,
+    .integrate_max = 2.0,
+    .integrate_separation_flag = 0,
+    .integrate_separation_err = 0.0,
+    .control_output_limit_flag = 1,
+    .control_output_max = 100.0,
     .polarity = 1.0,
 };
 
 // roll 角度环
 pid_controller_t balance_roll_angle = {
-    .kp = 0.0,
-    .ki = 0.0,
-    .kd = 0.0,
+    .kp = 0.03,
+    .ki = 0.00,
+    .kd = 0.00,
     .kp2 = 0.0,
-    .time_delta = 1,
-    .run_flag = 0,
+    .time_delta = 5,
+    .run_flag = 1,
     .err_limit_flag = 0,
     .err_max = 0.0,
     .integrate_limit_flag = 1,
-    .integrate_max = 90.0,
+    .integrate_max = 30.0,
     .integrate_separation_flag = 0,
     .integrate_separation_err = 0.0,
     .control_output_limit_flag = 1,
-    .control_output_max = 90.0,
+    .control_output_max = 30.0,
     .polarity = 1.0,
 };
 
