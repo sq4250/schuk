@@ -3,50 +3,104 @@
 
 #include "zf_common_typedef.h"
 
+/******************************************************************************
+ * PID参数配置结构体
+ * 包含调试参数与限幅设置
+ ******************************************************************************/
 typedef struct
 {
-    float polarity; // 控制器极性 1 正常 -1 反向
-
-    vuint8 err_limit_flag; // 误差限幅标志位
-    float err;             // 本次误差值
-    float last_err;        // 上次误差值
-    float pre_last_err;    // 上上次误差值
-    float err_max;         // 误差限幅值
-
-    vuint8 integrate_limit_flag;      // 积分限幅标志位
-    vuint8 integrate_separation_flag; // 积分分离标志位
-    float integrate_max;              // 积分限幅值
-    float integrate_separation_err;   // 积分分离误差值
-    float integrate;                  // 积分值
-
-    vuint8 control_output_limit_flag; // 控制输出限幅标志位
-    float control_output;             // 控制输出值
-    float last_control_output;        // 上次控制输出值
-    float pre_last_control_output;    // 上上次控制输出值
-    float control_output_max;         // 控制输出限幅值
-
-    float expect;        // 期望值
-    float last_expect;   // 上次期望值
-    float feedback;      // 反馈值
-    float last_feedback; // 上次反馈值
-
-    float adaptable_kd;       // 自适应微分系数
-    float dis_err;            // 微分项
-    float dir_err_history[5]; // 微分项历史值
-
     float kp;
-    float kp2; // 二次项kp
     float ki;
     float kd;
-    float kd_ff; // 前馈微分系数
+    float kp2;   // 二次项系数 (可选)
+    float kd_ff; // 前馈微分系数 (可选)
 
-    // 时间
-    vuint8 time_delta; // 控制器周期时间
-    vuint8 run_flag;   // 控制器运行标志位
-} pid_controller_t;
+    // 限幅参数
+    float output_max;               // 输出限幅
+    float integrate_max;            // 积分限幅
+    float integrate_separation_err; // 积分分离阈值
+    float err_max;                  // 误差限幅
 
-void pid_init(pid_controller_t *ctrller, const float *data);
-void pid_init_bystruct(pid_controller_t *ctrller, const pid_controller_t *source);
-void pid_position_controller(pid_controller_t *ctrller);
+    // 功能标志位
+    vuint8 output_limit_flag;
+    vuint8 integrate_limit_flag;
+    vuint8 integrate_separation_flag;
+    vuint8 err_limit_flag;
+
+    // 极性: 1.0 或 -1.0
+    float polarity;
+
+    // 执行周期 (ms)
+    // 用于分频控制与积分项dt计算
+    vint32 period;
+
+} pid_param_t;
+
+/******************************************************************************
+ * PID主运行时结构体
+ * 包含运行时状态、输出值及内部私有参数
+ ******************************************************************************/
+typedef struct
+{
+    // 无需在外部管理config指针，避免悬空指针引发硬错误，
+    // 随时可用专用函数修改该结构体以动态调参。
+    pid_param_t param;
+
+    // 运行误差
+    float error;
+    float last_error;
+    float pre_last_error;
+
+    // 积分累加
+    float integrate;
+
+    // 各项独立输出 - 暴露中间变量，便于通过上位机观察和分析哪一部分输出异常
+    float p_out;
+    float i_out;
+    float d_out;
+
+    // 最终总输出值
+    float output;
+    float last_output;
+} pid_t;
+
+/******************************************************************************
+ * API 接口
+ ******************************************************************************/
+
+/**
+ * @brief 初始化PID控制器
+ * @param pid 状态结构体指针
+ * @param param 配置结构体指针（直接进行值拷贝），传NULL则全清零
+ */
+void pid_init(pid_t *pid, const pid_param_t *param);
+
+/**
+ * @brief 在线修改 PID 三项参数，不改变历史积分与误差
+ */
+void pid_tune(pid_t *pid, float kp, float ki, float kd);
+
+/**
+ * @brief 动态调节限幅参数
+ */
+void pid_set_limits(pid_t *pid, float output_max, float integrate_max, float err_max);
+
+/**
+ * @brief 复位PID内部状态 (清空历史误差、积分等)
+ */
+void pid_reset(pid_t *pid);
+
+/**
+ * @brief PID核心计算函数
+ *        完全解耦了PID运算与输入数据获取、滤波的逻辑。
+ *        外部先计算 err = expect - feedback 或相应变体，进行低通/滑窗等滤波后，
+ *        再传入此函数进行最终计算。
+ *
+ * @param pid 状态结构体指针
+ * @param err 当前误差 (可以是被滤波处理后的)
+ * @param d_err 当前误差微分 (可以是被滤波处理后的)
+ * @return 控制输出
+ */
+float pid_calculate(pid_t *pid, float err, float d_err);
 
 #endif

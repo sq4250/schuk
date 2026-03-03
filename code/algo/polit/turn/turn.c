@@ -1,0 +1,60 @@
+#include "turn.h"
+#include "attitude.h"
+#include "imu.h"
+#include "device_manager.h"
+
+static turn_controller_t turn_controller = {0};
+
+void turn_init(void) {
+    // 预留的初始化函数
+}
+
+void turn_control_loop(void) {
+    // 1 ms中断运行
+    static vuint16 tick_angle = 0;
+    static vuint16 tick_gyro = 0;
+
+    device_handle_t *imu_dev = device_get(DEVICE_IMU);
+    if (!imu_dev) return;
+
+    if (++tick_angle >= turn_controller.turn_angle_controller.param.period
+        || turn_controller.turn_angle_controller.param.period == 0) {
+        tick_angle = 0;
+
+        turn_controller.actual_angle = attitude_get_yaw();
+        float err_angle = turn_controller.target_angle - turn_controller.actual_angle;
+        float d_err_angle = err_angle - turn_controller.turn_angle_controller.last_error;
+
+        turn_controller.target_gyro = pid_calculate(&turn_controller.turn_angle_controller, err_angle, d_err_angle);
+    }
+
+    if (++tick_gyro >= turn_controller.turn_gyro_controller.param.period
+        || turn_controller.turn_gyro_controller.param.period == 0) {
+        tick_gyro = 0;
+
+        turn_controller.actual_gyro = imu_get_tmp_data(imu_dev).gyro_z;
+        float err_gyro = turn_controller.target_gyro - turn_controller.actual_gyro;
+        float d_err_gyro = err_gyro - turn_controller.turn_gyro_controller.last_error;
+
+        turn_controller.output_gyro = pid_calculate(&turn_controller.turn_gyro_controller, err_gyro, d_err_gyro);
+    }
+}
+
+float turn_get_output(void) {
+    return turn_controller.output_gyro;
+}
+
+// ---------------- 调参与控制接口实现 ----------------
+
+void turn_set_target(float target_angle, float target_gyro) {
+    turn_controller.target_angle = target_angle;
+    turn_controller.target_gyro = target_gyro;
+}
+
+void turn_set_angle_pid(float p, float i, float d) {
+    pid_tune(&turn_controller.turn_angle_controller, p, i, d);
+}
+
+void turn_set_gyro_pid(float p, float i, float d) {
+    pid_tune(&turn_controller.turn_gyro_controller, p, i, d);
+}

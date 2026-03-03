@@ -1,240 +1,123 @@
 #include "pid.h"
-#include "common.h"
+#include "utils.h" // 引入 utils.h 以使用 CLAMP 等宏
+#include <math.h>
+#include <stddef.h>
+#include <string.h>
 
-void pid_init(pid_controller_t *ctrller, const float *data)
+void pid_init(pid_t *pid, const pid_param_t *param)
 {
-    ctrller->kp = data[0];
-    ctrller->ki = data[1];
-    ctrller->kd = data[2];
-    ctrller->kp2 = data[3];
-
-    ctrller->time_delta = (vuint8)(data[4]); // 单位为ms
-    ctrller->run_flag = (vuint8)(data[5]);   // 控制器是否开启
-
-    ctrller->err_limit_flag = (vuint8)(data[6]);
-    ctrller->err_max = data[7];
-
-    ctrller->integrate_limit_flag = (vuint8)(data[8]);
-    ctrller->integrate_max = data[9];
-
-    ctrller->integrate_separation_flag = (vuint8)(data[10]);
-    ctrller->integrate_separation_err = data[11];
-
-    ctrller->control_output_limit_flag = (vuint8)(data[12]);
-    ctrller->control_output_max = data[13];
-
-    ctrller->polarity = data[14];
-}
-
-void pid_init_bystruct(pid_controller_t *ctrller, const pid_controller_t *source)
-{
-    if (ctrller == NULL || source == NULL)
-    {
+    if (pid == NULL)
         return;
-    }
 
-    // 直接复制结构体内容
-    *ctrller = *source;
-}
-
-void pid_position_controller(pid_controller_t *ctrller)
-{
-    // 判断控制器是否开启
-    if (!ctrller->run_flag)
+    if (param != NULL)
     {
-        return;
-    }
-
-    // dt计算
-    float dt = 0;
-    dt = (float)(ctrller->time_delta) / 1000.0f; // 转换为 s
-
-    // 计算误差
-    ctrller->last_err = ctrller->err;
-    ctrller->err = ctrller->expect - ctrller->feedback;
-
-    // 误差限幅
-    if (ctrller->err_limit_flag)
-    {
-        CLAMP(ctrller->err, -ctrller->err_max, ctrller->err_max);
-    }
-
-    // 积分分离
-    if (ctrller->integrate_separation_flag)
-    {
-        if (fabs(ctrller->err) <= ctrller->integrate_separation_err)
-        {
-            ctrller->integrate += ctrller->err * ctrller->ki * dt;
-        }
+        // 直接按值拷贝参数到pid对象的内部，生命周期安全隔离
+        pid->param = *param;
     }
     else
     {
-        ctrller->integrate += ctrller->err * ctrller->ki * dt;
+        memset(&pid->param, 0, sizeof(pid_param_t));
     }
 
-    // 积分限幅
-    if (ctrller->integrate_limit_flag)
-    {
-        CLAMP(ctrller->integrate, -ctrller->integrate_max, ctrller->integrate_max);
-    }
-
-    // 微分计算
-    ctrller->dis_err = ctrller->err - ctrller->last_err;
-
-    // 输出计算
-    ctrller->last_control_output = ctrller->control_output;
-    ctrller->control_output = ctrller->kp * ctrller->err        // 比例项
-                              + ctrller->integrate              // 积分项
-                              + ctrller->kd * ctrller->dis_err; // 微分项
-
-    // 输出限幅
-    if (ctrller->control_output_limit_flag)
-    {
-        CLAMP(ctrller->control_output, -ctrller->control_output_max, ctrller->control_output_max);
-    }
-
-    // printf("%.2f, %.2f, %.2f, %.2f\r\n", ctrller->expect, ctrller->feedback, ctrller->err, ctrller->control_output);
-    // 极性
-    ctrller->control_output *= ctrller->polarity;
-
-    return;
+    pid_reset(pid); // 复位运行状态
 }
 
-// 微分先行PID控制器
-// 微分项作用于 反馈量（feedback） 而非误差；避免设定值突变引起的“微分冲击”
-void pid_position_donmeas_controller(pid_controller_t *ctrller)
+void pid_tune(pid_t *pid, float kp, float ki, float kd)
 {
-    // 带前馈的PID控制器
-    if (!ctrller->run_flag)
-    {
+    if (pid == NULL)
         return;
-    }
-
-    // dt计算
-    float dt = 0;
-    dt = (float)(ctrller->time_delta) / 1000.0f; // 转换为 s
-
-    // 计算误差
-    ctrller->last_err = ctrller->err;
-    ctrller->err = ctrller->expect - ctrller->feedback;
-
-    // 误差限幅
-    if (ctrller->err_limit_flag)
-    {
-        CLAMP(ctrller->err, -ctrller->err_max, ctrller->err_max);
-    }
-
-    // 微分项， 对测量值微分
-    ctrller->dis_err = -(ctrller->feedback - ctrller->last_feedback) / dt;
-
-    // 积分分离
-    if (ctrller->integrate_separation_flag)
-    {
-        if (fabs(ctrller->err) <= ctrller->integrate_separation_err)
-        {
-            ctrller->integrate += ctrller->err * ctrller->ki * dt;
-        }
-    }
-    else
-    {
-        ctrller->integrate += ctrller->err * ctrller->ki * dt;
-    }
-
-    // 积分限幅
-    if (ctrller->integrate_limit_flag)
-    {
-        CLAMP(ctrller->integrate, -ctrller->integrate_max, ctrller->integrate_max);
-    }
-
-    // 输出计算
-    ctrller->last_control_output = ctrller->control_output;
-    ctrller->control_output = ctrller->kp * ctrller->err        // 比例项
-                              + ctrller->integrate              // 积分项
-                                                                //   + ctrller->kd * ctrller->dis_err             // 可选微分项
-                              + ctrller->kd * ctrller->dis_err; // 微分项（带滤波）
-
-    // 输出限幅
-    if (ctrller->control_output_limit_flag)
-    {
-        CLAMP(ctrller->control_output, -ctrller->control_output_max, ctrller->control_output_max);
-    }
-
-    // 极性
-    ctrller->control_output *= ctrller->polarity;
-
-    // 更新历史
-    ctrller->last_feedback = ctrller->feedback;
+    pid->param.kp = kp;
+    pid->param.ki = ki;
+    pid->param.kd = kd;
 }
 
-// 微分前馈
-// 微分项作用于 设定值（expect/reference） 的导数，作为前馈补偿；用于提升跟踪性能；
-void pid_position_dfeedforward_controller(pid_controller_t *ctrller)
+void pid_set_limits(pid_t *pid, float output_max, float integrate_max, float err_max)
 {
-    // 判断控制器是否开启
-    if (!ctrller->run_flag)
-    {
+    if (pid == NULL)
         return;
+    pid->param.output_max = output_max;
+    pid->param.integrate_max = integrate_max;
+    pid->param.err_max = err_max;
+
+    // 如果限幅全开
+    pid->param.output_limit_flag = 1;
+    pid->param.integrate_limit_flag = 1;
+    pid->param.err_limit_flag = 1;
+}
+
+void pid_reset(pid_t *pid)
+{
+    if (pid == NULL)
+        return;
+
+    // 清零各种状态变量和中间输出，不影响参数
+    pid->error = 0.0f;
+    pid->last_error = 0.0f;
+    pid->pre_last_error = 0.0f;
+    pid->integrate = 0.0f;
+
+    pid->p_out = 0.0f;
+    pid->i_out = 0.0f;
+    pid->d_out = 0.0f;
+
+    pid->output = 0.0f;
+    pid->last_output = 0.0f;
+}
+
+float pid_calculate(pid_t *pid, float err, float d_err)
+{
+    if (pid == NULL)
+        return 0.0f;
+
+    pid_param_t *cfg = &pid->param; // 获取内部控制参数
+
+    // 计算实际用于微分积分的时间差(s)
+    // 既然已经在内部做了解耦，积分的 dt 其实就是 cfg->period (转化为秒)
+    float dt = (float)(cfg->period > 0 ? cfg->period : 1) * 0.001f;
+
+    pid->error = err;
+
+    // 误差限幅 (如有设定标志位)
+    if (cfg->err_limit_flag)
+    {
+        CLAMP(pid->error, -cfg->err_max, cfg->err_max);
     }
 
-    // dt计算
-    float dt = 0;
-    dt = (float)(ctrller->time_delta) / 1000.0f; // 转换为 s
+    // P项
+    pid->p_out = cfg->kp * pid->error;
 
-    // 计算误差
-    ctrller->last_err = ctrller->err;
-    ctrller->err = ctrller->expect - ctrller->feedback;
-
-    // 误差限幅
-    if (ctrller->err_limit_flag)
+    // I项
+    // 带有抗积分饱和(积分分离)逻辑
+    if (!cfg->integrate_separation_flag || fabs(pid->error) <= cfg->integrate_separation_err)
     {
-        CLAMP(ctrller->err, -ctrller->err_max, ctrller->err_max);
-    }
+        // 积分项 = dt * err * ki
+        pid->integrate += pid->error * cfg->ki * dt;
 
-    // 积分分离
-    if (ctrller->integrate_separation_flag)
-    {
-        if (fabs(ctrller->err) <= ctrller->integrate_separation_err)
+        if (cfg->integrate_limit_flag)
         {
-            ctrller->integrate += ctrller->err * ctrller->ki * dt;
+            // 积分限幅器
+            CLAMP(pid->integrate, -cfg->integrate_max, cfg->integrate_max);
         }
     }
-    else
-    {
-        ctrller->integrate += ctrller->err * ctrller->ki * dt;
-    }
+    pid->i_out = pid->integrate;
 
-    // 积分限幅
-    if (ctrller->integrate_limit_flag)
-    {
-        CLAMP(ctrller->integrate, -ctrller->integrate_max, ctrller->integrate_max);
-    }
+    // D项
+    // 因为外界可能传入经过低通等滤波器处理好的 d_err，所以这里无需除以dt等，只直接乘kd
+    pid->d_out = cfg->kd * d_err;
 
-    // 微分计算
-    // 微分前馈：对 expect 微分
-    float feedforward = 0.0f;
-    if (dt > 0.0f)
-    {
-        float d_ref_dt = (ctrller->expect - ctrller->last_expect) / dt; // dr/dt
-        feedforward = ctrller->kd_ff * d_ref_dt;
-    }
-
-    // 输出计算
-    ctrller->last_control_output = ctrller->control_output;
-    ctrller->control_output = ctrller->kp * ctrller->err // 比例项
-                              + ctrller->integrate       // 积分项
-                              + feedforward;             // 前馈微分
+    // 总输出
+    pid->output = pid->p_out + pid->i_out + pid->d_out;
 
     // 输出限幅
-    if (ctrller->control_output_limit_flag)
+    if (cfg->output_limit_flag)
     {
-        CLAMP(ctrller->control_output, -ctrller->control_output_max, ctrller->control_output_max);
+        CLAMP(pid->output, -cfg->output_max, cfg->output_max);
     }
 
-    // printf("expect: %.2f feedback: %.2f err: %.2f output: %.2f\r\n", ctrller->expect, ctrller->feedback, ctrller->err, ctrller->control_output);
-    // 极性
-    ctrller->control_output *= ctrller->polarity;
+    // 更新历史状态留存
+    pid->last_error = pid->error;
+    pid->last_output = pid->output;
 
-    // 由于feedback是由外部修改的，这里直接更新last_feedback
-    ctrller->last_feedback = ctrller->feedback;
-    return;
+    // 根据配置施加最终极性 (可能是 1 或 -1，即正反作用方向控制)
+    return pid->output * cfg->polarity;
 }
