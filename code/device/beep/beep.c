@@ -1,4 +1,5 @@
 #include "beep.h"
+#include "zf_driver_delay.h"
 
 beep_obj_t beep_init(gpio_pin_enum pin)
 {

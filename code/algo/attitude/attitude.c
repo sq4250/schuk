@@ -2,6 +2,7 @@
 #include "QuaternionEKF.h"
 #include "Madgwick.h"
 #include "Mahony.h"
+#include "device_manager.h"
 
 euler_angle_t g_euler_angle;
 euler_angle_t g_euler_angle_bias;
@@ -11,7 +12,10 @@ static Attitude_algorithm current_algorithm;
 void attitude_init(Attitude_algorithm algo)
 {
     current_algorithm = algo;
-    imu_data_t data = imu_get_data(); // 获取一个初始的acc信息加速收敛
+    device_handle_t *imu_dev = device_get(DEVICE_IMU);
+    if (!imu_dev) return;
+
+    imu_data_t data = imu_get_data(imu_dev); // 获取一个初始的acc信息加速收敛
     switch (current_algorithm)
     {
     case ATTITUDE_EKF:
@@ -32,13 +36,16 @@ void attitude_init(Attitude_algorithm algo)
         break;
     }
 
-    imu_init_offset(); // 初始化零飘
+    imu_init_offset(imu_dev); // 初始化零飘
 }
 
 void attitude_cal()
 {
-    imu_data_t data = imu_get_data();
-    imu_remove_offset(&data);
+    device_handle_t *imu_dev = device_get(DEVICE_IMU);
+    if (!imu_dev) return;
+
+    imu_data_t data = imu_get_data(imu_dev);
+    imu_remove_offset(imu_dev, &data);
 
     switch (current_algorithm)
     {

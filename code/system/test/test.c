@@ -3,6 +3,8 @@
 #include "stp23l.h"
 #include "imu.h"
 #include "attitude.h"
+#include "zf_driver_delay.h"
+#include "device_manager.h"
 
 void test_system()
 {
@@ -27,8 +29,10 @@ void test_system()
     // {
     //     system_delay_ms(100);
     //     // printf("imu test\r\n");
-    //     imu_data = imu_get_tmp_data();
-    //     printf("%.2f, %.2f, %.2f, %.2f, %.2f, %.2f\r\n",
+    //     device_handle_t *imu_dev = device_get(DEVICE_IMU);
+    //     if (imu_dev) {
+    //         imu_data = imu_get_tmp_data(imu_dev);
+    //         printf("%.2f, %.2f, %.2f, %.2f, %.2f, %.2f\r\n",
     //            imu_data.accel_x, imu_data.accel_y, imu_data.accel_z,
     //            imu_data.gyro_x, imu_data.gyro_y, imu_data.gyro_z);
     // }
