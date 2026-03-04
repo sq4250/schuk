@@ -11,6 +11,7 @@ typedef enum
     DEVICE_MOTOR_RF,
     DEVICE_MOTOR_RB,
     DEVICE_IMU,
+    DEVICE_WIFI_SPI,
     DEVICE_COUNT
 } device_id_t;
 

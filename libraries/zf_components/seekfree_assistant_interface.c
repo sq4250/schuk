@@ -41,7 +41,7 @@
 #include "zf_device_ble6a20.h"
 #include "zf_device_bluetooth_ch9141.h"
 #include "zf_device_wifi_uart.h"
-#include "zf_device_wifi_spi.h"
+#include "wifi_spi.h"
 #include "seekfree_assistant.h"
 
 #include "seekfree_assistant_interface.h"

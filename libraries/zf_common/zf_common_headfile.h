@@ -103,7 +103,6 @@
 #include "zf_device_uart_receiver.h"
 #include "zf_device_virtual_oscilloscope.h"
 #include "zf_device_wifi_uart.h"
-#include "zf_device_wifi_spi.h"
 #include "zf_device_wireless_uart.h"
 //===================================================外接设备驱动层===================================================
 

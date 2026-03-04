@@ -42,7 +42,7 @@
 #include "zf_device_bluetooth_ch9141.h"
 #include "zf_device_wifi_uart.h"
 #include "zf_device_wireless_uart.h"
-#include "zf_device_wifi_spi.h"
+#include "wifi_spi.h"
 
 
 #define  PRINTF_OUTPUT_TYPE     0                       // printf 打印输出类型 0 使用串口   1 使用SPI
