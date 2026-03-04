@@ -223,7 +223,7 @@ static vuint8 imu660rb_get_status_op(void *obj) {
 }
 static const imu_ops_t ops_660rb = { imu660rb_init_op, imu660rb_get_data_op, imu660rb_get_status_op };
 
-imu_ops_t* imu660rb_get_ops(void) {
+const imu_ops_t* imu660rb_get_ops(void) {
     return &ops_660rb;
 }
 

@@ -132,7 +132,7 @@ extern "C"
 #ifdef __cplusplus
 }
 #endif
-imu_ops_t* icm42688_get_ops(void);
+const imu_ops_t* icm42688_get_ops(void);
 
 #endif
 

@@ -122,7 +122,7 @@ extern "C"
 }
 #endif
 
-imu_ops_t* imu963ra_get_ops(void);
+const imu_ops_t* imu963ra_get_ops(void);
 
 #endif
 

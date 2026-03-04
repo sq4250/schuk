@@ -362,7 +362,6 @@ static vuint8 imu963ra_get_status_op(void *obj) {
 }
 static const imu_ops_t ops_963ra = { imu963ra_init_op, imu963ra_get_data_op, imu963ra_get_status_op };
 
-imu_ops_t* imu963ra_get_ops(void) {
+const imu_ops_t* imu963ra_get_ops(void) {
     return &ops_963ra;
 }
-

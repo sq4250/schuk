@@ -223,7 +223,7 @@ static vuint8 icm20602_get_status_op(void *obj) {
 }
 static const imu_ops_t ops_icm20602 = { icm20602_init_op, icm20602_get_data_op, icm20602_get_status_op };
 
-imu_ops_t* icm20602_get_ops(void) {
+const imu_ops_t* icm20602_get_ops(void) {
     return &ops_icm20602;
 }
 

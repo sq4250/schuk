@@ -131,7 +131,7 @@ extern "C"
 #ifdef __cplusplus
 }
 #endif
-imu_ops_t* imu660ra_get_ops(void);
+const imu_ops_t* imu660ra_get_ops(void);
 
 #endif
 
