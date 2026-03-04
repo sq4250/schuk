@@ -31,7 +31,7 @@ void test_system()
     //     // printf("imu test\r\n");
     //     device_handle_t *imu_dev = device_get(DEVICE_IMU);
     //     if (imu_dev) {
-    //         imu_data = imu_get_tmp_data(imu_dev);
+    //         imu_data = attitude_get_imu_data();
     //         printf("%.2f, %.2f, %.2f, %.2f, %.2f, %.2f\r\n",
     //            imu_data.accel_x, imu_data.accel_y, imu_data.accel_z,
     //            imu_data.gyro_x, imu_data.gyro_y, imu_data.gyro_z);

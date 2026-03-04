@@ -1,7 +1,10 @@
 #include "motor.h"
 #include "utils.h"
+#include "zf_driver_delay.h"
 
+#if 0
 static void motor_calib(motor_obj_t *motor);
+#endif
 
 motor_obj_t motor_init(pwm_channel_enum pwm_pin, vuint32 freq, vuint32 min_duty, vuint32 max_duty)
 {
@@ -29,6 +32,7 @@ void motor_set_pwm(motor_obj_t *motor, vint32 duty)
     pwm_set_duty(motor->pwm_pin, duty);
 }
 
+#if 0
 // am32电调校准
 static void motor_calib(motor_obj_t *motor)
 {
@@ -37,3 +41,4 @@ static void motor_calib(motor_obj_t *motor)
     pwm_set_duty(motor->pwm_pin, motor->min_duty);
     system_delay_ms(3000);
 }
+#endif
