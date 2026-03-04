@@ -114,3 +114,22 @@ static float Madgwick_invSqrt(float x)
     y = y * (1.5f - (halfx * y * y));
     return y;
 }
+
+// ============================================================================
+// VTable Implementation
+// ============================================================================
+static void madgwick_init_op(void) { MadgwickAHRS_init(); }
+static void madgwick_update_op(imu_data_t data) { MadgwickAHRS_update(data); }
+static float madgwick_get_roll_op(void) { return MadgwickAHRS_get_roll(); }
+static float madgwick_get_pitch_op(void) { return MadgwickAHRS_get_pitch(); }
+static float madgwick_get_yaw_op(void) { return MadgwickAHRS_get_yaw(); }
+
+static const attitude_ops_t madgwick_ops = {
+    .init = madgwick_init_op,
+    .update = madgwick_update_op,
+    .get_roll = madgwick_get_roll_op,
+    .get_pitch = madgwick_get_pitch_op,
+    .get_yaw = madgwick_get_yaw_op
+};
+
+const attitude_ops_t* Madgwick_get_ops(void) { return &madgwick_ops; }

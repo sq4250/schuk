@@ -2,6 +2,7 @@
 #define _ATTITUDE_MADGWICK_H
 
 #include "zf_common_typedef.h"
+#include "attitude.h"
 #include "imu.h"
 
 // Madgwick 使用​​梯度下降法​​最小化误差，Beta是步长
@@ -24,5 +25,7 @@ void MadgwickAHRS_update(imu_data_t imu_data);
 float MadgwickAHRS_get_roll(void);
 float MadgwickAHRS_get_pitch(void);
 float MadgwickAHRS_get_yaw(void);
+
+const attitude_ops_t* Madgwick_get_ops(void);
 
 #endif

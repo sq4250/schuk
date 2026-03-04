@@ -2,6 +2,7 @@
 #define _ATTITUDE_MAHONY_H
 
 #include "zf_common_typedef.h"
+#include "attitude.h"
 #include "imu.h"
 
 // 在时间τ内，系统会达到系统响应时间所需的63.2%
@@ -35,5 +36,7 @@ float MahonyAHRS_get_roll(void);
 float MahonyAHRS_get_pitch(void);
 float MahonyAHRS_get_yaw(void);
 
-extern uint32 mahony_cnt;
+
+const attitude_ops_t* Mahony_get_ops(void);
+
 #endif

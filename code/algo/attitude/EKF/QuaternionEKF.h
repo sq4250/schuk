@@ -12,6 +12,8 @@
  */
 #ifndef _QUAT_EKF_H
 #define _QUAT_EKF_H
+
+#include "attitude.h"
 #include "kalman_filter.h"
 #include "imu.h"
 
@@ -78,5 +80,7 @@ void IMU_QuaternionEKF_Reset(void);
 float EKF_get_pitch(void); // get pitch
 float EKF_get_roll(void);  // get roll
 float EKF_get_yaw(void);   // get yaw
+
+const attitude_ops_t* EKF_get_ops(void);
 
 #endif

@@ -1,4 +1,5 @@
 #include "Mahony.h"
+#include "device_manager.h"
 
 // static variables
 static MahonyAHRS_INFO s_mahonyAHRS_info;
@@ -166,3 +167,29 @@ static float Mahony_invSqrt(float x)
     y = y * (1.5f - (halfx * y * y));
     return y;
 }
+
+// ============================================================================
+// VTable Implementation
+// ============================================================================
+static void mahony_init_op(void) {
+    MahonyAHRS_init();
+    device_handle_t *imu_dev = device_get(DEVICE_IMU);
+    if (imu_dev) {
+        imu_data_t data = imu_get_data(imu_dev);
+        MahonyAHRS_calibrate(data);
+    }
+}
+static void mahony_update_op(imu_data_t data) { MahonyAHRS_update(data); }
+static float mahony_get_roll_op(void) { return MahonyAHRS_get_roll(); }
+static float mahony_get_pitch_op(void) { return MahonyAHRS_get_pitch(); }
+static float mahony_get_yaw_op(void) { return MahonyAHRS_get_yaw(); }
+
+static const attitude_ops_t mahony_ops = {
+    .init = mahony_init_op,
+    .update = mahony_update_op,
+    .get_roll = mahony_get_roll_op,
+    .get_pitch = mahony_get_pitch_op,
+    .get_yaw = mahony_get_yaw_op
+};
+
+const attitude_ops_t* Mahony_get_ops(void) { return &mahony_ops; }
