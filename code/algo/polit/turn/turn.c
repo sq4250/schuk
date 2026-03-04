@@ -32,7 +32,7 @@ void turn_control_loop(void) {
         || turn_controller.turn_gyro_controller.param.period == 0) {
         tick_gyro = 0;
 
-        turn_controller.actual_gyro = imu_get_tmp_data(imu_dev).gyro_z;
+        turn_controller.actual_gyro = attitude_get_imu_data().gyro_z;
         float err_gyro = turn_controller.target_gyro - turn_controller.actual_gyro;
         float d_err_gyro = err_gyro - turn_controller.turn_gyro_controller.last_error;
 

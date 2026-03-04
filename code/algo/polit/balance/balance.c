@@ -38,7 +38,7 @@ void balance_control_loop(void) {
         // 周期为 0 时当成 1ms 处理
         tick_pitch_gyro = 0;
 
-        balance_controller.actual_pitch_gyro = imu_get_tmp_data(imu_dev).gyro_y;
+        balance_controller.actual_pitch_gyro = attitude_get_imu_data().gyro_y;
         float err_gyro = balance_controller.target_pitch_gyro - balance_controller.actual_pitch_gyro;
         float d_err_gyro = err_gyro - balance_controller.pitch_gyro_controller.last_error;
 
@@ -64,7 +64,7 @@ void balance_control_loop(void) {
         // 周期为 0 时当成 1ms 处理
         tick_roll_gyro = 0;
 
-        balance_controller.actual_roll_gyro = imu_get_tmp_data(imu_dev).gyro_x;
+        balance_controller.actual_roll_gyro = attitude_get_imu_data().gyro_x;
         float err_gyro = balance_controller.target_roll_gyro - balance_controller.actual_roll_gyro;
         float d_err_gyro = err_gyro - balance_controller.roll_gyro_controller.last_error;
 
