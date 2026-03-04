@@ -4,9 +4,11 @@
 #include "device_manager.h"
 
 static turn_controller_t turn_controller = {0};
+static device_handle_t *imu_dev = NULL;
 
 void turn_init(void) {
     // 预留的初始化函数
+    imu_dev = device_get(DEVICE_IMU);
 }
 
 void turn_control_loop(void) {
@@ -14,7 +16,6 @@ void turn_control_loop(void) {
     static vuint16 tick_angle = 0;
     static vuint16 tick_gyro = 0;
 
-    device_handle_t *imu_dev = device_get(DEVICE_IMU);
     if (!imu_dev) return;
 
     if (++tick_angle >= turn_controller.turn_angle_controller.param.period

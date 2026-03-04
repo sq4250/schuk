@@ -4,9 +4,11 @@
 #include "device_manager.h"
 
 static balance_controller_t balance_controller = {0};
+static device_handle_t *imu_dev = NULL;
 
 void balance_init(void) {
     // 预留的初始化函数
+    imu_dev = device_get(DEVICE_IMU);
 }
 
 void balance_control_loop(void) {
@@ -16,7 +18,6 @@ void balance_control_loop(void) {
     static vuint16 tick_pitch_angle = 0;
     static vuint16 tick_roll_angle = 0;
     
-    device_handle_t *imu_dev = device_get(DEVICE_IMU);
     if (!imu_dev) return; // 安全防护
     
     // pitch 角度环
