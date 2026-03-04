@@ -1,4 +1,5 @@
 #include "imu660rb.h"
+#include "imu.h"
 #include "zf_common_debug.h"
 #include "zf_driver_delay.h"
 #include "zf_driver_spi.h"
@@ -36,7 +37,7 @@ static vuint8 imu660rb_read_register(const imu660rb_obj_t *imu, vuint8 reg)
 static void imu660rb_read_registers(const imu660rb_obj_t *imu, vuint8 reg, vuint8 *data, vuint32 len)
 {
     imu660rb_cs_control(imu, 0);
-    spi_read_8bit_registers(imu->spi, reg | IMU660RB_SPI_R, data, len);
+    spi_read_8bit_registers(imu->spi, reg | IMU660RB_SPI_R, (uint8 *)data, len);
     imu660rb_cs_control(imu, 1);
 }
 
@@ -196,5 +197,33 @@ float imu_imu660rb_gyro_transition(const imu660rb_obj_t *imu, vint16 gyro_value)
         return 0.0f;
     }
     return (float)(gyro_value) / imu->transition_factor[1];
+}
+
+// ============================================================================
+// VTable Implementation
+// ============================================================================
+
+static void imu660rb_init_op(void *obj, spi_index_enum spi, spi_sck_pin_enum sck, spi_mosi_pin_enum mosi, spi_miso_pin_enum miso, gpio_pin_enum cs) {
+    imu660rb_obj_t *sensor = (imu660rb_obj_t *)obj;
+    *sensor = imu_imu660rb_init(spi, sck, mosi, miso, cs, IMU660RB_ACC_SAMPLE_SGN_8G, IMU660RB_GYRO_SAMPLE_SGN_2000DPS);
+}
+static void imu660rb_get_data_op(void *obj, float *acc, float *gyro) {
+    imu660rb_obj_t *sensor = (imu660rb_obj_t *)obj;
+    imu_imu660rb_get_acc(sensor);
+    imu_imu660rb_get_gyro(sensor);
+    acc[0] = imu_imu660rb_acc_transition(sensor, sensor->acc_x) * 9.7936f;
+    acc[1] = imu_imu660rb_acc_transition(sensor, sensor->acc_y) * 9.7936f;
+    acc[2] = imu_imu660rb_acc_transition(sensor, sensor->acc_z) * 9.7936f;
+    gyro[0] = imu_imu660rb_gyro_transition(sensor, sensor->gyro_x) * 0.0174533f;
+    gyro[1] = imu_imu660rb_gyro_transition(sensor, sensor->gyro_y) * 0.0174533f;
+    gyro[2] = imu_imu660rb_gyro_transition(sensor, sensor->gyro_z) * 0.0174533f;
+}
+static vuint8 imu660rb_get_status_op(void *obj) {
+    return ((imu660rb_obj_t *)obj)->status;
+}
+static const imu_ops_t ops_660rb = { imu660rb_init_op, imu660rb_get_data_op, imu660rb_get_status_op };
+
+imu_ops_t* imu660rb_get_ops(void) {
+    return &ops_660rb;
 }
 

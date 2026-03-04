@@ -1,4 +1,5 @@
 #include "imu963ra.h"
+#include "imu.h"
 #include "zf_common_debug.h"
 #include "zf_driver_delay.h"
 #include "zf_driver_spi.h"
@@ -36,7 +37,7 @@ static vuint8 imu963ra_read_register(const imu963ra_obj_t *imu, vuint8 reg)
 static void imu963ra_read_registers(const imu963ra_obj_t *imu, vuint8 reg, vuint8 *data, vuint32 len)
 {
     imu963ra_cs_control(imu, 0);
-    spi_read_8bit_registers(imu->spi, reg | IMU963RA_SPI_R, data, len);
+    spi_read_8bit_registers(imu->spi, reg | IMU963RA_SPI_R, (uint8 *)data, len);
     imu963ra_cs_control(imu, 1);
 }
 
@@ -335,5 +336,33 @@ float imu_imu963ra_mag_transition(const imu963ra_obj_t *imu, vint16 mag_value)
         return 0.0f;
     }
     return (float)mag_value / imu->transition_factor[2];
+}
+
+// ============================================================================
+// VTable Implementation
+// ============================================================================
+
+static void imu963ra_init_op(void *obj, spi_index_enum spi, spi_sck_pin_enum sck, spi_mosi_pin_enum mosi, spi_miso_pin_enum miso, gpio_pin_enum cs) {
+    imu963ra_obj_t *sensor = (imu963ra_obj_t *)obj;
+    *sensor = imu_imu963ra_init(spi, sck, mosi, miso, cs, IMU963RA_ACC_SAMPLE_SGN_8G, IMU963RA_GYRO_SAMPLE_SGN_2000DPS, IMU963RA_MAG_SAMPLE_8G);
+}
+static void imu963ra_get_data_op(void *obj, float *acc, float *gyro) {
+    imu963ra_obj_t *sensor = (imu963ra_obj_t *)obj;
+    imu_imu963ra_get_acc(sensor);
+    imu_imu963ra_get_gyro(sensor);
+    acc[0] = imu_imu963ra_acc_transition(sensor, sensor->acc_x) * 9.7936f;
+    acc[1] = imu_imu963ra_acc_transition(sensor, sensor->acc_y) * 9.7936f;
+    acc[2] = imu_imu963ra_acc_transition(sensor, sensor->acc_z) * 9.7936f;
+    gyro[0] = imu_imu963ra_gyro_transition(sensor, sensor->gyro_x) * 0.0174533f;
+    gyro[1] = imu_imu963ra_gyro_transition(sensor, sensor->gyro_y) * 0.0174533f;
+    gyro[2] = imu_imu963ra_gyro_transition(sensor, sensor->gyro_z) * 0.0174533f;
+}
+static vuint8 imu963ra_get_status_op(void *obj) {
+    return ((imu963ra_obj_t *)obj)->status;
+}
+static const imu_ops_t ops_963ra = { imu963ra_init_op, imu963ra_get_data_op, imu963ra_get_status_op };
+
+imu_ops_t* imu963ra_get_ops(void) {
+    return &ops_963ra;
 }
 

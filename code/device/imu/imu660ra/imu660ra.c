@@ -1,4 +1,5 @@
 #include "imu660ra.h"
+#include "imu.h"
 #include "zf_common_debug.h"
 #include "zf_driver_delay.h"
 #include "zf_driver_spi.h"
@@ -28,7 +29,7 @@ static void imu660ra_write_register(const imu660ra_obj_t *imu, vuint8 reg, vuint
 static void imu660ra_write_registers(const imu660ra_obj_t *imu, vuint8 reg, const vuint8 *data, vuint32 len)
 {
     imu660ra_cs_control(imu, 0);
-    spi_write_8bit_registers(imu->spi, reg | IMU660RA_SPI_W, data, len);
+    spi_write_8bit_registers(imu->spi, reg | IMU660RA_SPI_W, (const uint8 *)data, len);
     imu660ra_cs_control(imu, 1);
 }
 
@@ -36,7 +37,7 @@ static vuint8 imu660ra_read_register(const imu660ra_obj_t *imu, vuint8 reg)
 {
     vuint8 data[2];
     imu660ra_cs_control(imu, 0);
-    spi_read_8bit_registers(imu->spi, reg | IMU660RA_SPI_R, data, 2);
+    spi_read_8bit_registers(imu->spi, reg | IMU660RA_SPI_R, (uint8 *)data, 2);
     imu660ra_cs_control(imu, 1);
     return data[1];
 }
@@ -45,7 +46,7 @@ static void imu660ra_read_registers(const imu660ra_obj_t *imu, vuint8 reg, vuint
 {
     vuint8 temp_data[8];
     imu660ra_cs_control(imu, 0);
-    spi_read_8bit_registers(imu->spi, reg | IMU660RA_SPI_R, temp_data, len + 1);
+    spi_read_8bit_registers(imu->spi, reg | IMU660RA_SPI_R, (uint8 *)temp_data, len + 1);
     imu660ra_cs_control(imu, 1);
     for (vuint32 i = 0; i < len; i++)
     {
@@ -217,5 +218,32 @@ float imu_imu660ra_gyro_transition(const imu660ra_obj_t *imu, vint16 gyro_value)
         return 0.0f;
     }
     return (float)(gyro_value) / imu->transition_factor[1];
+}
+
+// ============================================================================
+// VTable Implementation
+// ============================================================================
+static void imu660ra_init_op(void *obj, spi_index_enum spi, spi_sck_pin_enum sck, spi_mosi_pin_enum mosi, spi_miso_pin_enum miso, gpio_pin_enum cs) {
+    imu660ra_obj_t *sensor = (imu660ra_obj_t *)obj;
+    *sensor = imu_imu660ra_init(spi, sck, mosi, miso, cs, IMU660RA_ACC_SAMPLE_SGN_8G, IMU660RA_GYRO_SAMPLE_SGN_2000DPS, imu660ra_config_file, sizeof(imu660ra_config_file));
+}
+static void imu660ra_get_data_op(void *obj, float *acc, float *gyro) {
+    imu660ra_obj_t *sensor = (imu660ra_obj_t *)obj;
+    imu_imu660ra_get_acc(sensor);
+    imu_imu660ra_get_gyro(sensor);
+    acc[0] = imu_imu660ra_acc_transition(sensor, sensor->acc_x) * 9.7936f;
+    acc[1] = imu_imu660ra_acc_transition(sensor, sensor->acc_y) * 9.7936f;
+    acc[2] = imu_imu660ra_acc_transition(sensor, sensor->acc_z) * 9.7936f;
+    gyro[0] = imu_imu660ra_gyro_transition(sensor, sensor->gyro_x) * 0.0174533f;
+    gyro[1] = imu_imu660ra_gyro_transition(sensor, sensor->gyro_y) * 0.0174533f;
+    gyro[2] = imu_imu660ra_gyro_transition(sensor, sensor->gyro_z) * 0.0174533f;
+}
+static vuint8 imu660ra_get_status_op(void *obj) {
+    return ((imu660ra_obj_t *)obj)->status;
+}
+static const imu_ops_t ops_660ra = { imu660ra_init_op, imu660ra_get_data_op, imu660ra_get_status_op };
+
+imu_ops_t* imu660ra_get_ops(void) {
+    return &ops_660ra;
 }
 

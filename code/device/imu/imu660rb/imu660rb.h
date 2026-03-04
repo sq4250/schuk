@@ -63,6 +63,7 @@
 #include "zf_common_typedef.h"
 #include "zf_driver_spi.h"
 #include "zf_driver_gpio.h"
+#include "imu.h"
 
 #define IMU660RB_SPI_MODE (SPI_MODE0)
 #define IMU660RB_SPI_SPEED (10 * 1000 * 1000)
@@ -134,6 +135,7 @@ extern "C"
 #ifdef __cplusplus
 }
 #endif
+imu_ops_t* imu660rb_get_ops(void);
 
 #endif
 

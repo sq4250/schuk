@@ -1,4 +1,5 @@
 #include "icm42688.h"
+#include "imu.h"
 #include "zf_common_debug.h"
 #include "zf_driver_delay.h"
 #include "zf_driver_spi.h"
@@ -36,7 +37,7 @@ static vuint8 icm42688_read_register(const icm42688_obj_t *imu, vuint8 reg)
 static void icm42688_read_registers(const icm42688_obj_t *imu, vuint8 reg, vuint8 *data, vuint32 len)
 {
     icm42688_cs_control(imu, 0);
-    spi_read_8bit_registers(imu->spi, reg | ICM42688_SPI_R, data, len);
+    spi_read_8bit_registers(imu->spi, reg | ICM42688_SPI_R, (uint8 *)data, len);
     icm42688_cs_control(imu, 1);
 }
 
@@ -202,5 +203,33 @@ float imu_icm42688_gyro_transition(const icm42688_obj_t *imu, vint16 gyro_value)
         return 0.0f;
     }
     return (float)(gyro_value) / imu->transition_factor[1];
+}
+
+// ============================================================================
+// VTable Implementation
+// ============================================================================
+
+static void icm42688_init_op(void *obj, spi_index_enum spi, spi_sck_pin_enum sck, spi_mosi_pin_enum mosi, spi_miso_pin_enum miso, gpio_pin_enum cs) {
+    icm42688_obj_t *sensor = (icm42688_obj_t *)obj;
+    *sensor = imu_icm42688_init(spi, sck, mosi, miso, cs, ICM42688_AFS_16G, ICM42688_AODR_1000HZ, ICM42688_GFS_2000DPS, ICM42688_GODR_1000HZ);
+}
+static void icm42688_get_data_op(void *obj, float *acc, float *gyro) {
+    icm42688_obj_t *sensor = (icm42688_obj_t *)obj;
+    imu_icm42688_get_acc(sensor);
+    imu_icm42688_get_gyro(sensor);
+    acc[0] = imu_icm42688_acc_transition(sensor, sensor->acc_x) * 9.7936f;
+    acc[1] = imu_icm42688_acc_transition(sensor, sensor->acc_y) * 9.7936f;
+    acc[2] = imu_icm42688_acc_transition(sensor, sensor->acc_z) * 9.7936f;
+    gyro[0] = imu_icm42688_gyro_transition(sensor, sensor->gyro_x) * 0.0174533f;
+    gyro[1] = imu_icm42688_gyro_transition(sensor, sensor->gyro_y) * 0.0174533f;
+    gyro[2] = imu_icm42688_gyro_transition(sensor, sensor->gyro_z) * 0.0174533f;
+}
+static vuint8 icm42688_get_status_op(void *obj) {
+    return ((icm42688_obj_t *)obj)->status;
+}
+static const imu_ops_t ops_icm42688 = { icm42688_init_op, icm42688_get_data_op, icm42688_get_status_op };
+
+imu_ops_t* icm42688_get_ops(void) {
+    return &ops_icm42688;
 }
 
