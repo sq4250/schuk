@@ -1,18 +1,22 @@
 /*********************************************************************************************************************
  * 文件名称          receiver
- * 功能描述          无线串口数据接收模块，用于接收PID参数更新指令
  * 设计说明          采用回调函数机制实现解耦，不直接操作PID参数
  ********************************************************************************************************************/
 
 #include "receiver.h"
-#include "zf_device_wireless_uart.h"
-#include "zf_driver_uart.h"
+#include "rte.h"
+
+#if RECEIVER_COMM_MODE == RECEIVER_MODE_WIFI_SPI
+    #include "device_manager.h"
+#elif RECEIVER_COMM_MODE == RECEIVER_MODE_UART
+    #include "zf_device_wireless_uart.h"
+    #include "zf_driver_uart.h"
+#endif
 
 // 接收缓冲区
 static vuint8 receiver_buffer[RECEIVER_PACKET_SIZE];
 static vuint32 receiver_buffer_index = 0;
 static receiver_state_enum receiver_state = RECEIVER_STATE_IDLE;
-static receiver_pid_update_callback_t pid_update_callback = NULL;
 
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     计算校验和
@@ -46,11 +50,17 @@ static void receiver_send_ack(vuint8 pid_index, vuint8 status)
     ack_packet[2] = pid_index;             // PID索引
     ack_packet[3] = status;                // 状态
 
-    // 计算校验和
-    ack_packet[4] = receiver_calculate_checksum(ack_packet, RECEIVER_ACK_PACKET_SIZE - 1);
-
     // 发送应答数据包
+#if RECEIVER_COMM_MODE == RECEIVER_MODE_WIFI_SPI
+    device_handle_t *wifi_handle = device_get(DEVICE_WIFI_SPI);
+    if (wifi_handle && wifi_handle->device)
+    {
+        wifi_spi_obj_t *wifi_obj = (wifi_spi_obj_t *)wifi_handle->device;
+        wifi_spi_send_buffer(wifi_obj, ack_packet, RECEIVER_ACK_PACKET_SIZE);
+    }
+#elif RECEIVER_COMM_MODE == RECEIVER_MODE_UART
     wireless_uart_send_buffer(ack_packet, RECEIVER_ACK_PACKET_SIZE);
+#endif
 }
 
 //-------------------------------------------------------------------------------------------------------------------
@@ -129,11 +139,14 @@ static vuint8 receiver_parse_packet(const vuint8 *packet, vuint32 len)
            params[12], params[13], params[14]);
     printf("[Receiver] 参数更新完成，已发送应答\r\n\r\n");
 
-    // 调用回调函数更新PID参数
-    if (pid_update_callback != NULL)
-    {
-        pid_update_callback(pid_index, params);
-    }
+    // 将收到的PID参数写入RTE系统
+    rte_pid_tune_t tune_data;
+    tune_data.id = (pid_id_e)pid_index;
+    tune_data.p = params[0];
+    tune_data.i = params[1];
+    tune_data.d = params[2];
+    // 目前作为壳子接收，写入RTE即可，其余参数暂不处理
+    rte_write_pid_tune(&tune_data);
 
     // 发送成功应答
     receiver_send_ack(pid_index, RECEIVER_ACK_SUCCESS);
@@ -144,9 +157,8 @@ static vuint8 receiver_parse_packet(const vuint8 *packet, vuint32 len)
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     接收器初始化
 //-------------------------------------------------------------------------------------------------------------------
-vuint8 receiver_init(receiver_pid_update_callback_t callback)
+vuint8 receiver_init(void)
 {
-    pid_update_callback = callback;
     receiver_state = RECEIVER_STATE_IDLE;
     receiver_buffer_index = 0;
     return 0;
@@ -232,8 +244,31 @@ void receiver_reset(void)
 }
 
 //-------------------------------------------------------------------------------------------------------------------
-// 函数简介     接收器中断回调函数（在串口中断中调用）
+// 函数简介     接收器任务函数（在主循环中周期调用）
+// 本函数仅在 WIFI_SPI 模式下编译
 //-------------------------------------------------------------------------------------------------------------------
+#if RECEIVER_COMM_MODE == RECEIVER_MODE_WIFI_SPI
+void receiver_task(void)
+{
+    device_handle_t *wifi_handle = device_get(DEVICE_WIFI_SPI);
+    if (wifi_handle && wifi_handle->device)
+    {
+        wifi_spi_obj_t *wifi_obj = (wifi_spi_obj_t *)wifi_handle->device;
+        vuint8 buffer[32]; // 每次读取最多32字节
+        uint32 read_len = wifi_spi_read_buffer(wifi_obj, buffer, sizeof(buffer));
+        for (uint32 i = 0; i < read_len; i++)
+        {
+            receiver_byte_handler(buffer[i]);
+        }
+    }
+}
+#endif
+
+//-------------------------------------------------------------------------------------------------------------------
+// 函数简介     接收器中断回调函数（在串口中断中调用）
+// 本函数仅在 UART 模式下编译
+//-------------------------------------------------------------------------------------------------------------------
+#if RECEIVER_COMM_MODE == RECEIVER_MODE_UART
 void receiver_uart_callback(void)
 {
     vuint8 byte;
@@ -243,3 +278,4 @@ void receiver_uart_callback(void)
         receiver_byte_handler(byte);
     }
 }
+#endif

@@ -174,7 +174,7 @@ IFX_INTERRUPT(uart2_rx_isr, 0, UART2_RX_INT_PRIO)
 {
     interrupt_global_enable(0);     // 开启中断嵌套
     wireless_module_uart_handler(); // 无线模块统一回调函数
-    receiver_uart_callback();
+    // receiver_uart_callback();
 }
 // 串口3默认连接到GPS定位模块
 IFX_INTERRUPT(uart3_tx_isr, 0, UART3_TX_INT_PRIO)
