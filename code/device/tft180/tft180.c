@@ -1,148 +1,69 @@
-/*********************************************************************************************************************
-* TC264 Opensourec Library 即（TC264 开源库）是一个基于官方 SDK 接口的第三方开源库
-* Copyright (c) 2022 SEEKFREE 逐飞科技
-*
-* 本文件是 TC264 开源库的一部分
-*
-* TC264 开源库 是免费软件
-* 您可以根据自由软件基金会发布的 GPL（GNU General Public License，即 GNU通用公共许可证）的条款
-* 即 GPL 的第3版（即 GPL3.0）或（您选择的）任何后来的版本，重新发布和/或修改它
-*
-* 本开源库的发布是希望它能发挥作用，但并未对其作任何的保证
-* 甚至没有隐含的适销性或适合特定用途的保证
-* 更多细节请参见 GPL
-*
-* 您应该在收到本开源库的同时收到一份 GPL 的副本
-* 如果没有，请参阅<https://www.gnu.org/licenses/>
-*
-* 额外注明：
-* 本开源库使用 GPL3.0 开源许可证协议 以上许可申明为译文版本
-* 许可申明英文版在 libraries/doc 文件夹下的 GPL3_permission_statement.txt 文件中
-* 许可证副本在 libraries 文件夹下 即该文件夹下的 LICENSE 文件
-* 欢迎各位使用并传播本程序 但修改内容时必须保留逐飞科技的版权声明（即本声明）
-*
-* 文件名称          zf_device_tft180
-* 公司名称          成都逐飞科技有限公司
-* 版本信息          查看 libraries/doc 文件夹内 version 文件 版本说明
-* 开发环境          ADS v1.10.2
-* 适用平台          TC264D
-* 店铺链接          https://seekfree.taobao.com/
-*
-* 修改记录
-* 日期              作者                备注
-* 2022-09-15       pudding            first version
-* 2023-10-07       pudding            修改数据传输方式，性能提升一倍左右
-********************************************************************************************************************/
-/*********************************************************************************************************************
-* 接线定义：
-*                  ------------------------------------
-*                  模块管脚              单片机管脚
-*                  SCL                 查看 zf_device_tft180.h 中 TFT180_SCL_PIN 宏定义
-*                  SDA                 查看 zf_device_tft180.h 中 TFT180_SDA_PIN 宏定义
-*                  RES                 查看 zf_device_tft180.h 中 TFT180_RES_PIN 宏定义
-*                  DC                  查看 zf_device_tft180.h 中 TFT180_DC_PIN 宏定义
-*                  CS                  查看 zf_device_tft180.h 中 TFT180_CS_PIN 宏定义
-*                  BL                  查看 zf_device_tft180.h 中 TFT180_BL_PIN 宏定义
-*                  VCC                 3.3V电源
-*                  GND                 电源地
-*                  最大分辨率160*128
-*                  ------------------------------------
-********************************************************************************************************************/
-
 #include "system_debug.h"
 #include "zf_common_font.h"
 #include "zf_common_function.h"
 #include "zf_driver_delay.h"
-#include "zf_driver_soft_spi.h"
+
 #include "zf_driver_spi.h"
-#include "zf_device_tft180.h"
+#include "tft180.h"
 
-        uint16                   tft180_width_max    = 160;
-		uint16                   tft180_height_max   = 128;
-static 	uint16                   tft180_pencolor     = TFT180_DEFAULT_PENCOLOR;          // 画笔颜色(字体色)
-static 	uint16                   tft180_bgcolor      = TFT180_DEFAULT_BGCOLOR;           // 背景颜色
+// 静态存储实体，内部函数通过宏别名直接访问
+static tft180_obj_t tft180_obj = {0};
 
-static 	tft180_dir_enum          tft180_display_dir  = TFT180_DEFAULT_DISPLAY_DIR;       // 显示方向
-static 	tft180_font_size_enum    tft180_display_font = TFT180_DEFAULT_DISPLAY_FONT;      // 显示字体类型
+// 便利宏：别名 obj 字段，使现有函数体无需修改
+#define tft180_width_max (tft180_obj.width_max)
+#define tft180_height_max (tft180_obj.height_max)
+#define tft180_pencolor (tft180_obj.pencolor)
+#define tft180_bgcolor (tft180_obj.bgcolor)
+#define tft180_display_dir (tft180_obj.display_dir)
+#define tft180_display_font (tft180_obj.display_font)
 
-#if TFT180_USE_SOFT_SPI
-static soft_spi_info_struct             tft180_spi;
-//-------------------------------------------------------------------------------------------------------------------
-// 函数简介     TFT180 软件 SPI 写 8bit 数据
-// 参数说明     data            数据
-// 返回参数     void
-// 使用示例     tft180_write_8bit_data(dat);
-// 备注信息     内部调用
-//-------------------------------------------------------------------------------------------------------------------
-#define tft180_write_8bit_data(data)                (soft_spi_write_8bit(&tft180_spi, (data)))
+//==================================================内部控制函数及宏定义================================================
+#define TFT180_DC(x) ((x) ? (gpio_high(tft180_obj.dc_pin)) : (gpio_low(tft180_obj.dc_pin)))
+#define TFT180_RST(x) ((x) ? (gpio_high(tft180_obj.rst_pin)) : (gpio_low(tft180_obj.rst_pin)))
+#define TFT180_CS(x) ((x) ? (gpio_high(tft180_obj.cs_pin)) : (gpio_low(tft180_obj.cs_pin)))
+#define TFT180_BLK(x) ((x) ? (gpio_high(tft180_obj.bl_pin)) : (gpio_low(tft180_obj.bl_pin)))
 
-//-------------------------------------------------------------------------------------------------------------------
-// 函数简介     TFT180 软件 SPI 写 8bit 数据数组
-// 参数说明     *data           数据
-// 参数说明     len             数据长度
-// 返回参数     void
-// 使用示例     tft180_write_8bit_data_array(data, len);
-// 备注信息     内部调用
-//-------------------------------------------------------------------------------------------------------------------
-#define tft180_write_8bit_data_array(data, len)     (soft_spi_write_8bit_array(&tft180_spi, (data), (len)))
-
-//-------------------------------------------------------------------------------------------------------------------
-// 函数简介     TFT180 软件 SPI 写 16bit 数据
-// 参数说明     data            数据
-// 返回参数     void
-// 使用示例     tft180_write_16bit_data(x1 + 52);
-// 备注信息     内部调用
-//-------------------------------------------------------------------------------------------------------------------
-#define tft180_write_16bit_data(data)               (soft_spi_write_16bit(&tft180_spi, (data)))
-
-//-------------------------------------------------------------------------------------------------------------------
-// 函数简介     TFT180 软件 SPI 写 16bit 数据数组
-// 参数说明     *data           数据
-// 参数说明     len             数据长度
-// 返回参数     void
-// 使用示例     tft180_write_16bit_data_array(data, len);
-// 备注信息     内部调用
-//-------------------------------------------------------------------------------------------------------------------
-#define tft180_write_16bit_data_array(data, len)    (soft_spi_write_16bit_array(&tft180_spi, (data), (len)))
-#else
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     TFT180 SPI 写 8bit 数据
 // 参数说明     data            数据
 // 返回参数     void
-// 使用示例     tft180_write_8bit_data(dat);
-// 备注信息     内部调用
 //-------------------------------------------------------------------------------------------------------------------
-#define tft180_write_8bit_data(data)                (spi_write_8bit(TFT180_SPI, (data)))
+static inline void tft180_write_8bit_data(uint8 data)
+{
+    spi_write_8bit(tft180_obj.spi, data);
+}
 
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     TFT180 SPI 写 8bit 数据数组
 // 参数说明     *data           数据
 // 参数说明     len             数据长度
 // 返回参数     void
-// 使用示例     tft180_write_8bit_data_array(data, len);
-// 备注信息     内部调用
 //-------------------------------------------------------------------------------------------------------------------
-#define tft180_write_8bit_data_array(data, len)     (spi_write_8bit_array(TFT180_SPI, (data), (len)))
+static inline void tft180_write_8bit_data_array(const uint8 *data, uint32 len)
+{
+    spi_write_8bit_array(tft180_obj.spi, data, len);
+}
 
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     TFT180 SPI 写 16bit 数据
 // 参数说明     data            数据
 // 返回参数     void
-// 使用示例     ips114_write_16bit_data(x1 + 52);
-// 备注信息     内部调用
 //-------------------------------------------------------------------------------------------------------------------
-#define tft180_write_16bit_data(data)               (spi_write_16bit(TFT180_SPI, (data)))
+static inline void tft180_write_16bit_data(uint16 data)
+{
+    spi_write_16bit(tft180_obj.spi, data);
+}
 
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     TFT180 SPI 写 16bit 数据数组
 // 参数说明     *data           数据
 // 参数说明     len             数据长度
 // 返回参数     void
-// 使用示例     tft180_write_16bit_data_array(data, len);
-// 备注信息     内部调用
 //-------------------------------------------------------------------------------------------------------------------
-#define tft180_write_16bit_data_array(data, len)    (spi_write_16bit_array(TFT180_SPI, (data), (len)))
-#endif
+static inline void tft180_write_16bit_data_array(const uint16 *data, uint32 len)
+{
+    spi_write_16bit_array(tft180_obj.spi, data, len);
+}
 
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     写命令
@@ -151,7 +72,7 @@ static soft_spi_info_struct             tft180_spi;
 // 使用示例     tft180_write_index(0x2a);
 // 备注信息     内部调用
 //-------------------------------------------------------------------------------------------------------------------
-static void tft180_write_index (const uint8 dat)
+static void tft180_write_index(const uint8 dat)
 {
     TFT180_DC(0);
     tft180_write_8bit_data(dat);
@@ -168,48 +89,60 @@ static void tft180_write_index (const uint8 dat)
 // 使用示例     tft180_set_region(0, 0, tft180_width_max - 1, tft180_height_max - 1);
 // 备注信息     内部调用
 //-------------------------------------------------------------------------------------------------------------------
-static void tft180_set_region (uint16 x1, uint16 y1, uint16 x2, uint16 y2)
+static void tft180_set_region(uint16 x1, uint16 y1, uint16 x2, uint16 y2)
 {
     // 如果程序在输出了断言信息 并且提示出错位置在这里
     // 那么一般是屏幕显示的时候超过屏幕分辨率范围了
     // 检查一下你的显示调用的函数 自己计算一下哪里超过了屏幕显示范围
+    uint8 offset_x, offset_y;
+
     zf_assert(x1 < tft180_width_max);
     zf_assert(y1 < tft180_height_max);
     zf_assert(x2 < tft180_width_max);
     zf_assert(y2 < tft180_height_max);
 
-    switch(tft180_display_dir)
+#if (TFT180_TYPE == 0)
+    offset_x = 2;
+    offset_y = 1;
+#else
+    offset_x = TFT180_OFFSET_X_START;
+    offset_y = TFT180_OFFSET_Y_START;
+#endif
+
+    switch (tft180_display_dir)
     {
-        case TFT180_PORTAIT:
-        case TFT180_PORTAIT_180:
-        {
-            tft180_write_index(0x2a);
-            tft180_write_8bit_data(0x00);
-            tft180_write_8bit_data(x1 + 2);
-            tft180_write_8bit_data(0x00);
-            tft180_write_8bit_data(x2 + 2);
+    case TFT180_PORTAIT:
+    case TFT180_PORTAIT_180:
+    {
+        tft180_write_index(0x2a);
+        tft180_write_8bit_data(0x00);
+        tft180_write_8bit_data(x1 + offset_x);
+        tft180_write_8bit_data(0x00);
+        tft180_write_8bit_data(x2 + offset_x);
 
-            tft180_write_index(0x2b);
-            tft180_write_8bit_data(0x00);
-            tft180_write_8bit_data(y1 + 1);
-            tft180_write_8bit_data(0x00);
-            tft180_write_8bit_data(y2 + 1);
-        }break;
-        case TFT180_CROSSWISE:
-        case TFT180_CROSSWISE_180:
-        {
-            tft180_write_index(0x2a);
-            tft180_write_8bit_data(0x00);
-            tft180_write_8bit_data(x1 + 1);
-            tft180_write_8bit_data(0x0);
-            tft180_write_8bit_data(x2 + 1);
+        tft180_write_index(0x2b);
+        tft180_write_8bit_data(0x00);
+        tft180_write_8bit_data(y1 + offset_y);
+        tft180_write_8bit_data(0x00);
+        tft180_write_8bit_data(y2 + offset_y);
+    }
+    break;
+    case TFT180_CROSSWISE:
+    case TFT180_CROSSWISE_180:
+    {
+        tft180_write_index(0x2a);
+        tft180_write_8bit_data(0x00);
+        tft180_write_8bit_data(x1 + offset_y);
+        tft180_write_8bit_data(0x0);
+        tft180_write_8bit_data(x2 + offset_y);
 
-            tft180_write_index(0x2b);
-            tft180_write_8bit_data(0x00);
-            tft180_write_8bit_data(y1 + 2);
-            tft180_write_8bit_data(0x00);
-            tft180_write_8bit_data(y2 + 2);
-        }break;
+        tft180_write_index(0x2b);
+        tft180_write_8bit_data(0x00);
+        tft180_write_8bit_data(y1 + offset_x);
+        tft180_write_8bit_data(0x00);
+        tft180_write_8bit_data(y2 + offset_x);
+    }
+    break;
     }
     tft180_write_index(0x2c);
 }
@@ -221,7 +154,7 @@ static void tft180_set_region (uint16 x1, uint16 y1, uint16 x2, uint16 y2)
 // 使用示例     tft180_debug_init();
 // 备注信息     内部使用
 //-------------------------------------------------------------------------------------------------------------------
-static void tft180_debug_init (void)
+static void tft180_debug_init(void)
 {
     debug_output_struct info;
     debug_output_struct_init(&info);
@@ -230,26 +163,29 @@ static void tft180_debug_init (void)
     info.display_x_max = tft180_width_max;
     info.display_y_max = tft180_height_max;
 
-    switch(tft180_display_font)
+    switch (tft180_display_font)
     {
-        case TFT180_6X8_FONT:
-        {
-            info.font_x_size = 6;
-            info.font_y_size = 8;
-        }break;
-        case TFT180_8X16_FONT:
-        {
-            info.font_x_size = 8;
-            info.font_y_size = 16;
-        }break;
-        case TFT180_16X16_FONT:
-        {
-            // 暂不支持
-        }break;
+    case TFT180_6X8_FONT:
+    {
+        info.font_x_size = 6;
+        info.font_y_size = 8;
+    }
+    break;
+    case TFT180_8X16_FONT:
+    {
+        info.font_x_size = 8;
+        info.font_y_size = 16;
+    }
+    break;
+    case TFT180_16X16_FONT:
+    {
+        // 暂不支持
+    }
+    break;
     }
     info.output_screen = tft180_show_string;
     info.output_screen_clear = tft180_clear;
-        
+
     debug_output_init(&info);
 }
 
@@ -260,18 +196,18 @@ static void tft180_debug_init (void)
 // 使用示例     tft180_clear();
 // 备注信息     将屏幕清空成背景颜色
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_clear (void)
+void tft180_clear(void)
 {
     uint16 color_buffer[tft180_width_max];
     uint16 i = 0, j = 0;
 
     TFT180_CS(0);
     tft180_set_region(0, 0, tft180_width_max - 1, tft180_height_max - 1);
-    for(i = 0; i < tft180_width_max; i ++)
+    for (i = 0; i < tft180_width_max; i++)
     {
         color_buffer[i] = tft180_bgcolor;
     }
-    for (j = 0; j < tft180_height_max; j ++)
+    for (j = 0; j < tft180_height_max; j++)
     {
         tft180_write_16bit_data_array(color_buffer, tft180_width_max);
     }
@@ -285,20 +221,65 @@ void tft180_clear (void)
 // 使用示例     tft180_full(RGB565_YELLOW);
 // 备注信息
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_full (const uint16 color)
+void tft180_full(const uint16 color)
 {
     uint16 color_buffer[tft180_width_max];
     uint16 i = 0, j = 0;
 
     TFT180_CS(0);
     tft180_set_region(0, 0, tft180_width_max - 1, tft180_height_max - 1);
-    for(i = 0; i < tft180_width_max; i ++)
+    for (i = 0; i < tft180_width_max; i++)
     {
         color_buffer[i] = color;
     }
-    for (j = 0; j < tft180_height_max; j ++)
+    for (j = 0; j < tft180_height_max; j++)
     {
         tft180_write_16bit_data_array(color_buffer, tft180_width_max);
+    }
+    TFT180_CS(1);
+}
+
+//-------------------------------------------------------------------------------------------------------------------
+// 函数简介     TFT180 区域填充函数
+// 参数说明     x               坐标x方向的起点 参数范围 [0, tft180_width_max-1]
+// 参数说明     y               坐标y方向的起点 参数范围 [0, tft180_height_max-1]
+// 参数说明     w               宽度
+// 参数说明     h               高度
+// 参数说明     color           颜色格式 RGB565
+// 返回参数     void
+// 使用示例     tft180_fill_rect(0, 0, 100, 20, RGB565_RED);
+// 备注信息
+//-------------------------------------------------------------------------------------------------------------------
+void tft180_fill_rect(uint16 x, uint16 y, uint16 w, uint16 h, const uint16 color)
+{
+    // 参数检查
+    if (x >= tft180_width_max || y >= tft180_height_max)
+        return;
+    if (w == 0 || h == 0)
+        return;
+
+    // 裁剪
+    if (x + w > tft180_width_max)
+        w = tft180_width_max - x;
+    if (y + h > tft180_height_max)
+        h = tft180_height_max - y;
+
+    uint16 color_buffer[w];
+    uint16 i = 0, j = 0;
+
+    // 准备一行的数据
+    for (i = 0; i < w; i++)
+    {
+        color_buffer[i] = color;
+    }
+
+    TFT180_CS(0);
+    tft180_set_region(x, y, x + w - 1, y + h - 1);
+
+    // 逐行发送 (虽然可以一次性发w*h, 但buffer有限，分开行发更安全且兼容性好)
+    for (j = 0; j < h; j++)
+    {
+        tft180_write_16bit_data_array(color_buffer, w);
     }
     TFT180_CS(1);
 }
@@ -310,23 +291,25 @@ void tft180_full (const uint16 color)
 // 使用示例     tft180_set_dir(TFT180_CROSSWISE);
 // 备注信息     这个函数只有在初始化屏幕之前调用才生效
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_set_dir (tft180_dir_enum dir)
+void tft180_set_dir(tft180_dir_enum dir)
 {
     tft180_display_dir = dir;
-    switch(tft180_display_dir)
+    switch (tft180_display_dir)
     {
-        case TFT180_PORTAIT:
-        case TFT180_PORTAIT_180:
-        {
-            tft180_width_max = 128;
-            tft180_height_max = 160;
-        }break;
-        case TFT180_CROSSWISE:
-        case TFT180_CROSSWISE_180:
-        {
-            tft180_width_max = 160;
-            tft180_height_max = 128;
-        }break;
+    case TFT180_PORTAIT:
+    case TFT180_PORTAIT_180:
+    {
+        tft180_width_max = 128;
+        tft180_height_max = 160;
+    }
+    break;
+    case TFT180_CROSSWISE:
+    case TFT180_CROSSWISE_180:
+    {
+        tft180_width_max = 160;
+        tft180_height_max = 128;
+    }
+    break;
     }
 }
 
@@ -337,7 +320,7 @@ void tft180_set_dir (tft180_dir_enum dir)
 // 使用示例     tft180_set_font(TFT180_8x16_FONT);
 // 备注信息     字体可以随时自由设置 设置后生效 后续显示就是新的字体大小
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_set_font (tft180_font_size_enum font)
+void tft180_set_font(tft180_font_size_enum font)
 {
     tft180_display_font = font;
 }
@@ -350,7 +333,7 @@ void tft180_set_font (tft180_font_size_enum font)
 // 使用示例     tft180_set_color(RGB565_WHITE, RGB565_BLACK);
 // 备注信息     字体颜色和背景颜色也可以随时自由设置 设置后生效
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_set_color (uint16 pen, const uint16 bgcolor)
+void tft180_set_color(uint16 pen, const uint16 bgcolor)
 {
     tft180_pencolor = pen;
     tft180_bgcolor = bgcolor;
@@ -365,7 +348,7 @@ void tft180_set_color (uint16 pen, const uint16 bgcolor)
 // 使用示例     tft180_draw_point(0, 0, RGB565_RED);            // 坐标 0,0 画一个红色的点
 // 备注信息
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_draw_point (uint16 x, uint16 y, const uint16 color)
+void tft180_draw_point(uint16 x, uint16 y, const uint16 color)
 {
     // 如果程序在输出了断言信息 并且提示出错位置在这里
     // 那么一般是屏幕显示的时候超过屏幕分辨率范围了
@@ -389,7 +372,7 @@ void tft180_draw_point (uint16 x, uint16 y, const uint16 color)
 // 使用示例     tft180_draw_line(0, 0, 10, 10,RGB565_RED);      // 坐标 0,0 到 10,10 画一条红色的线
 // 备注信息
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_draw_line (uint16 x_start, uint16 y_start, uint16 x_end, uint16 y_end, const uint16 color)
+void tft180_draw_line(uint16 x_start, uint16 y_start, uint16 x_end, uint16 y_end, const uint16 color)
 {
     // 如果程序在输出了断言信息 并且提示出错位置在这里
     // 那么一般是屏幕显示的时候超过屏幕分辨率范围了
@@ -405,14 +388,14 @@ void tft180_draw_line (uint16 x_start, uint16 y_start, uint16 x_end, uint16 y_en
 
     do
     {
-        if(x_start != x_end)
+        if (x_start != x_end)
         {
             temp_rate = (float)(y_start - y_end) / (float)(x_start - x_end);
             temp_b = (float)y_start - (float)x_start * temp_rate;
         }
         else
         {
-            while(y_start != y_end)
+            while (y_start != y_end)
             {
                 tft180_draw_point(x_start, y_start, color);
                 y_start += y_dir;
@@ -420,10 +403,10 @@ void tft180_draw_line (uint16 x_start, uint16 y_start, uint16 x_end, uint16 y_en
             tft180_draw_point(x_start, y_start, color);
             break;
         }
-        
-        if(func_abs(y_start - y_end) > func_abs(x_start - x_end))
+
+        if (func_abs(y_start - y_end) > func_abs(x_start - x_end))
         {
-            while(y_start != y_end)
+            while (y_start != y_end)
             {
                 tft180_draw_point(x_start, y_start, color);
                 y_start += y_dir;
@@ -433,7 +416,7 @@ void tft180_draw_line (uint16 x_start, uint16 y_start, uint16 x_end, uint16 y_en
         }
         else
         {
-            while(x_start != x_end)
+            while (x_start != x_end)
             {
                 tft180_draw_point(x_start, y_start, color);
                 x_start += x_dir;
@@ -441,7 +424,7 @@ void tft180_draw_line (uint16 x_start, uint16 y_start, uint16 x_end, uint16 y_en
             }
             tft180_draw_point(x_start, y_start, color);
         }
-    }while(0);
+    } while (0);
 }
 
 //-------------------------------------------------------------------------------------------------------------------
@@ -453,7 +436,7 @@ void tft180_draw_line (uint16 x_start, uint16 y_start, uint16 x_end, uint16 y_en
 // 使用示例     tft180_show_char(0, 0, 'x');                    // 坐标 0,0 写一个字符 x
 // 备注信息
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_show_char (uint16 x, uint16 y, const char dat)
+void tft180_show_char(uint16 x, uint16 y, const char dat)
 {
     // 如果程序在输出了断言信息 并且提示出错位置在这里
     // 那么一般是屏幕显示的时候超过屏幕分辨率范围了
@@ -463,70 +446,73 @@ void tft180_show_char (uint16 x, uint16 y, const char dat)
     uint8 i = 0, j = 0;
 
     TFT180_CS(0);
-    switch(tft180_display_font)
+    switch (tft180_display_font)
     {
-        case TFT180_6X8_FONT:
+    case TFT180_6X8_FONT:
+    {
+        uint16 display_buffer[6 * 8];
+        tft180_set_region(x, y, x + 5, y + 7);
+        for (i = 0; 6 > i; i++)
         {
-            uint16 display_buffer[6*8];
-            tft180_set_region(x, y, x + 5, y + 7);
-            for(i = 0; 6 > i; i ++)
+            // 减 32 因为是取模是从空格开始取得 空格在 ascii 中序号是 32
+            uint8 temp_top = ascii_font_6x8[dat - 32][i];
+            for (j = 0; 8 > j; j++)
             {
-                // 减 32 因为是取模是从空格开始取得 空格在 ascii 中序号是 32
-                uint8 temp_top = ascii_font_6x8[dat - 32][i];
-                for(j = 0; 8 > j; j ++)
+                if (temp_top & 0x01)
                 {
-                    if(temp_top & 0x01)
-                    {
-                        display_buffer[i + j * 6] = (tft180_pencolor);
-                    }
-                    else
-                    {
-                        display_buffer[i + j * 6] = (tft180_bgcolor);
-                    }
-                    temp_top >>= 1;
+                    display_buffer[i + j * 6] = (tft180_pencolor);
                 }
+                else
+                {
+                    display_buffer[i + j * 6] = (tft180_bgcolor);
+                }
+                temp_top >>= 1;
             }
-            tft180_write_16bit_data_array(display_buffer, 6*8);
-        }break;
-        case TFT180_8X16_FONT:
+        }
+        tft180_write_16bit_data_array(display_buffer, 6 * 8);
+    }
+    break;
+    case TFT180_8X16_FONT:
+    {
+        uint16 display_buffer[8 * 16];
+        tft180_set_region(x, y, x + 7, y + 15);
+        for (i = 0; 8 > i; i++)
         {
-            uint16 display_buffer[8*16];
-            tft180_set_region(x, y, x + 7, y + 15);
-            for(i = 0; 8 > i; i ++)
+            uint8 temp_top = ascii_font_8x16[dat - 32][i];
+            uint8 temp_bottom = ascii_font_8x16[dat - 32][i + 8];
+            for (j = 0; 8 > j; j++)
             {
-                uint8 temp_top = ascii_font_8x16[dat - 32][i];
-                uint8 temp_bottom = ascii_font_8x16[dat - 32][i + 8];
-                for(j = 0; 8 > j; j ++)
+                if (temp_top & 0x01)
                 {
-                    if(temp_top & 0x01)
-                    {
-                        display_buffer[i + j * 8] = (tft180_pencolor);
-                    }
-                    else
-                    {
-                        display_buffer[i + j * 8] = (tft180_bgcolor);
-                    }
-                    temp_top >>= 1;
+                    display_buffer[i + j * 8] = (tft180_pencolor);
                 }
-                for(j = 0; 8 > j; j ++)
+                else
                 {
-                    if(temp_bottom & 0x01)
-                    {
-                        display_buffer[i + j * 8 + 4 * 16] = (tft180_pencolor);
-                    }
-                    else
-                    {
-                        display_buffer[i + j * 8 + 4 * 16] = (tft180_bgcolor);
-                    }
-                    temp_bottom >>= 1;
+                    display_buffer[i + j * 8] = (tft180_bgcolor);
                 }
+                temp_top >>= 1;
             }
-            tft180_write_16bit_data_array(display_buffer, 8 * 16);
-        }break;
-        case TFT180_16X16_FONT:
-        {
-            // 暂不支持
-        }break;
+            for (j = 0; 8 > j; j++)
+            {
+                if (temp_bottom & 0x01)
+                {
+                    display_buffer[i + j * 8 + 4 * 16] = (tft180_pencolor);
+                }
+                else
+                {
+                    display_buffer[i + j * 8 + 4 * 16] = (tft180_bgcolor);
+                }
+                temp_bottom >>= 1;
+            }
+        }
+        tft180_write_16bit_data_array(display_buffer, 8 * 16);
+    }
+    break;
+    case TFT180_16X16_FONT:
+    {
+        // 暂不支持
+    }
+    break;
     }
     TFT180_CS(1);
 }
@@ -540,23 +526,28 @@ void tft180_show_char (uint16 x, uint16 y, const char dat)
 // 使用示例     tft180_show_string(0, 0, "seekfree");
 // 备注信息
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_show_string (uint16 x, uint16 y, const char dat[])
+void tft180_show_string(uint16 x, uint16 y, const char dat[])
 {
     // 如果程序在输出了断言信息 并且提示出错位置在这里
     // 那么一般是屏幕显示的时候超过屏幕分辨率范围了
     zf_assert(x < tft180_width_max);
     zf_assert(y < tft180_height_max);
-    
+
     uint16 j = 0;
-    while('\0' != dat[j])
+    while ('\0' != dat[j])
     {
-        switch(tft180_display_font)
+        switch (tft180_display_font)
         {
-            case TFT180_6X8_FONT:   tft180_show_char(x + 6 * j, y, dat[j]); break;
-            case TFT180_8X16_FONT:  tft180_show_char(x + 8 * j, y, dat[j]); break;
-            case TFT180_16X16_FONT: break;                                      // 暂不支持
+        case TFT180_6X8_FONT:
+            tft180_show_char(x + 6 * j, y, dat[j]);
+            break;
+        case TFT180_8X16_FONT:
+            tft180_show_char(x + 8 * j, y, dat[j]);
+            break;
+        case TFT180_16X16_FONT:
+            break; // 暂不支持
         }
-        j ++;
+        j++;
     }
 }
 
@@ -570,7 +561,7 @@ void tft180_show_string (uint16 x, uint16 y, const char dat[])
 // 使用示例     tft180_show_int(0, 0, x, 3);                    // x 可以为 int32 int16 int8 类型
 // 备注信息     负数会显示一个 ‘-’号
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_show_int (uint16 x, uint16 y, const int32 dat, uint8 num)
+void tft180_show_int(uint16 x, uint16 y, const int32 dat, uint8 num)
 {
     // 如果程序在输出了断言信息 并且提示出错位置在这里
     // 那么一般是屏幕显示的时候超过屏幕分辨率范围了
@@ -587,9 +578,9 @@ void tft180_show_int (uint16 x, uint16 y, const int32 dat, uint8 num)
     memset(data_buffer, ' ', num + 1);
 
     // 用来计算余数显示 123 显示 2 位则应该显示 23
-    if(10 > num)
+    if (10 > num)
     {
-        for(; 0 < num; num --)
+        for (; 0 < num; num--)
         {
             offset *= 10;
         }
@@ -609,7 +600,7 @@ void tft180_show_int (uint16 x, uint16 y, const int32 dat, uint8 num)
 // 使用示例     tft180_show_uint(0, 0, x, 3);                   // x 可以为 uint32 uint16 uint8 类型
 // 备注信息
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_show_uint (uint16 x, uint16 y, const uint32 dat, uint8 num)
+void tft180_show_uint(uint16 x, uint16 y, const uint32 dat, uint8 num)
 {
     // 如果程序在输出了断言信息 并且提示出错位置在这里
     // 那么一般是屏幕显示的时候超过屏幕分辨率范围了
@@ -625,9 +616,9 @@ void tft180_show_uint (uint16 x, uint16 y, const uint32 dat, uint8 num)
     memset(data_buffer, ' ', num);
 
     // 用来计算余数显示 123 显示 2 位则应该显示 23
-    if(10 > num)
+    if (10 > num)
     {
-        for(; 0 < num; num --)
+        for (; 0 < num; num--)
         {
             offset *= 10;
         }
@@ -642,7 +633,7 @@ void tft180_show_uint (uint16 x, uint16 y, const uint32 dat, uint8 num)
 // 参数说明     x               坐标x方向的起点 参数范围 [0, tft180_width_max-1]
 // 参数说明     y               坐标y方向的起点 参数范围 [0, tft180_height_max-1]
 // 参数说明     dat             需要显示的变量 数据类型 double
-// 参数说明     num             整数位显示长度   最高8位  
+// 参数说明     num             整数位显示长度   最高8位
 // 参数说明     pointnum        小数位显示长度   最高6位
 // 返回参数     void
 // 使用示例     tft180_show_float(0, 0, x, 2, 3);               // 显示浮点数   整数显示2位   小数显示三位
@@ -651,7 +642,7 @@ void tft180_show_uint (uint16 x, uint16 y, const uint32 dat, uint8 num)
 //              有关问题的详情，请自行百度学习   浮点数精度丢失问题。
 //              负数会显示一个 ‘-’号
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_show_float (uint16 x, uint16 y, const double dat, uint8 num, uint8 pointnum)
+void tft180_show_float(uint16 x, uint16 y, const double dat, uint8 num, uint8 pointnum)
 {
     // 如果程序在输出了断言信息 并且提示出错位置在这里
     // 那么一般是屏幕显示的时候超过屏幕分辨率范围了
@@ -669,7 +660,7 @@ void tft180_show_float (uint16 x, uint16 y, const double dat, uint8 num, uint8 p
     memset(data_buffer, ' ', num + pointnum + 2);
 
     // 用来计算余数显示 123 显示 2 位则应该显示 23
-    for(; 0 < num; num --)
+    for (; 0 < num; num--)
     {
         offset *= 10;
     }
@@ -694,7 +685,7 @@ void tft180_show_float (uint16 x, uint16 y, const double dat, uint8 num, uint8 p
 //              这个函数不可以用来直接显示总钻风的未压缩的二值化图像
 //              这个函数不可以用来直接显示总钻风的未压缩的二值化图像
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_show_binary_image (uint16 x, uint16 y, const uint8 *image, uint16 width, uint16 height, uint16 dis_width, uint16 dis_height)
+void tft180_show_binary_image(uint16 x, uint16 y, const uint8 *image, uint16 width, uint16 height, uint16 dis_width, uint16 dis_height)
 {
     // 如果程序在输出了断言信息 并且提示出错位置在这里
     // 那么一般是屏幕显示的时候超过屏幕分辨率范围了
@@ -709,16 +700,16 @@ void tft180_show_binary_image (uint16 x, uint16 y, const uint8 *image, uint16 wi
     const uint8 *image_temp;
 
     TFT180_CS(0);
-    tft180_set_region(x, y, x + dis_width - 1, y + dis_height - 1);             // 设置显示区域
+    tft180_set_region(x, y, x + dis_width - 1, y + dis_height - 1); // 设置显示区域
 
-    for(j = 0; j < dis_height; j ++)
+    for (j = 0; j < dis_height; j++)
     {
-        image_temp = image + j * height / dis_height * width / 8;               // 直接对 image 操作会 Hardfault 暂时不知道为什么
-        for(i = 0; i < dis_width; i ++)
+        image_temp = image + j * height / dis_height * width / 8; // 直接对 image 操作会 Hardfault 暂时不知道为什么
+        for (i = 0; i < dis_width; i++)
         {
             width_index = i * width / dis_width;
-            temp = *(image_temp + width_index / 8);                             // 读取像素点
-            if(0x80 & (temp << (width_index % 8)))
+            temp = *(image_temp + width_index / 8); // 读取像素点
+            if (0x80 & (temp << (width_index % 8)))
             {
                 data_buffer[i] = (RGB565_WHITE);
             }
@@ -749,7 +740,7 @@ void tft180_show_binary_image (uint16 x, uint16 y, const uint8 *image, uint16 wi
 //              如果要显示二值化图像 直接修改最后一个参数为需要的二值化阈值即可
 //              如果要显示二值化图像 直接修改最后一个参数为需要的二值化阈值即可
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_show_gray_image (uint16 x, uint16 y, const uint8 *image, uint16 width, uint16 height, uint16 dis_width, uint16 dis_height, uint8 threshold)
+void tft180_show_gray_image(uint16 x, uint16 y, const uint8 *image, uint16 width, uint16 height, uint16 dis_width, uint16 dis_height, uint8 threshold)
 {
     // 如果程序在输出了断言信息 并且提示出错位置在这里
     // 那么一般是屏幕显示的时候超过屏幕分辨率范围了
@@ -758,33 +749,94 @@ void tft180_show_gray_image (uint16 x, uint16 y, const uint8 *image, uint16 widt
     zf_assert(NULL != image);
 
     uint32 i = 0, j = 0;
-    uint16 color = 0,temp = 0;
+    uint16 color = 0, temp = 0;
     uint16 data_buffer[dis_width];
     const uint8 *image_temp;
 
-    TFT180_CS(0);
-    tft180_set_region(x, y, x + dis_width - 1, y + dis_height - 1);             // 设置显示区域
-
-    for(j = 0; j < dis_height; j ++)
+    // Fast Path for 1:1 Scaling
+    if (width == dis_width && height == dis_height)
     {
-        image_temp = image + j * height / dis_height * width;                   // 直接对 image 操作会 Hardfault 暂时不知道为什么
-        for(i = 0; i < dis_width; i ++)
+        TFT180_CS(0);
+        tft180_set_region(x, y, x + dis_width - 1, y + dis_height - 1);
+
+        for (j = 0; j < height; j++)
         {
-            temp = *(image_temp + i * width / dis_width);               // 读取像素点
-            if(threshold == 0)
+            image_temp = image + j * width;
+            if (threshold == 0) // Grayscale
             {
+                for (i = 0; i < width; i++)
+                {
+                    temp = *(image_temp + i);
+                    // Optimized Gray to RGB565 manually
+                    color = (0x001f & ((temp) >> 3)) << 11;
+                    color = color | (((0x003f) & ((temp) >> 2)) << 5);
+                    color = color | (0x001f & ((temp) >> 3));
+                    data_buffer[i] = (color);
+                }
+            }
+            else // Binary
+            {
+                for (i = 0; i < width; i++)
+                {
+                    temp = *(image_temp + i);
+                    data_buffer[i] = (temp < threshold) ? RGB565_BLACK : RGB565_WHITE;
+                }
+            }
+            tft180_write_16bit_data_array(data_buffer, width);
+        }
+        TFT180_CS(1);
+        return;
+    }
+
+    // Fixed point stepping for X and Y
+    uint32 step_x = (width << 16) / dis_width;
+    uint32 step_y = (height << 16) / dis_height;
+    uint32 acc_y = 0;
+
+    TFT180_CS(0);
+    tft180_set_region(x, y, x + dis_width - 1, y + dis_height - 1); // 设置显示区域
+
+    for (j = 0; j < dis_height; j++)
+    {
+        uint32 src_y = acc_y >> 16;
+        acc_y += step_y;
+
+        image_temp = image + src_y * width;
+        uint32 acc_x = 0;
+
+        // Separate loops to avoid branch inside the loop
+        if (threshold == 0) // Grayscale Mode
+        {
+            for (i = 0; i < dis_width; i++)
+            {
+                uint32 src_x = acc_x >> 16;
+                acc_x += step_x;
+
+                temp = *(image_temp + src_x);
+
+                // Optimized Gray to RGB565 manually
                 color = (0x001f & ((temp) >> 3)) << 11;
                 color = color | (((0x003f) & ((temp) >> 2)) << 5);
                 color = color | (0x001f & ((temp) >> 3));
                 data_buffer[i] = (color);
             }
-            else if(temp < threshold)
+        }
+        else // Binary Mode
+        {
+            for (i = 0; i < dis_width; i++)
             {
-                data_buffer[i] = (RGB565_BLACK);
-            }
-            else
-            {
-                data_buffer[i] = (RGB565_WHITE);
+                uint32 src_x = acc_x >> 16;
+                acc_x += step_x;
+
+                temp = *(image_temp + src_x);
+                if (temp < threshold)
+                {
+                    data_buffer[i] = (RGB565_BLACK);
+                }
+                else
+                {
+                    data_buffer[i] = (RGB565_WHITE);
+                }
             }
         }
         tft180_write_16bit_data_array(data_buffer, dis_width);
@@ -809,7 +861,7 @@ void tft180_show_gray_image (uint16 x, uint16 y, const uint8 *image, uint16 widt
 //              如果要显示低位在前的其他 RGB565 图像 修改最后一个参数即可
 //              如果要显示低位在前的其他 RGB565 图像 修改最后一个参数即可
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_show_rgb565_image (uint16 x, uint16 y, const uint16 *image, uint16 width, uint16 height, uint16 dis_width, uint16 dis_height, uint8 color_mode)
+void tft180_show_rgb565_image(uint16 x, uint16 y, const uint16 *image, uint16 width, uint16 height, uint16 dis_width, uint16 dis_height, uint8 color_mode)
 {
     // 如果程序在输出了断言信息 并且提示出错位置在这里
     // 那么一般是屏幕显示的时候超过屏幕分辨率范围了
@@ -821,17 +873,50 @@ void tft180_show_rgb565_image (uint16 x, uint16 y, const uint16 *image, uint16 w
     uint16 data_buffer[dis_width];
     const uint16 *image_temp;
 
-    TFT180_CS(0);
-    tft180_set_region(x, y, x + dis_width - 1, y + dis_height - 1);             // 设置显示区域
-
-    for(j = 0; j < dis_height; j ++)
+    // Fast Path for 1:1 Scaling (Zero-Copy)
+    if (width == dis_width && height == dis_height)
     {
-        image_temp = image + j * height / dis_height * width;                   // 直接对 image 操作会 Hardfault 暂时不知道为什么
-        for(i = 0; i < dis_width; i ++)
+        TFT180_CS(0);
+        tft180_set_region(x, y, x + dis_width - 1, y + dis_height - 1);
+        for (j = 0; j < height; j++)
         {
-            data_buffer[i] = *(image_temp + i * width / dis_width); // 读取像素点
+            image_temp = image + j * width;
+            if (color_mode)
+            {
+                tft180_write_8bit_data_array((const uint8 *)image_temp, width * 2);
+            }
+            else
+            {
+                tft180_write_16bit_data_array((const uint16 *)image_temp, width);
+            }
         }
-        if(color_mode)
+        TFT180_CS(1);
+        return;
+    }
+
+    // Fixed point stepping for X and Y
+    uint32 step_x = (width << 16) / dis_width;
+    uint32 step_y = (height << 16) / dis_height;
+    uint32 acc_y = 0;
+
+    TFT180_CS(0);
+    tft180_set_region(x, y, x + dis_width - 1, y + dis_height - 1); // 设置显示区域
+
+    for (j = 0; j < dis_height; j++)
+    {
+        uint32 src_y = acc_y >> 16;
+        acc_y += step_y;
+
+        image_temp = image + src_y * width;
+        uint32 acc_x = 0;
+
+        for (i = 0; i < dis_width; i++)
+        {
+            uint32 src_x = acc_x >> 16;
+            acc_x += step_x;
+            data_buffer[i] = *(image_temp + src_x); // 读取像素点
+        }
+        if (color_mode)
         {
             tft180_write_8bit_data_array((uint8 *)data_buffer, dis_width * 2);
         }
@@ -856,7 +941,7 @@ void tft180_show_rgb565_image (uint16 x, uint16 y, const uint16 *image, uint16 w
 // 使用示例     tft180_show_wave(32, 64, data, 128, 64, 64, 32);
 // 备注信息
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_show_wave (uint16 x, uint16 y, const uint16 *wave, uint16 width, uint16 value_max, uint16 dis_width, uint16 dis_value_max)
+void tft180_show_wave(uint16 x, uint16 y, const uint16 *wave, uint16 width, uint16 value_max, uint16 dis_width, uint16 dis_value_max)
 {
     // 如果程序在输出了断言信息 并且提示出错位置在这里
     // 那么一般是屏幕显示的时候超过屏幕分辨率范围了
@@ -869,18 +954,18 @@ void tft180_show_wave (uint16 x, uint16 y, const uint16 *wave, uint16 width, uin
     uint16 data_buffer[dis_width];
 
     TFT180_CS(0);
-    tft180_set_region(x, y, x + dis_width - 1, y + dis_value_max - 1);          // 设置显示区域
-    for(j = 0; j < dis_value_max; j ++)
+    tft180_set_region(x, y, x + dis_width - 1, y + dis_value_max - 1); // 设置显示区域
+    for (j = 0; j < dis_value_max; j++)
     {
-        for(i = 0; i < dis_width; i ++)
+        for (i = 0; i < dis_width; i++)
         {
-            data_buffer[i] = (tft180_bgcolor); 
+            data_buffer[i] = (tft180_bgcolor);
         }
         tft180_write_16bit_data_array(data_buffer, dis_width);
     }
     TFT180_CS(1);
 
-    for(i = 0; i < dis_width; i ++)
+    for (i = 0; i < dis_width; i++)
     {
         width_index = i * width / dis_width;
         value_max_index = *(wave + width_index) * (dis_value_max - 1) / value_max;
@@ -900,7 +985,7 @@ void tft180_show_wave (uint16 x, uint16 y, const uint16 *wave, uint16 width, uin
 // 使用示例     tft180_show_chinese(0, 0, 16, chinese_test[0], 4, RGB565_RED);//显示font文件里面的 示例
 // 备注信息     使用PCtoLCD2002软件取模           阴码、逐行式、顺向   16*16
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_show_chinese (uint16 x, uint16 y, uint8 size, const uint8 *chinese_buffer, uint8 number, const uint16 color)
+void tft180_show_chinese(uint16 x, uint16 y, uint8 size, const uint8 *chinese_buffer, uint8 number, const uint16 color)
 {
     // 如果程序在输出了断言信息 并且提示出错位置在这里
     // 那么一般是屏幕显示的时候超过屏幕分辨率范围了
@@ -908,27 +993,27 @@ void tft180_show_chinese (uint16 x, uint16 y, uint8 size, const uint8 *chinese_b
     zf_assert(y < tft180_height_max);
     zf_assert(NULL != chinese_buffer);
 
-    int i = 0, j = 0, k = 0; 
+    int i = 0, j = 0, k = 0;
     uint8 temp = 0, temp1 = 0, temp2 = 0;
     const uint8 *p_data = chinese_buffer;
-    
+
     temp2 = size / 8;
-    
+
     TFT180_CS(0);
     tft180_set_region(x, y, number * size - 1 + x, y + size - 1);
-    
-    for(i = 0; i < size; i ++)
+
+    for (i = 0; i < size; i++)
     {
         temp1 = number;
         p_data = chinese_buffer + i * temp2;
-        while(temp1 --)
+        while (temp1--)
         {
-            for(k = 0; k < temp2; k ++)
+            for (k = 0; k < temp2; k++)
             {
-                for(j = 8; 0 < j; j --)
+                for (j = 8; 0 < j; j--)
                 {
                     temp = (*p_data >> (j - 1)) & 0x01;
-                    if(temp)
+                    if (temp)
                     {
                         tft180_write_16bit_data(color);
                     }
@@ -937,10 +1022,10 @@ void tft180_show_chinese (uint16 x, uint16 y, uint8 size, const uint8 *chinese_b
                         tft180_write_16bit_data(tft180_bgcolor);
                     }
                 }
-                p_data ++;
+                p_data++;
             }
             p_data = p_data - temp2 + temp2 * size;
-        }   
+        }
     }
     TFT180_CS(1);
 }
@@ -952,18 +1037,32 @@ void tft180_show_chinese (uint16 x, uint16 y, uint8 size, const uint8 *chinese_b
 // 使用示例     tft180_init();
 // 备注信息
 //-------------------------------------------------------------------------------------------------------------------
-void tft180_init (void)
+tft180_obj_t tft180_init(spi_index_enum spi, spi_sck_pin_enum sck, spi_mosi_pin_enum mosi, spi_miso_pin_enum miso,
+                         gpio_pin_enum dc, gpio_pin_enum cs, gpio_pin_enum rst, gpio_pin_enum bl)
 {
-#if TFT180_USE_SOFT_SPI
-    soft_spi_init(&tft180_spi, 0, TFT180_SOFT_SPI_DELAY, TFT180_SCL_PIN, TFT180_SDA_PIN, SOFT_SPI_PIN_NULL, SOFT_SPI_PIN_NULL);
-#else
-    spi_init(TFT180_SPI, SPI_MODE0, TFT180_SPI_SPEED, TFT180_SCL_PIN, TFT180_SDA_PIN, TFT180_SDA_PIN_IN, SPI_CS_NULL);
-#endif
+    // 初始化对象字段
+    tft180_obj.spi = spi;
+    tft180_obj.sck_pin = sck;
+    tft180_obj.mosi_pin = mosi;
+    tft180_obj.miso_pin = miso;
+    tft180_obj.dc_pin = dc;
+    tft180_obj.cs_pin = cs;
+    tft180_obj.rst_pin = rst;
+    tft180_obj.bl_pin = bl;
 
-    gpio_init(TFT180_DC_PIN, GPO, GPIO_LOW, GPO_PUSH_PULL);
-    gpio_init(TFT180_RES_PIN, GPO, GPIO_LOW, GPO_PUSH_PULL);
-    gpio_init(TFT180_CS_PIN, GPO, GPIO_HIGH, GPO_PUSH_PULL);
-    gpio_init(TFT180_BL_PIN, GPO, GPIO_HIGH, GPO_PUSH_PULL);
+    tft180_obj.pencolor = TFT180_DEFAULT_PENCOLOR;
+    tft180_obj.bgcolor = TFT180_DEFAULT_BGCOLOR;
+    tft180_obj.display_dir = TFT180_DEFAULT_DISPLAY_DIR;
+    tft180_obj.display_font = TFT180_DEFAULT_DISPLAY_FONT;
+    tft180_obj.width_max = 160;
+    tft180_obj.height_max = 128;
+
+    spi_init(spi, SPI_MODE0, TFT180_SPI_SPEED, sck, mosi, miso, SPI_CS_NULL);
+
+    gpio_init(dc, GPO, GPIO_LOW, GPO_PUSH_PULL);
+    gpio_init(rst, GPO, GPIO_LOW, GPO_PUSH_PULL);
+    gpio_init(cs, GPO, GPIO_HIGH, GPO_PUSH_PULL);
+    gpio_init(bl, GPO, GPIO_HIGH, GPO_PUSH_PULL);
 
     tft180_set_dir(tft180_display_dir);
     tft180_set_color(tft180_pencolor, tft180_bgcolor);
@@ -1021,12 +1120,20 @@ void tft180_init (void)
     tft180_write_8bit_data(0x0E);
 
     tft180_write_index(0x36);
-    switch(tft180_display_dir)                                                  // y x v
+    switch (tft180_display_dir) // y x v
     {
-        case TFT180_PORTAIT:        tft180_write_8bit_data(1<<7 | 1<<6 | 0<<5);  break;
-        case TFT180_PORTAIT_180:    tft180_write_8bit_data(0<<7 | 0<<6 | 0<<5);  break;
-        case TFT180_CROSSWISE:      tft180_write_8bit_data(1<<7 | 0<<6 | 1<<5);  break;
-        case TFT180_CROSSWISE_180:  tft180_write_8bit_data(0<<7 | 1<<6 | 1<<5);  break;
+    case TFT180_PORTAIT:
+        tft180_write_8bit_data(1 << 7 | 1 << 6 | 0 << 5);
+        break;
+    case TFT180_PORTAIT_180:
+        tft180_write_8bit_data(0 << 7 | 0 << 6 | 0 << 5);
+        break;
+    case TFT180_CROSSWISE:
+        tft180_write_8bit_data(1 << 7 | 0 << 6 | 1 << 5);
+        break;
+    case TFT180_CROSSWISE_180:
+        tft180_write_8bit_data(0 << 7 | 1 << 6 | 1 << 5);
+        break;
     }
 
     tft180_write_index(0xe0);
@@ -1065,17 +1172,28 @@ void tft180_init (void)
     tft180_write_8bit_data(0x03);
     tft180_write_8bit_data(0x10);
 
-    tft180_write_index(0x2a);
-    tft180_write_8bit_data(0x00);
-    tft180_write_8bit_data(0x00 + 2);
-    tft180_write_8bit_data(0x00);
-    tft180_write_8bit_data(0x80 + 2);
+    {
+        uint8 offset_x, offset_y;
+#if (TFT180_TYPE == 0)
+        offset_x = 2;
+        offset_y = 3; // Original Init used 3
+#else
+        offset_x = TFT180_OFFSET_X_START;
+        offset_y = TFT180_OFFSET_Y_START;
+#endif
 
-    tft180_write_index(0x2b);
-    tft180_write_8bit_data(0x00);
-    tft180_write_8bit_data(0x00 + 3);
-    tft180_write_8bit_data(0x00);
-    tft180_write_8bit_data(0x80 + 3);
+        tft180_write_index(0x2a);
+        tft180_write_8bit_data(0x00);
+        tft180_write_8bit_data(0x00 + offset_x);
+        tft180_write_8bit_data(0x00);
+        tft180_write_8bit_data(0x80 + offset_x);
+
+        tft180_write_index(0x2b);
+        tft180_write_8bit_data(0x00);
+        tft180_write_8bit_data(0x00 + offset_y);
+        tft180_write_8bit_data(0x00);
+        tft180_write_8bit_data(0x80 + offset_y);
+    }
 
     tft180_write_index(0xF0);
     tft180_write_8bit_data(0x01);
@@ -1089,4 +1207,7 @@ void tft180_init (void)
 
     tft180_clear();
     tft180_debug_init();
+
+    tft180_obj.status = 1;
+    return tft180_obj;
 }

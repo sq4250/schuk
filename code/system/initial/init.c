@@ -6,7 +6,7 @@
 #include "motor.h"
 #include "imu.h"
 #include "imu660rc.h"
-#include "wifi_spi.h"     // 或换成 bluetooth_ch9141.h，二者接口完全相同
+#include "wifi_spi.h" // 或换成 bluetooth_ch9141.h，二者接口完全相同
 
 #include "uart_link.h"
 #include "printf_redirect.h"
@@ -16,7 +16,6 @@ stp23l_obj_t stp23l;
 motor_obj_t lf, lb, rf, rb;
 beep_obj_t beep;
 
-
 void system_init(void)
 {
     device_manager_t manager = {
@@ -24,11 +23,13 @@ void system_init(void)
         .motor_lb = motor_init(ATOM1_CH1_P21_3, 50, 500, 800),
         .motor_rf = motor_init(ATOM1_CH7_P02_7, 50, 500, 800),
         .motor_rb = motor_init(ATOM1_CH3_P21_5, 50, 500, 800),
-        .imu  = imu_init(imu660rc_get_ops(), SPI_0, SPI0_SCLK_P20_11, SPI0_MOSI_P20_14, SPI0_MISO_P20_12, P20_13),
+        .imu = imu_init(imu660rc_get_ops(), SPI_0, SPI0_SCLK_P20_11, SPI0_MOSI_P20_14, SPI0_MISO_P20_12, P20_13),
         // .comm = wifi_spi_init(SPI_3, 30*1000*1000,
         //                       SPI3_SCLK_P22_3, SPI3_MOSI_P22_0, SPI3_MISO_P22_1,
         //                       P22_2, P15_8, P23_1),
-        .debug_uart = uart_link_init(UART_0, 115200, UART0_TX_P14_0, UART0_RX_P14_1)
+        .debug_uart = uart_link_init(UART_0, 115200, UART0_TX_P14_0, UART0_RX_P14_1),
+        .display = tft180_init(SPI_2, SPI2_SCLK_P15_3, SPI2_MOSI_P15_5, SPI2_MISO_P15_4,
+                               P15_0, P15_2, P15_1, P15_4),
     };
 
     device_init(&manager);
