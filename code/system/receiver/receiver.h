@@ -1,23 +1,14 @@
 /*********************************************************************************************************************
 * 文件名称          receiver
-* 功能描述          无线串口数据接收模块，用于接收PID参数更新指令
-* 设计说明          采用回调函数机制实现解耦，不直接操作PID参数
+* 功能描述          接收模块，用于接收PID参数更新指令，或其它应用层数据解包
+* 设计说明          基于 comm_channel 面向对象接口实现底层硬件解耦
 ********************************************************************************************************************/
 
 #ifndef _SYSTEM_RECEIVER_H_
 #define _SYSTEM_RECEIVER_H_
 
 #include "zf_common_typedef.h"
-
-// ==================================================================================================================
-// 接收器通信模式配置
-// ==================================================================================================================
-#define RECEIVER_MODE_UART      0   // 原有串口透传模式
-#define RECEIVER_MODE_WIFI_SPI  1   // 新 wifi_spi 模块模式
-
-// ---- 请在此处选择实际使用的通信模式 ----
-#define RECEIVER_COMM_MODE      RECEIVER_MODE_WIFI_SPI
-// ==================================================================================================================
+#include "data_link.h" // 引入统一通信抽象层
 
 // 接收器状态枚举
 typedef enum
@@ -29,77 +20,52 @@ typedef enum
 } receiver_state_enum;
 
 // 数据包结构定义
-#define RECEIVER_PACKET_HEADER_0     (0xAA)  // 命令包帧头字节0
-#define RECEIVER_PACKET_HEADER_1     (0x55)  // 命令包帧头字节1
-#define RECEIVER_ACK_HEADER_0        (0xBB)  // 应答包帧头字节0
-#define RECEIVER_ACK_HEADER_1        (0x66)  // 应答包帧头字节1
-#define RECEIVER_PID_COUNT           (7)     // PID控制器数量
-#define RECEIVER_PARAMS_PER_PID      (15)    // 每个PID控制器的参数数量
-#define RECEIVER_PACKET_SIZE         (2 + 1 + RECEIVER_PARAMS_PER_PID * 4 + 1)  // 帧头(2) + PID索引(1) + 参数(60) + 校验(1) = 64
-#define RECEIVER_ACK_PACKET_SIZE     (5)     // 应答包大小：帧头(2) + PID索引(1) + 状态(1) + 校验(1) = 5
+#define RECEIVER_PACKET_HEADER_0     (0xAA)  
+#define RECEIVER_PACKET_HEADER_1     (0x55)  
+#define RECEIVER_ACK_HEADER_0        (0xBB)  
+#define RECEIVER_ACK_HEADER_1        (0x66)  
+#define RECEIVER_PID_COUNT           (7)     
+#define RECEIVER_PARAMS_PER_PID      (15)    
+#define RECEIVER_PACKET_SIZE         (2 + 1 + RECEIVER_PARAMS_PER_PID * 4 + 1)  // 64
+#define RECEIVER_ACK_PACKET_SIZE     (5)     
 
 // 应答状态定义
-#define RECEIVER_ACK_SUCCESS         (0x00)  // 接收成功
-#define RECEIVER_ACK_ERROR           (0xFF)  // 接收失败
+#define RECEIVER_ACK_SUCCESS         (0x00)  
+#define RECEIVER_ACK_ERROR           (0xFF)  
+
+// 面向对象的接收器句柄
+typedef struct {
+    uint8_t             buffer[RECEIVER_PACKET_SIZE];
+    uint32_t            buffer_index;
+    receiver_state_enum state;
+    data_link_t*        link; // 绑定的物理底层通信通道
+} receiver_t;
 
 //-------------------------------------------------------------------------------------------------------------------
-// 函数简介     接收器初始化
-// 参数说明     void
+// 函数简介     接收器初始化 (依赖注入通信通道)
+// 参数说明     receiver_t*     要初始化的接收器对象内存
+// 参数说明     link            绑定的底层通信链路 (可以是 wifi_spi, bluetooth 等)
 // 返回参数     vuint8           0-成功 1-失败
-// 使用示例     receiver_init();
-// 备注信息     
 //-------------------------------------------------------------------------------------------------------------------
-vuint8 receiver_init(void);
+vuint8 receiver_init(receiver_t *receiver, data_link_t *link);
 
 //-------------------------------------------------------------------------------------------------------------------
-// 函数简介     接收器字节处理函数（在中断中调用）
-// 参数说明     byte            接收到的字节数据
-// 返回参数     void
-// 使用示例     receiver_byte_handler(byte);
-// 备注信息     必须在串口接收中断中调用，每次接收一个字节时调用一次
-//              该函数内部实现状态机，自动完成数据包接收、解析和应答
+// 函数简介     接收器字节处理机制核心机 (一般作为 callback 丢给底层中断)
+// 参数说明     byte            接收到的单字节数据
 //-------------------------------------------------------------------------------------------------------------------
-void receiver_byte_handler(vuint8 byte);
+void receiver_byte_handler(uint8_t byte);
 
 //-------------------------------------------------------------------------------------------------------------------
-// 函数简介     获取接收器状态
-// 参数说明     void
-// 返回参数     receiver_state_enum   接收器当前状态
-// 使用示例     receiver_state_enum state = receiver_get_state();
-// 备注信息     
+// 函数简介     轮询任务：用于无中断的设备（如 SPI），手动从通道中提取数据喂给解析器
 //-------------------------------------------------------------------------------------------------------------------
-receiver_state_enum receiver_get_state(void);
+void receiver_poll_task(receiver_t *receiver);
 
 //-------------------------------------------------------------------------------------------------------------------
-// 函数简介     重置接收器状态
-// 参数说明     void
-// 返回参数     void
-// 使用示例     receiver_reset();
-// 备注信息     清除接收缓冲区，重置状态机
+// 函数简介     工具函数：获取接收器状态与重置
 //-------------------------------------------------------------------------------------------------------------------
-void receiver_reset(void);
+receiver_state_enum receiver_get_state(receiver_t *receiver);
+void receiver_reset(receiver_t *receiver);
 
-//-------------------------------------------------------------------------------------------------------------------
-// 函数简介     接收器任务函数（在主循环中调用）
-// 参数说明     void
-// 返回参数     void
-// 使用示例     receiver_task();
-// 备注信息     该函数在主循环中周期调用，会自动从wifi spi读取字节并处理 (当使用 RECEIVER_MODE_WIFI_SPI 时可用)
-//-------------------------------------------------------------------------------------------------------------------
-#if RECEIVER_COMM_MODE == RECEIVER_MODE_WIFI_SPI
-void receiver_task(void);
-#endif
+#endif // _SYSTEM_RECEIVER_H_
 
-//-------------------------------------------------------------------------------------------------------------------
-// 函数简介     接收器中断回调函数（在串口中断中调用）
-// 参数说明     void
-// 返回参数     void
-// 使用示例     receiver_uart_callback();
-// 备注信息     该函数在串口接收中断中调用，会自动从串口读取字节并处理 (当使用 RECEIVER_MODE_UART 时可用)
-//-------------------------------------------------------------------------------------------------------------------
-#if RECEIVER_COMM_MODE == RECEIVER_MODE_UART
-void receiver_uart_callback(void);
-#endif
-
-#endif
 

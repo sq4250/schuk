@@ -11,7 +11,7 @@ typedef enum
     DEVICE_MOTOR_RF,
     DEVICE_MOTOR_RB,
     DEVICE_IMU,
-    DEVICE_WIFI_SPI,
+    DEVICE_COMM,      // 通信链路 (bluetooth / wifi_spi)
     DEVICE_COUNT
 } device_id_t;
 

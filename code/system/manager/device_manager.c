@@ -28,8 +28,8 @@ void device_init(device_manager_t* manager_ptr) {
     handles[DEVICE_IMU].device      = &manager.imu;
     handles[DEVICE_IMU].type        = DEVICE_IMU;
     
-    handles[DEVICE_WIFI_SPI].device = &manager.wifi_spi;
-    handles[DEVICE_WIFI_SPI].type   = DEVICE_WIFI_SPI;
+    handles[DEVICE_COMM].device     = &manager.comm;
+    handles[DEVICE_COMM].type       = DEVICE_COMM;
 }
 
 // 获取设备句柄（统一类型，无需知道具体设备类型）

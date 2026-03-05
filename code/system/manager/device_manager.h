@@ -7,7 +7,7 @@
 // 包含设备类型定义
 #include "motor.h"
 #include "imu.h"
-#include "wifi_spi.h"
+#include "data_link.h"   // 所有通信设备都是 data_link_t 对象
 
 typedef struct
 {
@@ -15,8 +15,8 @@ typedef struct
     motor_obj_t motor_lb;
     motor_obj_t motor_rf;
     motor_obj_t motor_rb;
-    imu_obj_t imu;
-    wifi_spi_obj_t wifi_spi;
+    imu_obj_t   imu;
+    data_link_t comm;     // 无线通信链路，可以接连蓝牙或 WiFi SPI
 } device_manager_t;
 
 void device_init(device_manager_t *manager);

@@ -81,8 +81,6 @@
 
 //===================================================外接设备驱动层===================================================
 #include "zf_device_absolute_encoder.h"
-#include "zf_device_ble6a20.h"
-#include "zf_device_bluetooth_ch9141.h"
 #include "zf_device_gnss.h"
 #include "zf_device_camera.h"
 #include "zf_device_dl1a.h"
@@ -100,15 +98,10 @@
 #include "zf_device_tft180.h"
 #include "zf_device_tsl1401.h"
 #include "zf_device_type.h"
-#include "zf_device_uart_receiver.h"
 #include "zf_device_virtual_oscilloscope.h"
-#include "zf_device_wifi_uart.h"
-#include "zf_device_wireless_uart.h"
 //===================================================外接设备驱动层===================================================
 
 //====================================================应用组件层====================================================
-#include "seekfree_assistant.h"
-#include "seekfree_assistant_interface.h"
 //====================================================应用组件层====================================================
 
 //=====================================================用户层======================================================
