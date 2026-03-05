@@ -40,11 +40,8 @@
 
 #include "zf_common_typedef.h"
 #include "zf_common_interrupt.h"
+#include "data_link.h"
 
-#define DEBUG_UART_INDEX (UART_3)          // 指定 debug uart 所使用的的串口
-#define DEBUG_UART_BAUDRATE (115200)       // 指定 debug uart 所使用的的串口波特率
-#define DEBUG_UART_TX_PIN (UART3_TX_P20_0) // 指定 debug uart 所使用的的串口引脚
-#define DEBUG_UART_RX_PIN (UART3_RX_P20_3) // 指定 debug uart 所使用的的串口引脚
 #define DEBUG_UART_USE_INTERRUPT (1)       // 是否启用 debug uart 接收中断
 
 //-------------------------------------------------------------------------------------------------------------------
@@ -122,7 +119,7 @@ typedef struct
 
 #if DEBUG_UART_USE_INTERRUPT       // 如果启用 debug uart 接收中断
 #define DEBUG_RING_BUFFER_LEN (64) // 定义环形缓冲区大小 默认 64byte
-void debug_interrupr_handler(void);
+void debug_interrupr_handler(uint8_t byte);
 uint32 debug_read_ring_buffer(uint8 *buff, uint32 len);
 #endif
 

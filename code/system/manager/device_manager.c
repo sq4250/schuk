@@ -30,6 +30,9 @@ void device_init(device_manager_t* manager_ptr) {
     
     handles[DEVICE_COMM].device     = &manager.comm;
     handles[DEVICE_COMM].type       = DEVICE_COMM;
+    
+    handles[DEVICE_DEBUG_UART].device = &manager.debug_uart;
+    handles[DEVICE_DEBUG_UART].type   = DEVICE_DEBUG_UART;
 }
 
 // 获取设备句柄（统一类型，无需知道具体设备类型）

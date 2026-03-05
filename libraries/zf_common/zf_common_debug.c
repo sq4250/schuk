@@ -36,12 +36,14 @@
 
 #include "zf_common_interrupt.h"
 #include "zf_common_fifo.h"
-#include "zf_driver_uart.h"
 #include "zf_common_debug.h"
+#include "device_manager.h"
 
 static debug_output_struct  debug_output_info;
 static volatile uint8       zf_debug_init_flag = 0;
 static volatile uint8       zf_debug_assert_enable = 1;
+
+static data_link_t *        g_debug_data_link = NULL;
 
 #if DEBUG_UART_USE_INTERRUPT                                                    // 如果启用 debug uart 接收中断
 uint8                       debug_uart_buffer[DEBUG_RING_BUFFER_LEN];           // 数据存放数组
@@ -72,7 +74,10 @@ static void debug_delay (void)
 //-------------------------------------------------------------------------------------------------------------------
 static void debug_uart_str_output (const char *str)
 {
-    uart_write_string(DEBUG_UART_INDEX, str);
+    if (g_debug_data_link)
+    {
+        data_link_send(g_debug_data_link, (const uint8_t*)str, strlen(str));
+    }
 }
 
 
@@ -216,8 +221,12 @@ static void debug_output (char *type, char *file, int line, char *str)
 //-------------------------------------------------------------------------------------------------------------------
 uint32 debug_send_buffer(const uint8 *buff, uint32 len)
 {
-    uart_write_buffer(DEBUG_UART_INDEX, buff, len);
-    return 0;
+    if (g_debug_data_link)
+    {
+        data_link_send(g_debug_data_link, buff, len);
+        return 0;
+    }
+    return len;
 }
 
 #if DEBUG_UART_USE_INTERRUPT                                                    // 条件编译 只有在启用串口中断才编译
@@ -244,12 +253,11 @@ uint32 debug_read_ring_buffer (uint8 *buff, uint32 len)
 // 备注信息     本函数需要开启 DEBUG_UART_USE_INTERRUPT 宏定义才可使用
 //              并且本函数默认放置在 UART1 的串口接收中断处理处
 //-------------------------------------------------------------------------------------------------------------------
-void debug_interrupr_handler (void)
+void debug_interrupr_handler (uint8_t byte)
 {
     if(zf_debug_init_flag)
     {
-        uart_query_byte(DEBUG_UART_INDEX, &debug_uart_data);                    // 读取串口数据
-        fifo_write_buffer(&debug_uart_fifo, &debug_uart_data, 1);               // 存入 FIFO
+        fifo_write_buffer(&debug_uart_fifo, &byte, 1);               // 存入 FIFO
     }
 }
 
@@ -404,19 +412,21 @@ void debug_output_init (debug_output_struct *info)
 //-------------------------------------------------------------------------------------------------------------------
 void debug_init (void)
 {
-    debug_output_struct info;                   // 声明调试信息结构体
-    debug_output_struct_init(&info);            // 初始化断言调试信息
-    info.output_uart = debug_uart_str_output;   // 配置断言输出串口
-    debug_output_init(&info);
+    device_handle_t *debug_handle = device_get(DEVICE_DEBUG_UART);
+    if (debug_handle && debug_handle->device)
+    {
+        data_link_t *link = (data_link_t *)debug_handle->device;
+        g_debug_data_link = link;
+        
+        debug_output_struct info;                   // 声明调试信息结构体
+        debug_output_struct_init(&info);            // 初始化断言调试信息
+        info.output_uart = debug_uart_str_output;   // 配置断言输出串口
+        debug_output_init(&info);
 
-    uart_init(DEBUG_UART_INDEX,                 // 在 zf_common_debug.h 中查看对应值
-              DEBUG_UART_BAUDRATE,              // 在 zf_common_debug.h 中查看对应值
-              DEBUG_UART_TX_PIN,                // 在 zf_common_debug.h 中查看对应值
-              DEBUG_UART_RX_PIN);               // 在 zf_common_debug.h 中查看对应值
 #if DEBUG_UART_USE_INTERRUPT                                                    // 条件编译 只有在启用串口中断才编译
-    fifo_init(&debug_uart_fifo, FIFO_DATA_8BIT, debug_uart_buffer, DEBUG_RING_BUFFER_LEN);
-    uart_rx_interrupt(DEBUG_UART_INDEX, 1);                                     // 使能对应串口接收中断
+        fifo_init(&debug_uart_fifo, FIFO_DATA_8BIT, debug_uart_buffer, DEBUG_RING_BUFFER_LEN);
 #endif
+    }
 }
 
 

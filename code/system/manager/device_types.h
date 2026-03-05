@@ -12,6 +12,7 @@ typedef enum
     DEVICE_MOTOR_RB,
     DEVICE_IMU,
     DEVICE_COMM,      // 通信链路 (bluetooth / wifi_spi)
+    DEVICE_DEBUG_UART,// 调试及printf串口输出链路
     DEVICE_COUNT
 } device_id_t;
 

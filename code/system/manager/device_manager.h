@@ -17,6 +17,7 @@ typedef struct
     motor_obj_t motor_rb;
     imu_obj_t   imu;
     data_link_t comm;     // 无线通信链路，可以接连蓝牙或 WiFi SPI
+    data_link_t debug_uart; // 调试及printf串口输出链路
 } device_manager_t;
 
 void device_init(device_manager_t *manager);
