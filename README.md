@@ -61,6 +61,11 @@ zf_device_imu933ra.c / .h
 libraries/zf_components/   ← 整个目录可删除
 ```
 
+**系统调试模块**（已脱离底层驱动依赖，并被迁移至 `code/system/debug/`）：
+```
+libraries/zf_common/zf_common_debug.c / .h
+```
+
 ---
 
 ## 开发计划
