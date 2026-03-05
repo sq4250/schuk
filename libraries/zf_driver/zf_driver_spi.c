@@ -38,7 +38,7 @@
 #include "IFXQSPI_REGDEF.h"
 #include "IfxQspi_SpiMaster.h"
 #include "IfxQspi.h"
-#include "zf_common_debug.h"
+#include "system_debug.h"
 #include "zf_driver_gpio.h"
 #include "zf_driver_delay.h"
 #include "zf_driver_spi.h"

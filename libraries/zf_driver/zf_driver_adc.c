@@ -34,7 +34,7 @@
 ********************************************************************************************************************/
 
 #include "Vadc/Adc/IfxVadc_Adc.h"
-#include "zf_common_debug.h"
+#include "system_debug.h"
 #include "zf_driver_adc.h"
 
 #define ADC_SAMPLE_FREQUENCY	10000000 // 最大10Mhz

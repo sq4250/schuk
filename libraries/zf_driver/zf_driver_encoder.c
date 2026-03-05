@@ -34,7 +34,7 @@
 ********************************************************************************************************************/
 
 #include "IfxGpt12_IncrEnc.h"
-#include "zf_common_debug.h"
+#include "system_debug.h"
 #include "zf_driver_encoder.h"
 
 static uint8 encoder_mode[TIM6_ENCODER + 1] = {0};

@@ -49,7 +49,7 @@
 *                  ------------------------------------
 ********************************************************************************************************************/
 
-#include "zf_common_debug.h"
+#include "system_debug.h"
 #include "zf_common_font.h"
 #include "zf_common_function.h"
 #include "zf_driver_delay.h"

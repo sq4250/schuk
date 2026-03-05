@@ -35,7 +35,7 @@
 
 #include "IfxGtm_Atom_Pwm.h"
 #include "ifxGtm_PinMap.h"
-#include "zf_common_debug.h"
+#include "system_debug.h"
 #include "zf_driver_pwm.h"
 
 #define CMU_CLK_FREQ           20000000.0f                       // CMU时钟频率

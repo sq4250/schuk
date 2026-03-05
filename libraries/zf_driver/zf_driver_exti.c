@@ -36,7 +36,7 @@
 #include "Src/Std/IfxSrc.h"
 #include "SysSe/Bsp/Bsp.h"
 #include "isr_config.h"
-#include "zf_common_debug.h"
+#include "system_debug.h"
 #include "zf_driver_exti.h"
 
 //-------------------------------------------------------------------------------------------------------------------

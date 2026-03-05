@@ -34,7 +34,7 @@
 * 2023-04-25       pudding           增加中文注释说明
 ********************************************************************************************************************/
 
-#include "zf_common_debug.h"
+#include "system_debug.h"
 #include "zf_common_interrupt.h"
 #include "zf_driver_gpio.h"
 #include "zf_driver_dma.h"

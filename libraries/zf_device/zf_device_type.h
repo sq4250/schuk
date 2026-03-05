@@ -38,7 +38,7 @@
 #ifndef _zf_device_type_h_
 #define _zf_device_type_h_
 
-#include "zf_common_debug.h"
+#include "system_debug.h"
 
 //==============================================定义 外设 参数结构体==================================================
 typedef enum

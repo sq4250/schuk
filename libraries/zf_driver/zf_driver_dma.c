@@ -36,7 +36,7 @@
 #include "IfxDma_Dma.h"
 #include "IfxScuEru.h"
 #include "isr_config.h"
-#include "zf_common_debug.h"
+#include "system_debug.h"
 #include "zf_driver_dma.h"
 
 typedef struct

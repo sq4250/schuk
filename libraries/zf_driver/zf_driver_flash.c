@@ -37,7 +37,7 @@
 
 #include "IfxScuWdt.h"
 #include "IfxFlash.h"
-#include "zf_common_debug.h"
+#include "system_debug.h"
 #include "zf_driver_flash.h"
 
 

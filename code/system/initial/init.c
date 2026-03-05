@@ -10,7 +10,7 @@
 
 #include "uart_link.h"
 #include "printf_redirect.h"
-#include "zf_common_debug.h"
+#include "system_debug.h"
 
 stp23l_obj_t stp23l;
 motor_obj_t lf, lb, rf, rb;
