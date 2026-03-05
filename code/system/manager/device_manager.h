@@ -7,7 +7,8 @@
 // 包含设备类型定义
 #include "motor.h"
 #include "imu.h"
-#include "data_link.h"   // 所有通信设备都是 data_link_t 对象
+#include "data_link.h" // 所有通信设备都是 data_link_t 对象
+#include "tft180.h"    // TFT180 显示屏
 
 typedef struct
 {
@@ -15,9 +16,10 @@ typedef struct
     motor_obj_t motor_lb;
     motor_obj_t motor_rf;
     motor_obj_t motor_rb;
-    imu_obj_t   imu;
-    data_link_t comm;     // 无线通信链路，可以接连蓝牙或 WiFi SPI
+    imu_obj_t imu;
+    data_link_t comm;       // 无线通信链路，可以接连蓝牙或 WiFi SPI
     data_link_t debug_uart; // 调试及printf串口输出链路
+    tft180_obj_t display;   // 显示屏
 } device_manager_t;
 
 void device_init(device_manager_t *manager);
