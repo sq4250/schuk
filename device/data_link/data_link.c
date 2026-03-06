@@ -1,22 +1,24 @@
 #include "data_link.h"
 #include <string.h>
 
-uint8 data_link_init(data_link_t *link, const data_link_ops_t *ops)
+data_link_t data_link_init(const data_link_ops_t *ops, const void *cfg)
 {
-    if (link == NULL || ops == NULL) return 1;
+    data_link_t link;
+    memset(&link, 0, sizeof(link));
 
-    memset(link->obj_data, 0, sizeof(link->obj_data));
-    link->ops = ops;
-    link->rx_cb = NULL;
-    link->status = 0;
-
-    // 多态调用具体驱动的 init
-    if (link->ops->init)
+    if (ops == NULL)
     {
-        link->status = link->ops->init(link->obj_data);
+        link.status = 1;
+        return link;
     }
-    
-    return link->status;
+
+    link.ops = ops;
+    if (link.ops->init)
+    {
+        link.status = link.ops->init(link.obj_data, cfg);
+    }
+
+    return link;
 }
 
 uint32 data_link_send(data_link_t *link, const uint8 *buff, uint32 len)

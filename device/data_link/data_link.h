@@ -8,7 +8,7 @@ typedef void (*link_rx_callback_t)(uint8 byte);
 
 // 具体设备的操作接口 (VTable)
 typedef struct {
-    uint8  (*init)(void *obj_data);
+    uint8  (*init)(void *obj_data, const void *cfg);
     uint32 (*send)(void *obj_data, const uint8 *buff, uint32 len);
     uint32 (*read)(void *obj_data, uint8 *buff, uint32 len);
     void     (*set_rx_cb)(void *obj_data, link_rx_callback_t cb);
@@ -28,9 +28,9 @@ extern "C"
 {
 #endif
 
-    // 公共接口：初始化链路对象，通过外部传入具体的驱动 ops 进行多态绑定
-    // 例如：data_link_init(&my_link, &bluetooth_ch9141_ops);
-    uint8 data_link_init(data_link_t *link, const data_link_ops_t *ops);
+    // 统一工厂接口：通过 ops + 配置对象初始化 data_link
+    // 例如：data_link_init(wifi_spi_get_ops(), &cfg);
+    data_link_t data_link_init(const data_link_ops_t *ops, const void *cfg);
 
     // 发送数据块
     uint32 data_link_send(data_link_t *link, const uint8 *buff, uint32 len);
