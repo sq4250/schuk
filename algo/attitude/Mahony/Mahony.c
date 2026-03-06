@@ -1,5 +1,6 @@
 #include "Mahony.h"
 #include "device_manager.h"
+#include <math.h>
 
 // static variables
 static MahonyAHRS_INFO s_mahonyAHRS_info;
@@ -25,8 +26,6 @@ void MahonyAHRS_calibrate(imu_data_t imu_data)
     float recipNorm;
     float init_yaw, init_pitch, init_roll;
     float cr2, cp2, cy2, sr2, sp2, sy2;
-    float sin_roll, cos_roll, sin_pitch, cos_pitch;
-    float magX, magY;
 
     recipNorm = Mahony_invSqrt(imu_data.accel_x * imu_data.accel_x + imu_data.accel_y * imu_data.accel_y + imu_data.accel_z * imu_data.accel_z);
     imu_data.accel_x *= recipNorm;
@@ -35,11 +34,6 @@ void MahonyAHRS_calibrate(imu_data_t imu_data)
 
     init_pitch = atan2f(-imu_data.accel_x, imu_data.accel_z);
     init_roll = atan2f(imu_data.accel_y, imu_data.accel_z);
-
-    sin_roll = sinf(init_roll);
-    cos_roll = cosf(init_roll);
-    cos_pitch = cosf(init_pitch);
-    sin_pitch = sinf(init_pitch);
 
     // 没有磁力计
     init_yaw = 0.0f;
@@ -136,9 +130,9 @@ void MahonyAHRS_update(imu_data_t imu_data)
     s_mahonyAHRS_info.q2 *= recipNorm;
     s_mahonyAHRS_info.q3 *= recipNorm;
 
-    s_mahonyAHRS_info.roll = atan2(s_mahonyAHRS_info.q0 * s_mahonyAHRS_info.q1 + s_mahonyAHRS_info.q2 * s_mahonyAHRS_info.q3, 0.5f - s_mahonyAHRS_info.q1 * s_mahonyAHRS_info.q1 - s_mahonyAHRS_info.q2 * s_mahonyAHRS_info.q2); // 英飞凌的加速试一下  用了英飞凌的底层支持库 ，不是英飞凌的换成atan就行
+    s_mahonyAHRS_info.roll = atan2f(s_mahonyAHRS_info.q0 * s_mahonyAHRS_info.q1 + s_mahonyAHRS_info.q2 * s_mahonyAHRS_info.q3, 0.5f - s_mahonyAHRS_info.q1 * s_mahonyAHRS_info.q1 - s_mahonyAHRS_info.q2 * s_mahonyAHRS_info.q2); // 英飞凌的加速试一下  用了英飞凌的底层支持库 ，不是英飞凌的换成atan就行
     s_mahonyAHRS_info.pitch = asinf(-2.0f * (s_mahonyAHRS_info.q1 * s_mahonyAHRS_info.q3 - s_mahonyAHRS_info.q0 * s_mahonyAHRS_info.q2));
-    s_mahonyAHRS_info.yaw = atan2(s_mahonyAHRS_info.q1 * s_mahonyAHRS_info.q2 + s_mahonyAHRS_info.q0 * s_mahonyAHRS_info.q3, 0.5f - s_mahonyAHRS_info.q2 * s_mahonyAHRS_info.q2 - s_mahonyAHRS_info.q3 * s_mahonyAHRS_info.q3); // 加速我来试一下
+    s_mahonyAHRS_info.yaw = atan2f(s_mahonyAHRS_info.q1 * s_mahonyAHRS_info.q2 + s_mahonyAHRS_info.q0 * s_mahonyAHRS_info.q3, 0.5f - s_mahonyAHRS_info.q2 * s_mahonyAHRS_info.q2 - s_mahonyAHRS_info.q3 * s_mahonyAHRS_info.q3); // 加速我来试一下
 }
 
 float MahonyAHRS_get_roll()

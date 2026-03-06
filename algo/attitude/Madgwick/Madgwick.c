@@ -1,4 +1,5 @@
 #include "Madgwick.h"
+#include <math.h>
 
 static MadgwickAHRS_INFO s_madgwickAHRS_info;
 
@@ -83,9 +84,9 @@ void MadgwickAHRS_update(imu_data_t imu_data)
     s_madgwickAHRS_info.q2 *= recipNorm;
     s_madgwickAHRS_info.q3 *= recipNorm;
 
-    s_madgwickAHRS_info.roll = atan2(s_madgwickAHRS_info.q0 * s_madgwickAHRS_info.q1 + s_madgwickAHRS_info.q2 * s_madgwickAHRS_info.q3, 0.5f - s_madgwickAHRS_info.q1 * s_madgwickAHRS_info.q1 - s_madgwickAHRS_info.q2 * s_madgwickAHRS_info.q2); // 英飞凌的加速试一下  用了英飞凌的底层支持库 ，不是英飞凌的换成atan就行
+    s_madgwickAHRS_info.roll = atan2f(s_madgwickAHRS_info.q0 * s_madgwickAHRS_info.q1 + s_madgwickAHRS_info.q2 * s_madgwickAHRS_info.q3, 0.5f - s_madgwickAHRS_info.q1 * s_madgwickAHRS_info.q1 - s_madgwickAHRS_info.q2 * s_madgwickAHRS_info.q2); // 英飞凌的加速试一下  用了英飞凌的底层支持库 ，不是英飞凌的换成atan就行
     s_madgwickAHRS_info.pitch = asinf(-2.0f * (s_madgwickAHRS_info.q1 * s_madgwickAHRS_info.q3 - s_madgwickAHRS_info.q0 * s_madgwickAHRS_info.q2));
-    s_madgwickAHRS_info.yaw = atan2(s_madgwickAHRS_info.q1 * s_madgwickAHRS_info.q2 + s_madgwickAHRS_info.q0 * s_madgwickAHRS_info.q3, 0.5f - s_madgwickAHRS_info.q2 * s_madgwickAHRS_info.q2 - s_madgwickAHRS_info.q3 * s_madgwickAHRS_info.q3); // 加速我来试一下
+    s_madgwickAHRS_info.yaw = atan2f(s_madgwickAHRS_info.q1 * s_madgwickAHRS_info.q2 + s_madgwickAHRS_info.q0 * s_madgwickAHRS_info.q3, 0.5f - s_madgwickAHRS_info.q2 * s_madgwickAHRS_info.q2 - s_madgwickAHRS_info.q3 * s_madgwickAHRS_info.q3); // 加速我来试一下
 }
 
 float MadgwickAHRS_get_roll()
