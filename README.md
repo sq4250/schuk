@@ -30,7 +30,34 @@
 
 ## 使用方法
 
-`code/` 目录是与硬件平台无关的通用代码层，适配 TC264 和 CYT4BB7。移植至新平台时，将 `code/` 整体复制到对应逐飞库的 `code/` 目录即可。
+`code/` 目录是与硬件平台无关的通用代码层，适配 TC264 和 CYT4BB7。移植至新平台时，将 `code/` 整体复制到对应逐飞库的 `code/` 目录，并删除以下文件及`zf_common_headfile.h`中对应的头文件引用。
+
+```files
+zf_device_ble6a20.h\.c
+zf_device_bluetooth_ch9141.h\.c
+zf_device_gnss.h\.c
+zf_device_icm20602.h\.c
+zf_device_imu660ra.h\.c
+zf_device_imu660rb.h\.c
+zf_device_imu660rx.h\.c
+zf_device_imu963ra.h\.c
+zf_device_ips114.h\.c
+zf_device_ips200.h\.c
+zf_device_ips200pro.h\.c
+zf_device_tft180.h\.c
+zf_device_key.h\.c
+zf_device_oled.h\.c
+zf_device_uart_receiver.h\.c
+zf_device_wifi_uart.h\.c
+zf_device_wifi_spi.h\.c
+zf_device_wireless_uart.h\.c
+
+zf_components/*
+
+
+```
+
+值得注意的是，为了保持跨平台一致性，`libraries/zf_common/zf_common_debug.c` 的调试输出已由“直发串口”改为统一走 `printf` 链路。`zf_common_debug` 内不再维护独立的 `__write/__read` 重定向实现，标准输入输出统一由 `code/system/printf_redirect/printf_redirect.c` 管理。职责划分如下：`debug_init()` 负责初始化 `DEBUG_UART_INDEX`，`printf_redirect_bind()` 负责按需绑定具体的数据链路通道。
 
 
 ---
