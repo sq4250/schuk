@@ -9,11 +9,11 @@
 ```
 [串口数据包]
      │
- (Receiver 解析)
-     │
- (RTE 消息总线)  ←──────────────────────────────────────────────────┐
-     │                                                               │
- (balance.c 等姿态算法，结算力矩)                               (调参指令写入)
+ (Receiver 解析) ←───────────────────────────────────┐
+     │                                               │
+ (RTE 消息总线)                                 (调参指令写入)
+     │                                                               
+ (balance.c 等姿态算法，结算力矩)                               
      │
  (device_manager → 电机句柄 → 输出 PWM)
 ```
@@ -32,39 +32,43 @@
 
 `code/` 目录是与硬件平台无关的通用代码层，适配 TC264 和 CYT4BB7。移植至新平台时，将 `code/` 整体复制到对应逐飞库的 `code/` 目录即可。
 
-### 迁移说明：可删除的 ZFM 库文件
 
-`code/` 已内置以下功能的替代实现，对应的逐飞原始文件可以安全删除：
+---
 
-**通信驱动**（已迁移至 `code/device/data_link/`）：
-```
-zf_device_ble6a20.c / .h
-zf_device_bluetooth_ch9141.c / .h
-zf_device_uart_receiver.c / .h
-zf_device_wifi_spi.c / .h
-zf_device_wifi_uart.c / .h
-zf_device_wireless_uart.c / .h
-```
+## 代码规范（类型与易变性）
 
-**IMU 驱动**（已迁移至 `code/device/imu/`）：
-```
-zf_device_icm20602.c / .h
-zf_device_imu660ra.c / .h
-zf_device_imu660rb.c / .h
-zf_device_imu660rc.c / .h
-zf_device_imu660rx.c / .h
-zf_device_imu933ra.c / .h
-```
+为保证跨平台一致性与可维护性，项目统一采用以下规则：
 
-**应用组件**（`printf` 重定向已迁移至 `code/system/printf_redirect/`）：
-```
-libraries/zf_components/   ← 整个目录可删除
-```
+### 1) 基础类型统一使用 `zf_common_typedef`
 
-**系统调试模块**（已脱离底层驱动依赖，并被迁移至 `code/system/debug/`）：
-```
-libraries/zf_common/zf_common_debug.c / .h
-```
+- 优先使用：`uint8/uint16/uint32/uint64`、`int8/int16/int32/int64`
+- 避免在业务代码中混用：`uint8_t/uint32_t` 等 `stdint` 类型别名
+- 新增模块和接口（函数参数、返回值、结构体字段）默认按上述类型声明
+
+### 2) `vuint/vint` 仅用于“确实需要 volatile”的对象
+
+- `vuint* / vint*` 本质上是 `volatile` 类型别名
+- 仅在以下场景使用：
+    - 变量会被中断（ISR）与主循环同时访问
+    - 变量会被 DMA / 硬件异步更新
+    - 内存映射寄存器访问
+
+### 3) 以下场景不要使用 `vuint/vint`
+
+- 函数参数与返回值
+- 普通局部变量、临时计算变量
+- 仅在单一上下文访问的状态变量
+- 配置类参数（如波特率、长度、引脚号）
+
+### 4) 注意事项
+
+- `volatile` 只能保证“每次都从内存读写”，不保证原子性
+- 对共享多字节变量或读改写逻辑，仍需临界区保护（如关中断/锁）
+
+### 5) 本项目示例约定
+
+- `stp23l` 的帧同步序号（ISR 与主循环共享）使用 `vuint8`
+- 通信缓冲、长度、状态返回值等常规数据使用 `uint8/uint32`
 
 ---
 
