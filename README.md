@@ -57,7 +57,15 @@ zf_components/*
 
 ```
 
-值得注意的是，为了保持跨平台一致性，`libraries/zf_common/zf_common_debug.c` 的调试输出已由“直发串口”改为统一走 `printf` 链路。`zf_common_debug` 内不再维护独立的 `__write/__read` 重定向实现，标准输入输出统一由 `code/system/printf_redirect/printf_redirect.c` 管理。职责划分如下：`debug_init()` 负责初始化 `DEBUG_UART_INDEX`，`printf_redirect_bind()` 负责按需绑定具体的数据链路通道。
+值得注意的是，为了保持跨平台一致性，调试输出统一走 `printf` 链路，由 `code/system/printf_redirect/printf_redirect.c` 负责标准输入输出重定向。
+
+当前职责划分如下：
+
+- `data_link_init(...)` 负责初始化底层通信通道（如 `uart_link`）
+- `printf_redirect_bind(...)` 负责把 `printf` 绑定到目标 `data_link` 通道
+- `zf_common_debug` 只负责调试信息组织与发送入口，不再维护独立的 `__write/__read` 实现
+
+实际调试过程中我们发现，CYT4BB7平台下，printf 很可能走的是 `__write` 而不是 `_write`，因此我们`printf_redirect.c` 同时提供 `__write -> _write` 转发；在 TC264 下仍通过统一的 `_write/fputc` 路径输出。两平台最终都落到同一套 `data_link_send(...)` 发送逻辑。
 
 
 ---
