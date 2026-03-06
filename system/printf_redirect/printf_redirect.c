@@ -1,4 +1,6 @@
 #include "printf_redirect.h"
+#include "zf_common_debug.h"
+#include "zf_driver_uart.h"
 
 // 记录当前被挂载用于 printf/scanf 标准输入输出的底层物理通道
 data_link_t *g_printf_channel = NULL;
@@ -20,6 +22,11 @@ int fputc(int ch, FILE *stream)
         uint8_t c = (uint8_t)ch;
         data_link_send(g_printf_channel, &c, 1);
     }
+    else
+    {
+        uint8_t c = (uint8_t)ch;
+        uart_write_buffer(DEBUG_UART_INDEX, &c, 1);
+    }
     return ch;
 }
 
@@ -29,6 +36,10 @@ int _write(int fd, char *buf, int len)
     if (g_printf_channel)
     {
         data_link_send(g_printf_channel, (const uint8_t *)buf, len);
+    }
+    else
+    {
+        uart_write_buffer(DEBUG_UART_INDEX, (const uint8 *)buf, (uint32)len);
     }
     return len;
 }

@@ -1,7 +1,6 @@
 #ifndef _PRINTF_REDIRECT_H_
 #define _PRINTF_REDIRECT_H_
 
-#include "system_debug.h"
 #include "data_link.h"
 
 // ============================================================================

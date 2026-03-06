@@ -1,6 +1,6 @@
 #include "imu660rb.h"
 #include "imu.h"
-#include "system_debug.h"
+#include "zf_common_debug.h"
 #include "zf_driver_delay.h"
 #include "zf_driver_spi.h"
 #include "zf_driver_gpio.h"
@@ -226,4 +226,3 @@ static const imu_ops_t ops_660rb = { imu660rb_init_op, imu660rb_get_data_op, imu
 const imu_ops_t* imu660rb_get_ops(void) {
     return &ops_660rb;
 }
-

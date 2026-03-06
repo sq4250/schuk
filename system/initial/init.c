@@ -9,7 +9,7 @@
 #include "zf_driver_pit.h"
 
 #include "printf_redirect.h"
-#include "system_debug.h"
+#include "zf_common_debug.h"
 #include "uart_link.h"
 
 stp23l_obj_t stp23l;

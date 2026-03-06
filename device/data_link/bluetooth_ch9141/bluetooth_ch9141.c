@@ -1,5 +1,5 @@
 #include "bluetooth_ch9141.h"
-#include "system_debug.h"
+#include "zf_common_debug.h"
 #include "zf_common_fifo.h"
 #include "zf_driver_gpio.h"
 #include "zf_driver_uart.h"

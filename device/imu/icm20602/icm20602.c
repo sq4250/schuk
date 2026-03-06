@@ -1,6 +1,6 @@
 #include "icm20602.h"
 #include "imu.h"
-#include "system_debug.h"
+#include "zf_common_debug.h"
 #include "zf_driver_delay.h"
 #include "zf_driver_spi.h"
 #include "zf_driver_gpio.h"
@@ -226,4 +226,3 @@ static const imu_ops_t ops_icm20602 = { icm20602_init_op, icm20602_get_data_op, 
 const imu_ops_t* icm20602_get_ops(void) {
     return &ops_icm20602;
 }
-

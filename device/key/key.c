@@ -1,4 +1,4 @@
-#include "system_debug.h"
+#include "zf_common_debug.h"
 #include "key.h"
 
 // 内部状态机定义
