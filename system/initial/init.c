@@ -29,26 +29,26 @@ void system_init(void) {
     //     .int_pin   = P15_8,
     //     .rst_pin   = P23_1,
     // };
-    // uart_link_config_t dbg_cfg = {
-    //     .uart_index = UART_0,
-    //     .baud_rate  = 115200,
-    //     .tx_pin     = UART0_TX_P00_1,
-    //     .rx_pin     = UART0_RX_P00_0,
-    // };
-    // device_manager_t manager = {
-    //     // .imu = imu_init(imu660rc_get_ops(), SPI_0,
-    //     //                 SPI0_SCLK_P20_11, SPI0_MOSI_P20_14, SPI0_MISO_P20_12, P20_13),
-    //     // .comm = data_link_init(wifi_spi_get_ops(), &comm_cfg),
-    //     .debug_uart = data_link_init(uart_link_get_ops(), &dbg_cfg),
-    // };
-    // device_init(&manager);
+    uart_link_config_t dbg_cfg = {
+        .uart_index = UART_0,
+        .baud_rate  = 115200,
+        .tx_pin     = UART0_TX_P00_1,
+        .rx_pin     = UART0_RX_P00_0,
+    };
+    device_manager_t manager = {
+        // .imu = imu_init(imu660rc_get_ops(), SPI_0,
+        //                 SPI0_SCLK_P20_11, SPI0_MOSI_P20_14, SPI0_MISO_P20_12, P20_13),
+        // .comm = data_link_init(wifi_spi_get_ops(), &comm_cfg),
+        .debug_uart = data_link_init(uart_link_get_ops(), &dbg_cfg),
+    };
+    device_init(&manager);
 
     // 2) 需要绑定 printf 时，再通过设备管理器取出句柄
-    // device_handle_t *debug_handle = device_get(DEVICE_DEBUG_UART);
-    // if (debug_handle && debug_handle->device)
-    // {
-    //     printf_redirect_bind((data_link_t *)debug_handle->device);
-    // }
+    device_handle_t *debug_handle = device_get(DEVICE_DEBUG_UART);
+    if (debug_handle && debug_handle->device)
+    {
+        printf_redirect_bind((data_link_t *)debug_handle->device);
+    }
 
     // // attitude_init(ATTITUDE_EKF);
 
@@ -58,5 +58,5 @@ void system_init(void) {
     // // test_system();
 
     // 初始化调试输出结构，UART 已在 data_link_init(uart_link) 中完成初始化
-    // debug_info_init();
+    debug_info_init();
 }

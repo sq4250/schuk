@@ -13,6 +13,7 @@ static uint8 uart_link_init_internal(void *obj_data, const void *cfg)
     }
 
     uart_data->uart_index = init_cfg->uart_index;
+    uart_data->baud_rate = init_cfg->baud_rate;
 
     // 初始化物理硬件
     uart_init(init_cfg->uart_index, init_cfg->baud_rate, init_cfg->tx_pin, init_cfg->rx_pin);

@@ -16,6 +16,7 @@ typedef struct {
 // UART 需要的内部数据，存储在 data_link_t 的 obj_data 中
 typedef struct {
     uart_index_enum uart_index;
+    uint32          baud_rate;
     
     // 如果启用了中断接收，可以使用 FIFO 缓冲
     fifo_struct     rx_fifo;
