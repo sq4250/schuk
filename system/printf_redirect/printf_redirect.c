@@ -14,7 +14,11 @@ void printf_redirect_bind(data_link_t *channel)
 //  函数简介      重定向 printf 到 动态绑定的多态通信端口 (Newlib / Microlib 共通)
 //  备注信息      无论是通过 fputc 还是 _write 最终都经过通用通道发射
 //-------------------------------------------------------------------------------------------------------------------
+#if defined(__ICCARM__)
+int fputc(int ch, void *stream)
+#else
 int fputc(int ch, FILE *stream)
+#endif
 {
     (void)stream;
     if (g_printf_channel)
@@ -39,7 +43,7 @@ int _write(int fd, char *buf, int len)
     }
     else
     {
-        uart_write_buffer(DEBUG_UART_INDEX, (const uint8 *)buf, (uint32)len);
+        uart_write_buffer(DEBUG_UART_INDEX, (const uint8_t *)buf, (uint32_t)len);
     }
     return len;
 }
@@ -47,13 +51,17 @@ int _write(int fd, char *buf, int len)
 //-------------------------------------------------------------------------------------------------------------------
 //  函数简介      重定向 scanf 到 动态通信端口
 //-------------------------------------------------------------------------------------------------------------------
+#if defined(__ICCARM__)
+int fgetc(void *f)
+#else
 int fgetc(FILE *f)
+#endif
 {
     (void)f;
     uint8_t buf = 0;
     if (g_printf_channel)
     {
-        uint32 rd = data_link_read(g_printf_channel, &buf, 1);
+        uint32_t rd = data_link_read(g_printf_channel, &buf, 1);
         if (rd == 0) return -1;
     }
     return buf;
