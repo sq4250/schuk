@@ -17,24 +17,37 @@ motor_obj_t lf, lb, rf, rb;
 beep_obj_t beep;
 
 void system_init(void) {
-    // device_manager_t manager = {
-    //     .motor_lf = motor_init(ATOM1_CH5_P02_5, 50, 500, 800),
-    //     .motor_lb = motor_init(ATOM1_CH1_P21_3, 50, 500, 800),
-    //     .motor_rf = motor_init(ATOM1_CH7_P02_7, 50, 500, 800),
-    //     .motor_rb = motor_init(ATOM1_CH3_P21_5, 50, 500, 800),
-    //     .imu = imu_init(imu660rc_get_ops(), SPI_0, SPI0_SCLK_P20_11,
-    //     SPI0_MOSI_P20_14, SPI0_MISO_P20_12, P20_13),
-    //     // .comm = wifi_spi_init(SPI_3, 30*1000*1000,
-    //     //                       SPI3_SCLK_P22_3, SPI3_MOSI_P22_0,
-    //     SPI3_MISO_P22_1,
-    //     //                       P22_2, P15_8, P23_1),
-    //     .debug_uart = uart_link_init(UART_0, 115200, UART0_TX_P14_0,
-    //     UART0_RX_P14_1), .display = tft180_init(SPI_2, SPI2_SCLK_P15_3,
-    //     SPI2_MOSI_P15_5, SPI2_MISO_P15_4,
-    //                            P15_0, P15_2, P15_1, P15_4),
+    // data_link 统一初始化示例（ops + config）
+    // wifi_spi_config_t comm_cfg = {
+    //     .spi_index = SPI_3,
+    //     .spi_speed = 30 * 1000 * 1000,
+    //     .sck_pin   = SPI3_SCLK_P22_3,
+    //     .mosi_pin  = SPI3_MOSI_P22_0,
+    //     .miso_pin  = SPI3_MISO_P22_1,
+    //     .cs_pin    = P22_2,
+    //     .int_pin   = P15_8,
+    //     .rst_pin   = P23_1,
     // };
-
+    // uart_link_config_t dbg_cfg = {
+    //     .uart_index = UART_0,
+    //     .baud_rate  = 115200,
+    //     .tx_pin     = UART0_TX_P14_0,
+    //     .rx_pin     = UART0_RX_P14_1,
+    // };
+    // device_manager_t manager = {
+    //     .imu = imu_init(imu660rc_get_ops(), SPI_0,
+    //                     SPI0_SCLK_P20_11, SPI0_MOSI_P20_14, SPI0_MISO_P20_12, P20_13),
+    //     .comm = data_link_init(wifi_spi_get_ops(), &comm_cfg),
+    //     .debug_uart = data_link_init(uart_link_get_ops(), &dbg_cfg),
+    // };
     // device_init(&manager);
+
+    // 2) 需要绑定 printf 时，再通过设备管理器取出句柄
+    // device_handle_t *debug_handle = device_get(DEVICE_DEBUG_UART);
+    // if (debug_handle && debug_handle->device)
+    // {
+    //     printf_redirect_bind((data_link_t *)debug_handle->device);
+    // }
 
     // // attitude_init(ATTITUDE_EKF);
 
@@ -45,11 +58,4 @@ void system_init(void) {
 
     // // 初始化调试及日志重定向（从设备管理器中自动拉取端口）
     // debug_init();
-
-    // // 绑定标准流：让 printf 也走向 debug 链路，也可以选择绑到其它链路
-    // (manager.comm) device_handle_t *debug_handle =
-    // device_get(DEVICE_DEBUG_UART); if (debug_handle && debug_handle->device)
-    // {
-    //     printf_redirect_bind((data_link_t *)debug_handle->device);
-    // }
 }

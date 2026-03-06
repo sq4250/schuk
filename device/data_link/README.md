@@ -19,20 +19,20 @@
 ## API 说明
 
 ```c
-// 通过外部传入的 ops（具体设备驱动）初始化链路对象
-uint8_t data_link_init(data_link_t *link, const data_link_ops_t *ops);
+// 通过外部传入的 ops + cfg 创建并初始化链路对象
+data_link_t data_link_init(const data_link_ops_t *ops, const void *cfg);
 
 // 发送数据块
-uint32_t data_link_send(data_link_t *link, const uint8_t *buff, uint32_t len);
+uint32 data_link_send(data_link_t *link, const uint8 *buff, uint32 len);
 
 // 轮询读取数据块
-uint32_t data_link_read(data_link_t *link, uint8_t *buff, uint32_t len);
+uint32 data_link_read(data_link_t *link, uint8 *buff, uint32 len);
 
 // 挂载异步接收回调（UART 中断触发）
 void data_link_set_rx_callback(data_link_t *link, link_rx_callback_t cb);
 ```
 
-各具体设备的 `xxx_init()` 均直接返回已初始化好的 `data_link_t` 对象，无需额外调用 `data_link_init`。
+各具体设备统一提供 `xxx_get_ops()` 与对应 `xxx_config_t`，由 `data_link_init()` 完成对象创建与初始化。
 
 ---
 
@@ -45,20 +45,27 @@ void data_link_set_rx_callback(data_link_t *link, link_rx_callback_t cb);
 #include "wifi_spi/wifi_spi.h"
 
 // 方案 A：蓝牙
-data_link_t comm = bluetooth_ch9141_init(
-    UART_2, 115200,
-    UART2_TX_P10_5, UART2_RX_P10_6,
-    P10_2  // RTS 引脚
-);
+ch9141_config_t bt_cfg = {
+    .uart_index = UART_2,
+    .baud_rate  = 115200,
+    .tx_pin     = UART2_TX_P10_5,
+    .rx_pin     = UART2_RX_P10_6,
+    .rts_pin    = P10_2,
+};
+data_link_t comm = data_link_init(bluetooth_ch9141_get_ops(), &bt_cfg);
 
-// 方案 B：WiFi SPI（切换只需改这一行）
-data_link_t comm = wifi_spi_init(
-    SPI_3, 30*1000*1000,
-    SPI3_SCLK_P22_3, SPI3_MOSI_P22_0, SPI3_MISO_P22_1,
-    P22_2,  // CS
-    P15_8,  // INT
-    P23_1   // RST
-);
+// 方案 B：WiFi SPI（切换只需改 ops 与 cfg）
+wifi_spi_config_t spi_cfg = {
+    .spi_index = SPI_3,
+    .spi_speed = 30 * 1000 * 1000,
+    .sck_pin   = SPI3_SCLK_P22_3,
+    .mosi_pin  = SPI3_MOSI_P22_0,
+    .miso_pin  = SPI3_MISO_P22_1,
+    .cs_pin    = P22_2,
+    .int_pin   = P15_8,
+    .rst_pin   = P23_1,
+};
+data_link_t comm = data_link_init(wifi_spi_get_ops(), &spi_cfg);
 ```
 
 ### 发送 / 接收
@@ -92,9 +99,14 @@ printf("Hello from IMU: %.2f\n", data);
 
 ```c
 // init.c
+wifi_spi_config_t comm_cfg = {
+    .spi_index = SPI_3,
+    // ...
+};
+
 device_manager_t manager = {
     .imu  = imu_init(imu660ra_get_ops(), SPI_0, ...),
-    .comm = wifi_spi_init(SPI_3, ...),   // 切换设备只改这里
+    .comm = data_link_init(wifi_spi_get_ops(), &comm_cfg),
 };
 ```
 
