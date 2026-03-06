@@ -63,8 +63,8 @@ extern "C"
 
     // 基础接口
     sd_obj_t sd_card_init(spi_index_enum spi, spi_sck_pin_enum sck, spi_mosi_pin_enum mosi, spi_miso_pin_enum miso, gpio_pin_enum cs);
-    vuint8 sd_card_read(sd_obj_t *sd, vuint8 *buf, vuint32 sector, vuint8 count);
-    vuint8 sd_card_write(sd_obj_t *sd, const vuint8 *buf, vuint32 sector, vuint8 count);
+    vuint8 sd_card_read(sd_obj_t *sd, uint8 *buf, vuint32 sector, vuint8 count);
+    vuint8 sd_card_write(sd_obj_t *sd, const uint8 *buf, vuint32 sector, vuint8 count);
     vuint32 sd_card_get_sector_count(sd_obj_t *sd);
     vuint8 sd_card_get_type(const sd_obj_t *sd);
 
@@ -78,20 +78,20 @@ extern "C"
     vuint8 sd_card_write_int16(sd_obj_t *sd, vint16 data, vuint32 sector, vuint16 offset);
     vuint8 sd_card_write_int32(sd_obj_t *sd, vint32 data, vuint32 sector, vuint16 offset);
     vuint8 sd_card_write_float(sd_obj_t *sd, float data, vuint32 sector, vuint16 offset);
-    vuint8 sd_card_write_buffer(sd_obj_t *sd, const vuint8 *buf, vuint16 len, vuint32 sector, vuint16 offset);
+    vuint8 sd_card_write_buffer(sd_obj_t *sd, const uint8 *buf, vuint16 len, vuint32 sector, vuint16 offset);
     vuint8 sd_card_write_struct(sd_obj_t *sd, const void *data, vuint16 size, vuint32 sector, vuint16 offset);
     vuint8 sd_card_write_array2d(sd_obj_t *sd, const void *array, vuint16 rows, vuint16 cols, vuint16 element_size, vuint32 start_sector, vuint16 offset);
 
     // 读取不同类型数据的接口
     vuint8 sd_card_read_string(sd_obj_t *sd, char *str, vuint16 max_len, vuint32 sector, vuint16 offset);
-    vuint8 sd_card_read_uint8(sd_obj_t *sd, vuint8 *data, vuint32 sector, vuint16 offset);
+    vuint8 sd_card_read_uint8(sd_obj_t *sd, uint8 *data, vuint32 sector, vuint16 offset);
     vuint8 sd_card_read_uint16(sd_obj_t *sd, vuint16 *data, vuint32 sector, vuint16 offset);
     vuint8 sd_card_read_uint32(sd_obj_t *sd, vuint32 *data, vuint32 sector, vuint16 offset);
     vuint8 sd_card_read_int8(sd_obj_t *sd, vint8 *data, vuint32 sector, vuint16 offset);
     vuint8 sd_card_read_int16(sd_obj_t *sd, vint16 *data, vuint32 sector, vuint16 offset);
     vuint8 sd_card_read_int32(sd_obj_t *sd, vint32 *data, vuint32 sector, vuint16 offset);
     vuint8 sd_card_read_float(sd_obj_t *sd, float *data, vuint32 sector, vuint16 offset);
-    vuint8 sd_card_read_buffer(sd_obj_t *sd, vuint8 *buf, vuint16 len, vuint32 sector, vuint16 offset);
+    vuint8 sd_card_read_buffer(sd_obj_t *sd, uint8 *buf, vuint16 len, vuint32 sector, vuint16 offset);
     vuint8 sd_card_read_struct(sd_obj_t *sd, void *data, vuint16 size, vuint32 sector, vuint16 offset);
     vuint8 sd_card_read_array2d(sd_obj_t *sd, void *array, vuint16 rows, vuint16 cols, vuint16 element_size, vuint32 start_sector, vuint16 offset);
 

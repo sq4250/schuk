@@ -4,10 +4,10 @@
 
 static vuint8 sd_spi_rw(const sd_obj_t *sd, vuint8 data)
 {
-    vuint8 tx = data;
-    vuint8 rx = 0xFF;
+    uint8 tx = (uint8)data;
+    uint8 rx = 0xFF;
     spi_transfer_8bit(sd->spi, &tx, &rx, 1);
-    return rx;
+    return (vuint8)rx;
 }
 
 static vuint8 sd_wait_ready(sd_obj_t *sd)
@@ -100,7 +100,7 @@ static vuint8 sd_get_response(sd_obj_t *sd, vuint8 response)
     return count ? MSD_RESPONSE_NO_ERROR : MSD_RESPONSE_FAILURE;
 }
 
-static vuint8 sd_recv_data(sd_obj_t *sd, vuint8 *buf, vuint16 len)
+static vuint8 sd_recv_data(sd_obj_t *sd, uint8 *buf, vuint16 len)
 {
     if (sd_get_response(sd, SD_TOKEN_SINGLE))
     {
@@ -118,7 +118,7 @@ static vuint8 sd_recv_data(sd_obj_t *sd, vuint8 *buf, vuint16 len)
     return 0;
 }
 
-static vuint8 sd_send_block(sd_obj_t *sd, const vuint8 *buf, vuint8 token)
+static vuint8 sd_send_block(sd_obj_t *sd, const uint8 *buf, vuint8 token)
 {
     vuint16 resp;
     if (sd_wait_ready(sd))
@@ -146,7 +146,7 @@ static vuint8 sd_send_block(sd_obj_t *sd, const vuint8 *buf, vuint8 token)
     return 0;
 }
 
-static vuint8 sd_get_csd(sd_obj_t *sd, vuint8 *csd_data)
+static vuint8 sd_get_csd(sd_obj_t *sd, uint8 *csd_data)
 {
     vuint8 resp = sd_send_cmd(sd, SD_CMD9, 0, 0x01);
     if (resp == 0)
@@ -270,7 +270,7 @@ sd_obj_t sd_card_init(spi_index_enum spi, spi_sck_pin_enum sck, spi_mosi_pin_enu
     return sd;
 }
 
-vuint8 sd_card_read(sd_obj_t *sd, vuint8 *buf, vuint32 sector, vuint8 count)
+vuint8 sd_card_read(sd_obj_t *sd, uint8 *buf, vuint32 sector, vuint8 count)
 {
     vuint8 resp = 1;
 
@@ -307,7 +307,7 @@ vuint8 sd_card_read(sd_obj_t *sd, vuint8 *buf, vuint32 sector, vuint8 count)
     return resp;
 }
 
-vuint8 sd_card_write(sd_obj_t *sd, const vuint8 *buf, vuint32 sector, vuint8 count)
+vuint8 sd_card_write(sd_obj_t *sd, const uint8 *buf, vuint32 sector, vuint8 count)
 {
     vuint8 resp = 1;
 
@@ -354,7 +354,7 @@ vuint8 sd_card_write(sd_obj_t *sd, const vuint8 *buf, vuint32 sector, vuint8 cou
 
 vuint32 sd_card_get_sector_count(sd_obj_t *sd)
 {
-    vuint8 csd[16];
+    uint8 csd[16];
     vuint32 capacity = 0;
 
     if (!sd || !sd->status)
@@ -405,9 +405,9 @@ vuint8 sd_card_write_string(sd_obj_t *sd, const char *str, vuint32 sector)
         len = SD_SECTOR_SIZE - 1;
     }
 
-    vuint8 buf[SD_SECTOR_SIZE];
-    memset(buf, 0, SD_SECTOR_SIZE);
-    memcpy(buf, str, len);
+    uint8 buf[SD_SECTOR_SIZE];
+    memset((void *)buf, 0, SD_SECTOR_SIZE);
+    memcpy((void *)buf, (const void *)str, len);
 
     return sd_card_write(sd, buf, sector, 1);
 }
@@ -419,7 +419,7 @@ vuint8 sd_card_write_uint8(sd_obj_t *sd, vuint8 data, vuint32 sector, vuint16 of
         return 1;
     }
 
-    vuint8 buf[SD_SECTOR_SIZE];
+    uint8 buf[SD_SECTOR_SIZE];
     if (sd_card_read(sd, buf, sector, 1) != 0)
     {
         return 1;
@@ -436,7 +436,7 @@ vuint8 sd_card_write_uint16(sd_obj_t *sd, vuint16 data, vuint32 sector, vuint16 
         return 1;
     }
 
-    vuint8 buf[SD_SECTOR_SIZE];
+    uint8 buf[SD_SECTOR_SIZE];
     if (sd_card_read(sd, buf, sector, 1) != 0)
     {
         return 1;
@@ -454,7 +454,7 @@ vuint8 sd_card_write_uint32(sd_obj_t *sd, vuint32 data, vuint32 sector, vuint16 
         return 1;
     }
 
-    vuint8 buf[SD_SECTOR_SIZE];
+    uint8 buf[SD_SECTOR_SIZE];
     if (sd_card_read(sd, buf, sector, 1) != 0)
     {
         return 1;
@@ -489,8 +489,8 @@ vuint8 sd_card_write_float(sd_obj_t *sd, float data, vuint32 sector, vuint16 off
         return 1;
     }
 
-    vuint8 *p = (vuint8 *)&data;
-    vuint8 buf[SD_SECTOR_SIZE];
+    uint8 *p = (uint8 *)&data;
+    uint8 buf[SD_SECTOR_SIZE];
     if (sd_card_read(sd, buf, sector, 1) != 0)
     {
         return 1;
@@ -503,7 +503,7 @@ vuint8 sd_card_write_float(sd_obj_t *sd, float data, vuint32 sector, vuint16 off
     return sd_card_write(sd, buf, sector, 1);
 }
 
-vuint8 sd_card_write_buffer(sd_obj_t *sd, const vuint8 *buf, vuint16 len, vuint32 sector, vuint16 offset)
+vuint8 sd_card_write_buffer(sd_obj_t *sd, const uint8 *buf, vuint16 len, vuint32 sector, vuint16 offset)
 {
     if (!sd || !sd->status || !buf || len == 0 || offset >= SD_SECTOR_SIZE)
     {
@@ -515,13 +515,13 @@ vuint8 sd_card_write_buffer(sd_obj_t *sd, const vuint8 *buf, vuint16 len, vuint3
         len = SD_SECTOR_SIZE - offset;
     }
 
-    vuint8 sector_buf[SD_SECTOR_SIZE];
+    uint8 sector_buf[SD_SECTOR_SIZE];
     if (sd_card_read(sd, sector_buf, sector, 1) != 0)
     {
         return 1;
     }
 
-    memcpy(&sector_buf[offset], buf, len);
+    memcpy((void *)&sector_buf[offset], (const void *)buf, len);
     return sd_card_write(sd, sector_buf, sector, 1);
 }
 
@@ -537,13 +537,13 @@ vuint8 sd_card_write_struct(sd_obj_t *sd, const void *data, vuint16 size, vuint3
         size = SD_SECTOR_SIZE - offset;
     }
 
-    vuint8 sector_buf[SD_SECTOR_SIZE];
+    uint8 sector_buf[SD_SECTOR_SIZE];
     if (sd_card_read(sd, sector_buf, sector, 1) != 0)
     {
         return 1;
     }
 
-    memcpy(&sector_buf[offset], data, size);
+    memcpy((void *)&sector_buf[offset], (const void *)data, size);
     return sd_card_write(sd, sector_buf, sector, 1);
 }
 
@@ -555,7 +555,7 @@ vuint8 sd_card_read_string(sd_obj_t *sd, char *str, vuint16 max_len, vuint32 sec
         return 1;
     }
 
-    vuint8 buf[SD_SECTOR_SIZE];
+    uint8 buf[SD_SECTOR_SIZE];
     if (sd_card_read(sd, buf, sector, 1) != 0)
     {
         return 1;
@@ -567,19 +567,19 @@ vuint8 sd_card_read_string(sd_obj_t *sd, char *str, vuint16 max_len, vuint32 sec
         len = max_len - 1;
     }
 
-    memcpy(str, &buf[offset], len);
+    memcpy((void *)str, (const void *)&buf[offset], len);
     str[len] = '\0';
     return 0;
 }
 
-vuint8 sd_card_read_uint8(sd_obj_t *sd, vuint8 *data, vuint32 sector, vuint16 offset)
+vuint8 sd_card_read_uint8(sd_obj_t *sd, uint8 *data, vuint32 sector, vuint16 offset)
 {
     if (!sd || !sd->status || !data || offset >= SD_SECTOR_SIZE)
     {
         return 1;
     }
 
-    vuint8 buf[SD_SECTOR_SIZE];
+    uint8 buf[SD_SECTOR_SIZE];
     if (sd_card_read(sd, buf, sector, 1) != 0)
     {
         return 1;
@@ -596,7 +596,7 @@ vuint8 sd_card_read_uint16(sd_obj_t *sd, vuint16 *data, vuint32 sector, vuint16 
         return 1;
     }
 
-    vuint8 buf[SD_SECTOR_SIZE];
+    uint8 buf[SD_SECTOR_SIZE];
     if (sd_card_read(sd, buf, sector, 1) != 0)
     {
         return 1;
@@ -613,7 +613,7 @@ vuint8 sd_card_read_uint32(sd_obj_t *sd, vuint32 *data, vuint32 sector, vuint16 
         return 1;
     }
 
-    vuint8 buf[SD_SECTOR_SIZE];
+    uint8 buf[SD_SECTOR_SIZE];
     if (sd_card_read(sd, buf, sector, 1) != 0)
     {
         return 1;
@@ -632,7 +632,7 @@ vuint8 sd_card_read_int8(sd_obj_t *sd, vint8 *data, vuint32 sector, vuint16 offs
     {
         return 1;
     }
-    return sd_card_read_uint8(sd, (vuint8 *)data, sector, offset);
+    return sd_card_read_uint8(sd, (uint8 *)data, sector, offset);
 }
 
 vuint8 sd_card_read_int16(sd_obj_t *sd, vint16 *data, vuint32 sector, vuint16 offset)
@@ -660,13 +660,13 @@ vuint8 sd_card_read_float(sd_obj_t *sd, float *data, vuint32 sector, vuint16 off
         return 1;
     }
 
-    vuint8 buf[SD_SECTOR_SIZE];
+    uint8 buf[SD_SECTOR_SIZE];
     if (sd_card_read(sd, buf, sector, 1) != 0)
     {
         return 1;
     }
 
-    vuint8 *p = (vuint8 *)data;
+    uint8 *p = (uint8 *)data;
     p[0] = buf[offset];
     p[1] = buf[offset + 1];
     p[2] = buf[offset + 2];
@@ -674,14 +674,14 @@ vuint8 sd_card_read_float(sd_obj_t *sd, float *data, vuint32 sector, vuint16 off
     return 0;
 }
 
-vuint8 sd_card_read_buffer(sd_obj_t *sd, vuint8 *buf, vuint16 len, vuint32 sector, vuint16 offset)
+vuint8 sd_card_read_buffer(sd_obj_t *sd, uint8 *buf, vuint16 len, vuint32 sector, vuint16 offset)
 {
     if (!sd || !sd->status || !buf || len == 0 || offset >= SD_SECTOR_SIZE)
     {
         return 1;
     }
 
-    vuint8 sector_buf[SD_SECTOR_SIZE];
+    uint8 sector_buf[SD_SECTOR_SIZE];
     if (sd_card_read(sd, sector_buf, sector, 1) != 0)
     {
         return 1;
@@ -692,7 +692,7 @@ vuint8 sd_card_read_buffer(sd_obj_t *sd, vuint8 *buf, vuint16 len, vuint32 secto
         len = SD_SECTOR_SIZE - offset;
     }
 
-    memcpy(buf, &sector_buf[offset], len);
+    memcpy((void *)buf, (const void *)&sector_buf[offset], len);
     return 0;
 }
 
@@ -703,7 +703,7 @@ vuint8 sd_card_read_struct(sd_obj_t *sd, void *data, vuint16 size, vuint32 secto
         return 1;
     }
 
-    vuint8 sector_buf[SD_SECTOR_SIZE];
+    uint8 sector_buf[SD_SECTOR_SIZE];
     if (sd_card_read(sd, sector_buf, sector, 1) != 0)
     {
         return 1;
@@ -714,7 +714,7 @@ vuint8 sd_card_read_struct(sd_obj_t *sd, void *data, vuint16 size, vuint32 secto
         size = SD_SECTOR_SIZE - offset;
     }
 
-    memcpy(data, &sector_buf[offset], size);
+    memcpy((void *)data, (const void *)&sector_buf[offset], size);
     return 0;
 }
 
@@ -726,14 +726,14 @@ vuint8 sd_card_write_array2d(sd_obj_t *sd, const void *array, vuint16 rows, vuin
     }
 
     vuint32 total_size = (vuint32)rows * (vuint32)cols * (vuint32)element_size;
-    const vuint8 *src = (const vuint8 *)array;
+    const uint8 *src = (const uint8 *)array;
     vuint32 current_sector = start_sector;
     vuint16 current_offset = offset;
     vuint32 remaining = total_size;
 
     while (remaining > 0)
     {
-        vuint8 sector_buf[SD_SECTOR_SIZE];
+        uint8 sector_buf[SD_SECTOR_SIZE];
         
         // 读取当前扇区
         if (sd_card_read(sd, sector_buf, current_sector, 1) != 0)
@@ -749,7 +749,7 @@ vuint8 sd_card_write_array2d(sd_obj_t *sd, const void *array, vuint16 rows, vuin
         }
 
         // 复制数据到扇区缓冲区
-        memcpy(&sector_buf[current_offset], src, write_len);
+        memcpy((void *)&sector_buf[current_offset], (const void *)src, write_len);
 
         // 写回扇区
         if (sd_card_write(sd, sector_buf, current_sector, 1) != 0)
@@ -781,14 +781,14 @@ vuint8 sd_card_read_array2d(sd_obj_t *sd, void *array, vuint16 rows, vuint16 col
     }
 
     vuint32 total_size = (vuint32)rows * (vuint32)cols * (vuint32)element_size;
-    vuint8 *dst = (vuint8 *)array;
+    uint8 *dst = (uint8 *)array;
     vuint32 current_sector = start_sector;
     vuint16 current_offset = offset;
     vuint32 remaining = total_size;
 
     while (remaining > 0)
     {
-        vuint8 sector_buf[SD_SECTOR_SIZE];
+        uint8 sector_buf[SD_SECTOR_SIZE];
         
         // 读取当前扇区
         if (sd_card_read(sd, sector_buf, current_sector, 1) != 0)
@@ -804,7 +804,7 @@ vuint8 sd_card_read_array2d(sd_obj_t *sd, void *array, vuint16 rows, vuint16 col
         }
 
         // 从扇区缓冲区复制数据
-        memcpy(dst, &sector_buf[current_offset], read_len);
+        memcpy((void *)dst, (const void *)&sector_buf[current_offset], read_len);
 
         // 更新位置
         dst += read_len;
