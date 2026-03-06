@@ -32,12 +32,12 @@ typedef struct {
 void attitude_init(Attitude_algorithm algo);
 
 // 循环调用更新姿态
-void attitude_cal();
+void attitude_cal(void);
 
 // 获取校正后的输出姿态角
-float attitude_get_yaw();
-float attitude_get_pitch();
-float attitude_get_roll();
+float attitude_get_yaw(void);
+float attitude_get_pitch(void);
+float attitude_get_roll(void);
 
 // 获取本轮姿态解算使用的 IMU 数据
 imu_data_t attitude_get_imu_data(void);

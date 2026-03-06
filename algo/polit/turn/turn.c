@@ -3,7 +3,7 @@
 #include "imu.h"
 #include "device_manager.h"
 
-static turn_controller_t turn_controller = {0};
+static turn_controller_t turn_controller;
 static device_handle_t *imu_dev = NULL;
 
 void turn_init(void) {

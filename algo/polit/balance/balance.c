@@ -3,7 +3,7 @@
 #include "attitude.h"
 #include "device_manager.h"
 
-static balance_controller_t balance_controller = {0};
+static balance_controller_t balance_controller;
 static device_handle_t *imu_dev = NULL;
 
 void balance_init(void) {

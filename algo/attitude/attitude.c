@@ -51,7 +51,7 @@ void attitude_init(Attitude_algorithm algo)
     }
 }
 
-void attitude_cal()
+void attitude_cal(void)
 {
     device_handle_t *imu_dev = device_get(DEVICE_IMU);
     if (!imu_dev || !current_ops) return;
@@ -69,17 +69,17 @@ void attitude_cal()
     g_euler_angle.yaw = current_ops->get_yaw();
 }
 
-float attitude_get_yaw()
+float attitude_get_yaw(void)
 {
     return g_euler_angle.yaw - g_euler_angle_bias.yaw;
 }
 
-float attitude_get_pitch()
+float attitude_get_pitch(void)
 {
     return g_euler_angle.pitch - g_euler_angle_bias.pitch;
 }
 
-float attitude_get_roll()
+float attitude_get_roll(void)
 {
     return g_euler_angle.roll - g_euler_angle_bias.roll;
 }
