@@ -2,8 +2,8 @@
 #include "motor.h"
 #include "imu.h"
 
-static device_manager_t manager = {0};
-static device_handle_t handles[DEVICE_COUNT] = {0};
+static device_manager_t manager;
+static device_handle_t handles[DEVICE_COUNT];
 
 // ========== 设备管理器实现 ==========
 

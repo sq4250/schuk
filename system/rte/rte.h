@@ -5,16 +5,16 @@
 #include "stdbool.h"
 
 // ==========================================
-// Core Macros: Generate safe read/write interfaces automatically
-// Using snake_case for the generated functions
+// 核心宏：自动生成安全读写接口
+// 生成函数命名使用 snake_case
 // ==========================================
 
-// Declare signal interfaces (put in rte.h)
+// 声明信号接口（放在 rte.h）
 #define RTE_DECLARE_SIGNAL(type, name) \
     extern type _rte_##name##_data; \
     extern bool _rte_##name##_updated; \
     \
-    /* Publisher Interface: Write data and mark as updated */ \
+    /* 发布者接口：写入数据并标记为已更新 */ \
     static inline void rte_write_##name(const type *data) { \
         /* uint32_t ctx = IfxCpu_DisableInterrupts(); */ \
         _rte_##name##_data = *data; \
@@ -22,26 +22,26 @@
         /* IfxCpu_RestoreInterrupts(ctx); */ \
     } \
     \
-    /* Subscriber Interface: Read data, returns true if new data was available */ \
+    /* 订阅者接口：读取数据，有新数据时返回 true */ \
     static inline bool rte_read_##name(type *out_data) { \
         /* uint32_t ctx = IfxCpu_DisableInterrupts(); */ \
         bool is_new = _rte_##name##_updated; \
         *out_data = _rte_##name##_data; \
-        _rte_##name##_updated = false; /* Clear flag after read */ \
+        _rte_##name##_updated = false; /* 读取后清除更新标志 */ \
         /* IfxCpu_RestoreInterrupts(ctx); */ \
         return is_new; \
     }
 
-// Define signal storage (put in rte.c)
+// 定义信号存储（放在 rte.c）
 #define RTE_DEFINE_SIGNAL(type, name) \
-    type _rte_##name##_data = {0}; \
+    type _rte_##name##_data; \
     bool _rte_##name##_updated = false;
 
 // ==========================================
-// Business Data Types
+// 业务数据类型
 // ==========================================
 
-// Topic: PID parameters with ID
+// 主题：带 ID 的 PID 参数
 typedef enum {
     PID_ID_PITCH_ANGLE = 0,
     PID_ID_PITCH_GYRO,
@@ -58,18 +58,15 @@ typedef struct {
     float d;
 } rte_pid_tune_t;
 
-// Topic: System control commands
+// 主题：系统控制命令
 typedef struct {
     uint8_t motor_enabled;
     uint8_t warning_beep;
 } rte_sys_cmd_t;
 
 // ==========================================
-// Signal Declarations
-// This automatically generates:
-// rte_write_chassis_target(), rte_read_chassis_target()
-// rte_write_chassis_pid(), rte_read_chassis_pid()
-// rte_write_sys_cmd(), rte_read_sys_cmd()
+// 信号声明
+// 会自动生成对应的读写接口函数
 // ==========================================
 RTE_DECLARE_SIGNAL(rte_pid_tune_t, pid_tune)
 RTE_DECLARE_SIGNAL(rte_sys_cmd_t, sys_cmd)

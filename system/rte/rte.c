@@ -1,8 +1,8 @@
 #include "rte.h"
 
 // ==========================================
-// Signal Definitions
-// This allocates the memory for the signals so they exist globally in the system.
+// 信号定义
+// 为信号分配全局存储。
 // ==========================================
 
 RTE_DEFINE_SIGNAL(rte_pid_tune_t, pid_tune)
