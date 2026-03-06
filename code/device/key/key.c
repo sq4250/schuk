@@ -12,19 +12,19 @@ typedef enum
     FSM_WAIT_RELEASE_LONG
 } key_fsm_enum;
 
-static vuint32         scanner_period = 0;                 // 扫描周期(ms)
-static key_state_enum key_state[KEY_NUMBER];              // 当前按键状态 (供 key_get_state 使用)
-static key_fsm_enum   key_fsm[KEY_NUMBER];                // 状态机状态
-static vuint32         key_debounce_timer[KEY_NUMBER];     // 消抖计时器
-static vuint32         key_press_timer[KEY_NUMBER];        // 按下时长计时器
+static vuint32 scanner_period = 0;             // 扫描周期(ms)
+static key_state_enum key_state[KEY_NUMBER];   // 当前按键状态 (供 key_get_state 使用)
+static key_fsm_enum key_fsm[KEY_NUMBER];       // 状态机状态
+static vuint32 key_debounce_timer[KEY_NUMBER]; // 消抖计时器
+static vuint32 key_press_timer[KEY_NUMBER];    // 按下时长计时器
 
 // FIFO 环形缓冲区
-static vuint16           key_event_buffer[KEY_FIFO_SIZE];  // 高8位存key_index，低8位存key_state
-static vuint16          key_fifo_head = 0;                // 写指针
-static vuint16          key_fifo_tail = 0;                // 读指针
+static vuint16 key_event_buffer[KEY_FIFO_SIZE]; // 高8位存key_index，低8位存key_state
+static vuint16 key_fifo_head = 0;               // 写指针
+static vuint16 key_fifo_tail = 0;               // 读指针
 
 // 按键GPIO列表
-static const gpio_pin_enum key_pin_list[KEY_NUMBER] = KEY_LIST;
+static vuint32 key_pin_list[KEY_NUMBER];
 
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     按键状态扫描
@@ -41,14 +41,16 @@ void key_scanner(void)
     vuint32 long_press_cycles;
 
     // 参数检查
-    if (scanner_period == 0) return;
+    if (scanner_period == 0)
+        return;
 
     // 计算阈值
     debounce_cycles = KEY_MAX_SHOCK_PERIOD / scanner_period;
     long_press_cycles = KEY_LONG_PRESS_PERIOD / scanner_period;
-    
+
     // 避免除0或过小
-    if (debounce_cycles == 0) debounce_cycles = 1;
+    if (debounce_cycles == 0)
+        debounce_cycles = 1;
 
     for (i = 0; i < KEY_NUMBER; i++)
     {
@@ -219,26 +221,29 @@ vuint8 key_check_event(key_index_enum *key, key_state_enum *state)
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     按键初始化
 // 参数说明     period          扫描周期(ms)
+// 参数说明     pin_list        按键引脚列表(必须传入)
 //-------------------------------------------------------------------------------------------------------------------
-void key_init(vuint32 period)
+void key_init(vuint32 period, const vuint32 pin_list[KEY_NUMBER])
 {
     vuint8 i;
     zf_assert(period > 0);
+    zf_assert(pin_list != NULL);
 
     scanner_period = period;
-    
+
     // 复位 FIFO
     key_fifo_head = 0;
     key_fifo_tail = 0;
 
     for (i = 0; i < KEY_NUMBER; i++)
     {
+        key_pin_list[i] = pin_list[i];
         gpio_init(key_pin_list[i], GPI, GPIO_HIGH, GPI_PULL_UP);
-        
+
         // 状态复位
-        key_state[i]          = KEY_NONE;
-        key_fsm[i]            = FSM_IDLE;
+        key_state[i] = KEY_NONE;
+        key_fsm[i] = FSM_IDLE;
         key_debounce_timer[i] = 0;
-        key_press_timer[i]    = 0;
+        key_press_timer[i] = 0;
     }
 }

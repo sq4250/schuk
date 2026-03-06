@@ -8,23 +8,22 @@
 
 在 `key.h` 中修改以下宏：
 
-| 宏 | 默认值 | 说明 |
-|---|---|---|
-| `KEY_LIST` | `{P20_6, P20_7, P11_2, P11_3, P13_3}` | 按键引脚列表 |
-| `KEY_RELEASE_LEVEL` | `GPIO_HIGH` | 按键释放时的电平 |
-| `KEY_MAX_SHOCK_PERIOD` | `10` ms | 消抖时长，低于此值视为抖动 |
-| `KEY_LONG_PRESS_PERIOD` | `1000` ms | 长按判断阈值 |
-| `KEY_FIFO_SIZE` | `20` | 事件队列深度 |
+| 宏                      | 默认值      | 说明                       |
+| ----------------------- | ----------- | -------------------------- |
+| `KEY_RELEASE_LEVEL`     | `GPIO_HIGH` | 按键释放时的电平           |
+| `KEY_MAX_SHOCK_PERIOD`  | `10` ms     | 消抖时长，低于此值视为抖动 |
+| `KEY_LONG_PRESS_PERIOD` | `1000` ms   | 长按判断阈值               |
+| `KEY_FIFO_SIZE`         | `20`        | 事件队列深度               |
 
-**新增按键**时，需同步在 `key_index_enum` 中添加对应枚举项，并更新 `KEY_LIST`。
+**新增按键**时，需同步在 `key_index_enum` 中添加对应枚举项，并在 `key_init()` 传入对应长度的引脚列表。
 
 ---
 
 ## API 说明
 
 ```c
-// 初始化，period 为 key_scanner() 的调用周期（ms）
-void key_init(uint32 period);
+// 初始化（必须传入扫描周期和按键引脚列表）
+void key_init(uint32 period, const uint32 pin_list[KEY_NUMBER]);
 
 // 状态机扫描核心，需周期性调用（推荐 10ms）
 void key_scanner(void);
@@ -39,14 +38,16 @@ key_state_enum key_get_state(key_index_enum key_n);
 > **推荐使用 `key_check_event`**，它能从队列中逐一取出事件，不会因处理不及时而丢失按键。  
 > `key_get_state` 适合逻辑简单、无需感知历史事件的场景。
 
+> 如果你希望像其他外设一样在外部指定引脚，直接 `key_init(my_keys)` 即可。
+
 ### 按键状态枚举 `key_state_enum`
 
-| 值 | 含义 |
-|---|---|
-| `KEY_NONE` | 无事件 |
-| `KEY_SHORT_PRESS` | 短按（松手后触发） |
-| `KEY_LONG_PRESS` | 长按（持续按压超过阈值触发） |
-| `KEY_RELEASE` | 按键释放 |
+| 值                | 含义                         |
+| ----------------- | ---------------------------- |
+| `KEY_NONE`        | 无事件                       |
+| `KEY_SHORT_PRESS` | 短按（松手后触发）           |
+| `KEY_LONG_PRESS`  | 长按（持续按压超过阈值触发） |
+| `KEY_RELEASE`     | 按键释放                     |
 
 ---
 
@@ -59,7 +60,8 @@ key_state_enum key_get_state(key_index_enum key_n);
 
 void app_init(void)
 {
-    key_init(10); // 扫描周期 10ms
+    static const uint32 my_keys[KEY_NUMBER] = {P20_6, P20_7, P11_2, P11_3, P13_3};
+    key_init(10, my_keys);
 }
 
 // 在主循环或定时器中调用
@@ -103,7 +105,7 @@ if (key_get_state(KEY_1) == KEY_SHORT_PRESS)
 ```
 系统初始化            主循环 / 定时器中断
      │                      │
-  key_init(10)         key_scanner()  ← 每 10ms 调用一次
+key_init(10, my_keys)   key_scanner()  ← 每 10ms 调用一次
                              │
                     key_check_event() ← 取出并处理事件
 ```
