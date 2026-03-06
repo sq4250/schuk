@@ -13,10 +13,10 @@ void balance_init(void) {
 
 void balance_control_loop(void) {
     // 1 ms中断运行
-    static vuint16 tick_pitch_gyro = 0;
-    static vuint16 tick_roll_gyro = 0;
-    static vuint16 tick_pitch_angle = 0;
-    static vuint16 tick_roll_angle = 0;
+    static uint16 tick_pitch_gyro = 0;
+    static uint16 tick_roll_gyro = 0;
+    static uint16 tick_pitch_angle = 0;
+    static uint16 tick_roll_angle = 0;
     
     if (!imu_dev) return; // 安全防护
     

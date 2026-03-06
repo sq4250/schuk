@@ -16,13 +16,13 @@
 // ============================================================================
 typedef struct {
     uart_index_enum  uart_index;
-    uint32_t         baud_rate;
+    uint32           baud_rate;
     uart_tx_pin_enum tx_pin;
     uart_rx_pin_enum rx_pin;
-    uint32_t         rts_pin;
+    gpio_pin_enum    rts_pin;
     fifo_struct      fifo;
-    uint8_t          buffer[WIFI_UART_BUFFER_SIZE];
-    uint8_t          temp_data;
+    uint8            buffer[WIFI_UART_BUFFER_SIZE];
+    uint8            temp_data;
 } wifi_uart_ctx_t;
 
 // ISR 中断句柄引用
@@ -47,7 +47,7 @@ void wifi_uart_callback(void)
 // ============================================================================
 // VTable 实现
 // ============================================================================
-static uint8_t wifi_uart_vtable_init(void *obj_data)
+static uint8 wifi_uart_vtable_init(void *obj_data)
 {
     wifi_uart_ctx_t *ctx = (wifi_uart_ctx_t *)obj_data;
     fifo_init(&ctx->fifo, FIFO_DATA_8BIT, ctx->buffer, WIFI_UART_BUFFER_SIZE);
@@ -58,11 +58,11 @@ static uint8_t wifi_uart_vtable_init(void *obj_data)
     return 0;
 }
 
-static uint32_t wifi_uart_vtable_send(void *obj_data, const uint8_t *buff, uint32_t len)
+static uint32 wifi_uart_vtable_send(void *obj_data, const uint8 *buff, uint32 len)
 {
     wifi_uart_ctx_t *ctx = (wifi_uart_ctx_t *)obj_data;
-    uint16_t time_count = 0;
-    uint32_t original_len = len;
+    uint16 time_count = 0;
+    uint32 original_len = len;
 
     while (0 != len) {
         if (!gpio_get_level(ctx->rts_pin)) {
@@ -84,7 +84,7 @@ static uint32_t wifi_uart_vtable_send(void *obj_data, const uint8_t *buff, uint3
     return original_len - len;
 }
 
-static uint32_t wifi_uart_vtable_read(void *obj_data, uint8_t *buff, uint32_t len)
+static uint32 wifi_uart_vtable_read(void *obj_data, uint8 *buff, uint32 len)
 {
     wifi_uart_ctx_t *ctx = (wifi_uart_ctx_t *)obj_data;
     uint32 data_len = len;
@@ -110,10 +110,10 @@ static const data_link_ops_t wifi_uart_ops = {
 // ============================================================================
 data_link_t wifi_uart_init(
     uart_index_enum  uart_index,
-    uint32_t         baud_rate,
+    uint32           baud_rate,
     uart_tx_pin_enum tx_pin,
     uart_rx_pin_enum rx_pin,
-    uint32_t         rts_pin)
+    gpio_pin_enum    rts_pin)
 {
     data_link_t link = {0};
     link.ops = &wifi_uart_ops;

@@ -23,12 +23,12 @@ int fputc(int ch, FILE *stream)
     (void)stream;
     if (g_printf_channel)
     {
-        uint8_t c = (uint8_t)ch;
+        uint8 c = (uint8)ch;
         data_link_send(g_printf_channel, &c, 1);
     }
     else
     {
-        uint8_t c = (uint8_t)ch;
+        uint8 c = (uint8)ch;
         uart_write_buffer(DEBUG_UART_INDEX, &c, 1);
     }
     return ch;
@@ -39,11 +39,11 @@ int _write(int fd, char *buf, int len)
     (void)fd;
     if (g_printf_channel)
     {
-        data_link_send(g_printf_channel, (const uint8_t *)buf, len);
+        data_link_send(g_printf_channel, (const uint8 *)buf, (uint32)len);
     }
     else
     {
-        uart_write_buffer(DEBUG_UART_INDEX, (const uint8_t *)buf, (uint32_t)len);
+        uart_write_buffer(DEBUG_UART_INDEX, (const uint8 *)buf, (uint32)len);
     }
     return len;
 }
@@ -58,10 +58,10 @@ int fgetc(FILE *f)
 #endif
 {
     (void)f;
-    uint8_t buf = 0;
+    uint8 buf = 0;
     if (g_printf_channel)
     {
-        uint32_t rd = data_link_read(g_printf_channel, &buf, 1);
+        uint32 rd = data_link_read(g_printf_channel, &buf, 1);
         if (rd == 0) return -1;
     }
     return buf;

@@ -39,35 +39,35 @@ enum stp23l_parser_state_e
 
 typedef struct
 {
-    uint8_t device_addr;
-    uint8_t cmd;
-    uint16_t offset;
-    uint16_t data_len;
-    const uint8_t *data;
+    uint8 device_addr;
+    uint8 cmd;
+    uint16 offset;
+    uint16 data_len;
+    const uint8 *data;
 } stp23l_packet_info_t;
 
 // #pragma pack(push, 1) // 强制编译器按1字节对齐
 typedef struct
 {
-    int16_t distance;
-    uint16_t noise;     // 环境噪声
-    uint32_t peak;      // 光强度
-    uint8_t confidence; // 由环境噪声和接收强度信息融合后的测量点的可信度
-    uint32_t intg;      // 当前传感器测量的积分次数
-    int16_t reftof;     // 芯片内部温度
+    int16 distance;
+    uint16 noise;     // 环境噪声
+    uint32 peak;      // 光强度
+    uint8 confidence; // 由环境噪声和接收强度信息融合后的测量点的可信度
+    uint32 intg;      // 当前传感器测量的积分次数
+    int16 reftof;     // 芯片内部温度
 } stp23l_data_t;
 // #pragma pack(pop)
 
 typedef struct
 {
     stp23l_data_t points[LIDAR_POINT_NUM];
-    uint32_t timestamp;
+    uint32 timestamp;
 } stp23l_frame_t;
 
 typedef struct
 {
-    uint8_t ack_cmd_id;
-    uint8_t result; // 1成功，0失败
+    uint8 ack_cmd_id;
+    uint8 result; // 1成功，0失败
 } stp23l_ack_result_t;
 
 #ifdef __cplusplus
@@ -80,22 +80,22 @@ extern "C"
     {
         uart_index_enum uartn;
         // 接收解析缓冲
-        uint8_t rx_buf[STP23L_RX_BUF_SIZE];
+        uint8 rx_buf[STP23L_RX_BUF_SIZE];
         int rx_idx;
         int parser_state;
         int preamble_count;
-        uint8_t cmd;
-        uint16_t data_len;
+        uint8 cmd;
+        uint16 data_len;
 
         // 最新数据与同步标志
         stp23l_frame_t latest_frame;
-        volatile uint8_t frame_seq; // 0: stable, 1: writing
+        vuint8 frame_seq; // 0: stable, 1: writing (ISR/主循环共享)
 
         stp23l_ack_result_t latest_ack;
-        volatile uint8_t ack_seq;
+        vuint8 ack_seq; // ISR/主循环共享
     } stp23l_obj_t;
 
-    stp23l_obj_t stp23l_init(uart_index_enum uartn, uart_rx_pin_enum rx_pin, uart_tx_pin_enum tx_pin, vuint32 baud);
+    stp23l_obj_t stp23l_init(uart_index_enum uartn, uart_rx_pin_enum rx_pin, uart_tx_pin_enum tx_pin, uint32 baud);
 
     // 控制 / 查询接口，均需传入设备对象
     int stp23l_send_reset_cmd(stp23l_obj_t *dev);

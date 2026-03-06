@@ -1,7 +1,7 @@
 #include "stp23l.h"
 #include <string.h>
 
-stp23l_obj_t stp23l_init(uart_index_enum uartn, uart_rx_pin_enum rx_pin, uart_tx_pin_enum tx_pin, vuint32 baud)
+stp23l_obj_t stp23l_init(uart_index_enum uartn, uart_rx_pin_enum rx_pin, uart_tx_pin_enum tx_pin, uint32 baud)
 {
     stp23l_obj_t dev;
     memset(&dev, 0, sizeof(dev));
@@ -47,23 +47,23 @@ static void stp23l_reset_parser(stp23l_obj_t *dev)
 }
 
 // 校验和计算
-static uint8_t stp23l_calc_checksum(uint8_t sum_init,
-                                    const uint8_t *data,
+static uint8 stp23l_calc_checksum(uint8 sum_init,
+                                    const uint8 *data,
                                     int len)
 {
-    uint8_t sum = sum_init;
+    uint8 sum = sum_init;
     for (int i = 0; i < len; ++i)
         sum += data[i];
     return sum;
 }
 
 // 构建协议数据包
-static int stp23l_build_packet(uint8_t device_addr,
-                               uint8_t cmd,
-                               uint16_t offset,
-                               const uint8_t *data,
-                               uint16_t data_len,
-                               uint8_t *out_buf)
+static int stp23l_build_packet(uint8 device_addr,
+                               uint8 cmd,
+                               uint16 offset,
+                               const uint8 *data,
+                               uint16 data_len,
+                               uint8 *out_buf)
 {
     int idx = 0;
     out_buf[idx++] = 0xAA;
@@ -72,10 +72,10 @@ static int stp23l_build_packet(uint8_t device_addr,
     out_buf[idx++] = 0xAA;
     out_buf[idx++] = device_addr;
     out_buf[idx++] = cmd;
-    out_buf[idx++] = (uint8_t)(offset & 0xFF);
-    out_buf[idx++] = (uint8_t)((offset >> 8) & 0xFF);
-    out_buf[idx++] = (uint8_t)(data_len & 0xFF);
-    out_buf[idx++] = (uint8_t)((data_len >> 8) & 0xFF);
+    out_buf[idx++] = (uint8)(offset & 0xFF);
+    out_buf[idx++] = (uint8)((offset >> 8) & 0xFF);
+    out_buf[idx++] = (uint8)(data_len & 0xFF);
+    out_buf[idx++] = (uint8)((data_len >> 8) & 0xFF);
     if (data_len && data)
     {
         // ensure we don't copy from a NULL pointer
@@ -88,13 +88,13 @@ static int stp23l_build_packet(uint8_t device_addr,
 
 // 发送命令包
 static int stp23l_send_cmd(uart_index_enum uartn,
-                           uint8_t device_addr,
-                           uint8_t cmd,
-                           uint16_t offset,
-                           const uint8_t *data,
-                           uint16_t data_len)
+                           uint8 device_addr,
+                           uint8 cmd,
+                           uint16 offset,
+                           const uint8 *data,
+                           uint16 data_len)
 {
-    uint8_t tx_buf[STP23L_TX_BUF_SIZE];
+    uint8 tx_buf[STP23L_TX_BUF_SIZE];
 
     int tx_len =
         stp23l_build_packet(device_addr, cmd, offset, data, data_len, tx_buf);
@@ -102,7 +102,7 @@ static int stp23l_send_cmd(uart_index_enum uartn,
     return tx_len;
 }
 
-static int stp23l_parse_frame(const uint8_t *payload, int payload_len, stp23l_frame_t *frame_data)
+static int stp23l_parse_frame(const uint8 *payload, int payload_len, stp23l_frame_t *frame_data)
 {
     const int per_point_bytes = 2 + 2 + 4 + 1 + 4 + 2;              /* 15 */
     const int expected_len = LIDAR_POINT_NUM * per_point_bytes + 4; /* +4 for timestamp */
@@ -117,12 +117,12 @@ static int stp23l_parse_frame(const uint8_t *payload, int payload_len, stp23l_fr
     {
         int p = i * per_point_bytes;
 
-        int16_t distance = (int16_t)((uint16_t)payload[p] | ((uint16_t)payload[p + 1] << 8));
-        uint16_t noise = (uint16_t)payload[p + 2] | ((uint16_t)payload[p + 3] << 8);
-        uint32_t peak = (uint32_t)payload[p + 4] | ((uint32_t)payload[p + 5] << 8) | ((uint32_t)payload[p + 6] << 16) | ((uint32_t)payload[p + 7] << 24);
-        uint8_t confidence = payload[p + 8];
-        uint32_t intg = (uint32_t)payload[p + 9] | ((uint32_t)payload[p + 10] << 8) | ((uint32_t)payload[p + 11] << 16) | ((uint32_t)payload[p + 12] << 24);
-        int16_t reftof = (int16_t)((uint16_t)payload[p + 13] | ((uint16_t)payload[p + 14] << 8));
+        int16 distance = (int16)((uint16)payload[p] | ((uint16)payload[p + 1] << 8));
+        uint16 noise = (uint16)payload[p + 2] | ((uint16)payload[p + 3] << 8);
+        uint32 peak = (uint32)payload[p + 4] | ((uint32)payload[p + 5] << 8) | ((uint32)payload[p + 6] << 16) | ((uint32)payload[p + 7] << 24);
+        uint8 confidence = payload[p + 8];
+        uint32 intg = (uint32)payload[p + 9] | ((uint32)payload[p + 10] << 8) | ((uint32)payload[p + 11] << 16) | ((uint32)payload[p + 12] << 24);
+        int16 reftof = (int16)((uint16)payload[p + 13] | ((uint16)payload[p + 14] << 8));
 
         frame_data->points[i].distance = distance;
         frame_data->points[i].noise = noise;
@@ -133,13 +133,13 @@ static int stp23l_parse_frame(const uint8_t *payload, int payload_len, stp23l_fr
     }
 
     int ts_off = LIDAR_POINT_NUM * per_point_bytes;
-    uint32_t timestamp = (uint32_t)payload[ts_off] | ((uint32_t)payload[ts_off + 1] << 8) | ((uint32_t)payload[ts_off + 2] << 16) | ((uint32_t)payload[ts_off + 3] << 24);
+    uint32 timestamp = (uint32)payload[ts_off] | ((uint32)payload[ts_off + 1] << 8) | ((uint32)payload[ts_off + 2] << 16) | ((uint32)payload[ts_off + 3] << 24);
     frame_data->timestamp = timestamp;
 
     return 0;
 }
 
-static int stp23l_parse_ack(const uint8_t *payload, int payload_len, stp23l_ack_result_t *ack)
+static int stp23l_parse_ack(const uint8 *payload, int payload_len, stp23l_ack_result_t *ack)
 {
     if (payload == NULL || ack == NULL)
         return -1;
@@ -152,7 +152,7 @@ static int stp23l_parse_ack(const uint8_t *payload, int payload_len, stp23l_ack_
     return 0;
 }
 
-static int stp23l_process_data(stp23l_obj_t *dev, const uint8_t *payload, int payload_len, uint8_t cmd)
+static int stp23l_process_data(stp23l_obj_t *dev, const uint8 *payload, int payload_len, uint8 cmd)
 {
     switch (cmd)
     {
@@ -214,7 +214,7 @@ int stp23l_get_version(stp23l_obj_t *dev)
 }
 
 // per-device 字节喂入处理
-static void stp23l_feed_byte(stp23l_obj_t *dev, uint8_t byte)
+static void stp23l_feed_byte(stp23l_obj_t *dev, uint8 byte)
 {
     switch (dev->parser_state)
     {
@@ -276,8 +276,8 @@ static void stp23l_feed_byte(stp23l_obj_t *dev, uint8_t byte)
         break;
     case S_LEN_HI:
         dev->rx_buf[dev->rx_idx++] = byte;
-        dev->data_len |= ((uint16_t)byte << 8);
-        if (dev->data_len > (uint16_t)(STP23L_RX_BUF_SIZE - STP23L_HEADER_SIZE - 1))
+        dev->data_len |= ((uint16)byte << 8);
+        if (dev->data_len > (uint16)(STP23L_RX_BUF_SIZE - STP23L_HEADER_SIZE - 1))
         {
             stp23l_reset_parser(dev);
             break;
@@ -303,8 +303,8 @@ static void stp23l_feed_byte(stp23l_obj_t *dev, uint8_t byte)
 
         if (dev->rx_idx > 4)
         {
-            uint8_t calc = stp23l_calc_checksum(0, &dev->rx_buf[4], (int)(dev->rx_idx - 5));
-            uint8_t recv = dev->rx_buf[dev->rx_idx - 1];
+            uint8 calc = stp23l_calc_checksum(0, &dev->rx_buf[4], (int)(dev->rx_idx - 5));
+            uint8 recv = dev->rx_buf[dev->rx_idx - 1];
             if (calc == recv)
             {
                 int payload_offset = STP23L_HEADER_SIZE;
@@ -329,7 +329,7 @@ void stp23l_receiver_callback(stp23l_obj_t *dev)
 {
     if (!dev)
         return;
-    uint8_t byte;
+    uint8 byte;
     while (uart_query_byte(dev->uartn, &byte))
     {
         stp23l_feed_byte(dev, byte);
@@ -341,7 +341,7 @@ int stp23l_pop_frame(stp23l_obj_t *dev, stp23l_frame_t *out)
 {
     if (!dev || !out)
         return 0;
-    uint8_t s1, s2;
+    uint8 s1, s2;
     do
     {
         s1 = dev->frame_seq;
@@ -357,7 +357,7 @@ int stp23l_pop_ack(stp23l_obj_t *dev, stp23l_ack_result_t *out)
 {
     if (!dev || !out)
         return 0;
-    uint8_t s1, s2;
+    uint8 s1, s2;
     do
     {
         s1 = dev->ack_seq;

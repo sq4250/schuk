@@ -7,7 +7,7 @@
 #include "tft180.h"
 
 // 静态存储实体，内部函数通过宏别名直接访问
-static tft180_obj_t tft180_obj = {0};
+static tft180_obj_t tft180_obj;
 
 // 便利宏：别名 obj 字段，使现有函数体无需修改
 #define tft180_width_max (tft180_obj.width_max)

@@ -20,10 +20,10 @@ static receiver_t *g_current_isr_receiver = NULL;
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     计算校验和
 //-------------------------------------------------------------------------------------------------------------------
-static vuint8 receiver_calculate_checksum(const vuint8 *data, vuint32 len)
+static uint8 receiver_calculate_checksum(const uint8 *data, uint32 len)
 {
-    vuint8 checksum = 0;
-    for (vuint32 i = 0; i < len; i++)
+    uint8 checksum = 0;
+    for (uint32 i = 0; i < len; i++)
     {
         checksum ^= data[i];
     }
@@ -33,9 +33,9 @@ static vuint8 receiver_calculate_checksum(const vuint8 *data, vuint32 len)
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     发送应答信号
 //-------------------------------------------------------------------------------------------------------------------
-static void receiver_send_ack(receiver_t *receiver, vuint8 pid_index, vuint8 status)
+static void receiver_send_ack(receiver_t *receiver, uint8 pid_index, uint8 status)
 {
-    vuint8 ack_packet[RECEIVER_ACK_PACKET_SIZE];
+    uint8 ack_packet[RECEIVER_ACK_PACKET_SIZE];
 
     ack_packet[0] = RECEIVER_ACK_HEADER_0; 
     ack_packet[1] = RECEIVER_ACK_HEADER_1; 
@@ -51,9 +51,9 @@ static void receiver_send_ack(receiver_t *receiver, vuint8 pid_index, vuint8 sta
 
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     多态接收层转接
-// 必须兼容原本定义好的 `void comm_rx_callback_t(uint8_t)` 函数类型
+// 必须兼容原本定义好的单字节回调函数类型
 //-------------------------------------------------------------------------------------------------------------------
-void receiver_byte_handler(vuint8 byte) {
+void receiver_byte_handler(uint8 byte) {
     if (!g_current_isr_receiver) return;
     
     receiver_t *recv = g_current_isr_receiver;
@@ -75,9 +75,9 @@ void receiver_byte_handler(vuint8 byte) {
         if (recv->buffer_index >= RECEIVER_PACKET_SIZE)
         {
             // 解析数据包流程
-            vuint8 pid_index = recv->buffer[2];
-            vuint8 received_checksum = recv->buffer[RECEIVER_PACKET_SIZE - 1];
-            vuint8 calculated_checksum = receiver_calculate_checksum(recv->buffer, RECEIVER_PACKET_SIZE - 1);
+            uint8 pid_index = recv->buffer[2];
+            uint8 received_checksum = recv->buffer[RECEIVER_PACKET_SIZE - 1];
+            uint8 calculated_checksum = receiver_calculate_checksum(recv->buffer, RECEIVER_PACKET_SIZE - 1);
 
             if (recv->buffer[0] != RECEIVER_PACKET_HEADER_0 || recv->buffer[1] != RECEIVER_PACKET_HEADER_1 || 
                 pid_index >= RECEIVER_PID_COUNT || received_checksum != calculated_checksum)
@@ -89,16 +89,17 @@ void receiver_byte_handler(vuint8 byte) {
             {
                 // 解析参数
                 float params[RECEIVER_PARAMS_PER_PID];
-                const vuint8 *param_bytes = &recv->buffer[3];
-                for (vuint32 i = 0; i < RECEIVER_PARAMS_PER_PID; i++)
+                const uint8 *param_bytes = &recv->buffer[3];
+                for (uint32 i = 0; i < RECEIVER_PARAMS_PER_PID; i++)
                 {
-                    union { float f; vuint8 b[4]; } converter;
+                    union { float f; uint8 b[4]; } converter;
                     converter.b[0] = param_bytes[i * 4 + 0];
                     converter.b[1] = param_bytes[i * 4 + 1];
                     converter.b[2] = param_bytes[i * 4 + 2];
                     converter.b[3] = param_bytes[i * 4 + 3];
                     params[i] = converter.f;
                 }
+                (void)params;
                 
                 // 本环节中不深入修改 Rte 的声明问题，仅展示如何调用或者自行实现
                 // struct rte_pid_tune_t { int id; float p,i,d; } tune_data;
@@ -138,7 +139,7 @@ void receiver_byte_handler(vuint8 byte) {
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     接收器初始化 (传入一个定义在系统全局的数据块与通道配置)
 //-------------------------------------------------------------------------------------------------------------------
-vuint8 receiver_init(receiver_t *receiver, data_link_t *link)
+uint8 receiver_init(receiver_t *receiver, data_link_t *link)
 {
     if (receiver == NULL) return 1;
 
@@ -178,13 +179,13 @@ void receiver_poll_task(receiver_t *receiver)
 {
     if (receiver == NULL || receiver->link == NULL) return;
     
-    vuint8 buffer[32]; // 每次拉取最多 32 字节
-    uint32_t read_len = data_link_read(receiver->link, buffer, sizeof(buffer));
+    uint8 buffer[32]; // 每次拉取最多 32 字节
+    uint32 read_len = data_link_read(receiver->link, buffer, sizeof(buffer));
     
     // 强制挂载到当前处理句柄以防止空指针异常
     g_current_isr_receiver = receiver;
 
-    for (uint32_t i = 0; i < read_len; i++)
+    for (uint32 i = 0; i < read_len; i++)
     {
         receiver_byte_handler(buffer[i]);
     }

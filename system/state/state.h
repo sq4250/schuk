@@ -4,6 +4,6 @@
 #include "zf_common_typedef.h"
 
 void state_check();
-vuint8 state_get_flag();
+uint8 state_get_flag();
 
 #endif

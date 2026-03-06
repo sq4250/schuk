@@ -8,11 +8,11 @@ typedef struct {
     
     // 如果启用了中断接收，可以使用 FIFO 缓冲
     fifo_struct     rx_fifo;
-    uint8_t         rx_buffer[64];
+    uint8           rx_buffer[64];
 } uart_link_data_t;
 
 
-static uint8_t uart_link_init_internal(void *obj_data)
+static uint8 uart_link_init_internal(void *obj_data)
 {
     // 实际的硬件初始化在 uart_link_init 外层函数中已经完成
     // 这里只需要做一些软件层的初始化，比如清空 FIFO
@@ -21,20 +21,20 @@ static uint8_t uart_link_init_internal(void *obj_data)
     return 1;
 }
 
-static uint32_t uart_link_send(void *obj_data, const uint8_t *buff, uint32_t len)
+static uint32 uart_link_send(void *obj_data, const uint8 *buff, uint32 len)
 {
     uart_link_data_t *uart_data = (uart_link_data_t *)obj_data;
     uart_write_buffer(uart_data->uart_index, buff, len);
     return len;
 }
 
-static uint32_t uart_link_read(void *obj_data, uint8_t *buff, uint32_t len)
+static uint32 uart_link_read(void *obj_data, uint8 *buff, uint32 len)
 {
     uart_link_data_t *uart_data = (uart_link_data_t *)obj_data;
     
     // 如果想要无阻塞读取数据：
     // 从 FIFO 中读取数据
-    uint32_t read_len = len;
+    uint32 read_len = len;
     fifo_read_buffer(&uart_data->rx_fifo, buff, &read_len, FIFO_READ_AND_CLEAN);
     
     return read_len;
@@ -59,7 +59,7 @@ const data_link_ops_t *uart_link_get_ops(void)
 
 data_link_t uart_link_init(
     uart_index_enum  uart_index,
-    uint32_t         baud_rate,
+    uint32           baud_rate,
     uart_tx_pin_enum tx_pin,
     uart_rx_pin_enum rx_pin
 )

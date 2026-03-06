@@ -3,6 +3,7 @@
 
 #include "data_link.h"
 #include "zf_driver_uart.h"
+#include "zf_driver_gpio.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -13,10 +14,10 @@ extern "C"
     // 无线串口通过 UART + RTS 流控引脚与 MCU 通信
     data_link_t wireless_uart_init(
         uart_index_enum  uart_index,
-        uint32_t         baud_rate,
+        uint32           baud_rate,
         uart_tx_pin_enum tx_pin,
         uart_rx_pin_enum rx_pin,
-        uint32_t         rts_pin     // RTS 流控引脚 (普通 GPIO)
+        gpio_pin_enum    rts_pin     // RTS 流控引脚
     );
 
 #ifdef __cplusplus

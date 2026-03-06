@@ -71,7 +71,7 @@ typedef struct
     uint16 bgcolor;                     // 背景颜色
     tft180_dir_enum display_dir;        // 显示方向
     tft180_font_size_enum display_font; // 字体类型
-    vuint8 status;                      // 设备状态 0-未初始化 1-正常
+    uint8 status;                       // 设备状态 0-未初始化 1-正常
 } tft180_obj_t;
 
 //=================================================定义 TFT180 对象结构体===============================================

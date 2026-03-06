@@ -35,8 +35,8 @@ typedef enum
 
 // 面向对象的接收器句柄
 typedef struct {
-    uint8_t             buffer[RECEIVER_PACKET_SIZE];
-    uint32_t            buffer_index;
+    uint8              buffer[RECEIVER_PACKET_SIZE];
+    uint32             buffer_index;
     receiver_state_enum state;
     data_link_t*        link; // 绑定的物理底层通信通道
 } receiver_t;
@@ -45,15 +45,15 @@ typedef struct {
 // 函数简介     接收器初始化 (依赖注入通信通道)
 // 参数说明     receiver_t*     要初始化的接收器对象内存
 // 参数说明     link            绑定的底层通信链路 (可以是 wifi_spi, bluetooth 等)
-// 返回参数     vuint8           0-成功 1-失败
+// 返回参数     uint8            0-成功 1-失败
 //-------------------------------------------------------------------------------------------------------------------
-vuint8 receiver_init(receiver_t *receiver, data_link_t *link);
+uint8 receiver_init(receiver_t *receiver, data_link_t *link);
 
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     接收器字节处理机制核心机 (一般作为 callback 丢给底层中断)
 // 参数说明     byte            接收到的单字节数据
 //-------------------------------------------------------------------------------------------------------------------
-void receiver_byte_handler(uint8_t byte);
+void receiver_byte_handler(uint8 byte);
 
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     轮询任务：用于无中断的设备（如 SPI），手动从通道中提取数据喂给解析器

@@ -8,13 +8,13 @@
 typedef struct
 {
     pwm_channel_enum pwm_pin;
-    vuint32 freq;
-    vuint8 status;
-    vuint32 min_duty;
-    vuint32 max_duty;
+    uint32 freq;
+    uint8 status;
+    uint32 min_duty;
+    uint32 max_duty;
 } motor_obj_t;
 
-motor_obj_t motor_init(pwm_channel_enum pwm_pin, vuint32 freq, vuint32 min_duty, vuint32 max_duty);
-void motor_set_pwm(motor_obj_t *motor, vint32 duty);
+motor_obj_t motor_init(pwm_channel_enum pwm_pin, uint32 freq, uint32 min_duty, uint32 max_duty);
+void motor_set_pwm(motor_obj_t *motor, int32 duty);
 
 #endif

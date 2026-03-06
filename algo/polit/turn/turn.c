@@ -13,8 +13,8 @@ void turn_init(void) {
 
 void turn_control_loop(void) {
     // 1 ms中断运行
-    static vuint16 tick_angle = 0;
-    static vuint16 tick_gyro = 0;
+    static uint16 tick_angle = 0;
+    static uint16 tick_gyro = 0;
 
     if (!imu_dev) return;
 

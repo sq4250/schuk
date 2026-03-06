@@ -12,11 +12,11 @@ typedef enum
     FSM_WAIT_RELEASE_LONG
 } key_fsm_enum;
 
-static vuint32 scanner_period = 0;             // 扫描周期(ms)
-static key_state_enum key_state[KEY_NUMBER];   // 当前按键状态 (供 key_get_state 使用)
+static uint32 scanner_period = 0;              // 扫描周期(ms)
+static volatile key_state_enum key_state[KEY_NUMBER]; // 当前按键状态 (供 key_get_state 使用)
 static key_fsm_enum key_fsm[KEY_NUMBER];       // 状态机状态
-static vuint32 key_debounce_timer[KEY_NUMBER]; // 消抖计时器
-static vuint32 key_press_timer[KEY_NUMBER];    // 按下时长计时器
+static uint32 key_debounce_timer[KEY_NUMBER];  // 消抖计时器
+static uint32 key_press_timer[KEY_NUMBER];     // 按下时长计时器
 
 // FIFO 环形缓冲区
 static vuint16 key_event_buffer[KEY_FIFO_SIZE]; // 高8位存key_index，低8位存key_state
@@ -24,7 +24,7 @@ static vuint16 key_fifo_head = 0;               // 写指针
 static vuint16 key_fifo_tail = 0;               // 读指针
 
 // 按键GPIO列表
-static vuint32 key_pin_list[KEY_NUMBER];
+static gpio_pin_enum key_pin_list[KEY_NUMBER];
 
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     按键状态扫描
@@ -35,10 +35,10 @@ static vuint32 key_pin_list[KEY_NUMBER];
 //-------------------------------------------------------------------------------------------------------------------
 void key_scanner(void)
 {
-    vuint8 i;
-    vuint8 current_level;
-    vuint32 debounce_cycles;
-    vuint32 long_press_cycles;
+    uint8 i;
+    uint8 current_level;
+    uint32 debounce_cycles;
+    uint32 long_press_cycles;
 
     // 参数检查
     if (scanner_period == 0)
@@ -101,7 +101,7 @@ void key_scanner(void)
                     key_state[i] = KEY_LONG_PRESS; // 更新瞬时状态
 
                     // 压入 FIFO (长按事件)
-                    vuint16 next_head = (key_fifo_head + 1) % KEY_FIFO_SIZE;
+                    uint16 next_head = (key_fifo_head + 1) % KEY_FIFO_SIZE;
                     if (next_head != key_fifo_tail)
                     {
                         key_event_buffer[key_fifo_head] = (i << 8) | KEY_LONG_PRESS;
@@ -142,7 +142,7 @@ void key_scanner(void)
                     key_state[i] = KEY_SHORT_PRESS;
 
                     // 压入 FIFO (短按事件)
-                    vuint16 next_head = (key_fifo_head + 1) % KEY_FIFO_SIZE;
+                    uint16 next_head = (key_fifo_head + 1) % KEY_FIFO_SIZE;
                     if (next_head != key_fifo_tail)
                     {
                         key_event_buffer[key_fifo_head] = (i << 8) | KEY_SHORT_PRESS;
@@ -168,7 +168,7 @@ void key_scanner(void)
                     key_state[i] = KEY_RELEASE;
 
                     // 压入 FIFO (释放事件)
-                    vuint16 next_head = (key_fifo_head + 1) % KEY_FIFO_SIZE;
+                    uint16 next_head = (key_fifo_head + 1) % KEY_FIFO_SIZE;
                     if (next_head != key_fifo_tail)
                     {
                         key_event_buffer[key_fifo_head] = (i << 8) | KEY_RELEASE;
@@ -200,16 +200,16 @@ key_state_enum key_get_state(key_index_enum key_idx)
 // 函数简介     检查按键事件 (FIFO)
 // 参数说明     *key            返回的按键索引
 // 参数说明     *state          返回的事件类型
-// 返回参数     vuint8           1=有事件, 0=无事件
+// 返回参数     uint8            1=有事件, 0=无事件
 //-------------------------------------------------------------------------------------------------------------------
-vuint8 key_check_event(key_index_enum *key, key_state_enum *state)
+uint8 key_check_event(key_index_enum *key, key_state_enum *state)
 {
     if (key_fifo_head == key_fifo_tail)
     {
         return 0; // FIFO 空
     }
 
-    vuint16 data = key_event_buffer[key_fifo_tail];
+    uint16 data = key_event_buffer[key_fifo_tail];
     key_fifo_tail = (key_fifo_tail + 1) % KEY_FIFO_SIZE;
 
     *key = (key_index_enum)(data >> 8);
@@ -223,9 +223,9 @@ vuint8 key_check_event(key_index_enum *key, key_state_enum *state)
 // 参数说明     period          扫描周期(ms)
 // 参数说明     pin_list        按键引脚列表(必须传入)
 //-------------------------------------------------------------------------------------------------------------------
-void key_init(vuint32 period, const vuint32 pin_list[KEY_NUMBER])
+void key_init(uint32 period, const gpio_pin_enum pin_list[KEY_NUMBER])
 {
-    vuint8 i;
+    uint8 i;
     zf_assert(period > 0);
     zf_assert(pin_list != NULL);
 

@@ -18,13 +18,13 @@
 // ============================================================================
 typedef struct {
     uart_index_enum  uart_index;
-    uint32_t         baud_rate;
+    uint32           baud_rate;
     uart_tx_pin_enum tx_pin;
     uart_rx_pin_enum rx_pin;
-    uint32_t         rts_pin;
+    gpio_pin_enum    rts_pin;
     fifo_struct      fifo;
-    uint8_t          buffer[BLUETOOTH_CH9141_BUFFER_SIZE];
-    uint8_t          temp_data;
+    uint8            buffer[BLUETOOTH_CH9141_BUFFER_SIZE];
+    uint8            temp_data;
 } ch9141_ctx_t;
 
 // 为了给底层的无参 ISR 中断使用，在 C 文件内部保存最后一次初始化的活跃连接句柄
@@ -52,7 +52,7 @@ void bluetooth_ch9141_uart_callback(void)
 //-------------------------------------------------------------------------------------------------------------------
 // VTable 接口实现
 //-------------------------------------------------------------------------------------------------------------------
-static uint8_t ch9141_init(void *obj_data)
+static uint8 ch9141_init(void *obj_data)
 {
     ch9141_ctx_t *ctx = (ch9141_ctx_t *)obj_data;
     
@@ -68,11 +68,11 @@ static uint8_t ch9141_init(void *obj_data)
     return 0;
 }
 
-static uint32_t ch9141_send(void *obj_data, const uint8_t *buff, uint32_t len)
+static uint32 ch9141_send(void *obj_data, const uint8 *buff, uint32 len)
 {
     ch9141_ctx_t *ctx = (ch9141_ctx_t *)obj_data;
-    uint16_t time_count = 0;
-    uint32_t original_len = len;
+    uint16 time_count = 0;
+    uint32 original_len = len;
 
     while(0 != len)
     {
@@ -104,7 +104,7 @@ static uint32_t ch9141_send(void *obj_data, const uint8_t *buff, uint32_t len)
     return original_len - len;
 }
 
-static uint32_t ch9141_read(void *obj_data, uint8_t *buff, uint32_t len)
+static uint32 ch9141_read(void *obj_data, uint8 *buff, uint32 len)
 {
     ch9141_ctx_t *ctx = (ch9141_ctx_t *)obj_data;
     uint32 data_len = len;
@@ -133,10 +133,10 @@ static const data_link_ops_t bluetooth_ch9141_ops = {
 // ============================================================================
 data_link_t bluetooth_ch9141_init(
     uart_index_enum  uart_index,
-    uint32_t         baud_rate,
+    uint32           baud_rate,
     uart_tx_pin_enum tx_pin,
     uart_rx_pin_enum rx_pin,
-    uint32_t         rts_pin)
+    gpio_pin_enum    rts_pin)
 {
     data_link_t link = {0};
     link.ops = &bluetooth_ch9141_ops;

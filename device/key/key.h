@@ -46,8 +46,8 @@ typedef enum
 //==================================================声明 按键 基础函数===============================================
 void key_scanner(void);                                             // 按键状态扫描
 key_state_enum key_get_state(key_index_enum key_idx);               // 获取按键状态(读取后自动清除) -- 推荐使用 key_check_event
-vuint8 key_check_event(key_index_enum *key, key_state_enum *state); // 从FIFO取出下一个按键事件(返回1表示有事件)
-void key_init(vuint32 period, const vuint32 pin_list[KEY_NUMBER]);  // 按键初始化(必须传入扫描周期和引脚列表)
+uint8 key_check_event(key_index_enum *key, key_state_enum *state); // 从FIFO取出下一个按键事件(返回1表示有事件)
+void key_init(uint32 period, const gpio_pin_enum pin_list[KEY_NUMBER]);  // 按键初始化(必须传入扫描周期和引脚列表)
 //==================================================声明 按键 基础函数===============================================
 
 #endif

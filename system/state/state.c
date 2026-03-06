@@ -6,7 +6,7 @@
 #include "init.h"
 #include "motor.h"
 
-static vuint8 system_running_flag = 1; // 系统运行状态标志 1: 运行中 0: 停止
+static uint8 system_running_flag = 1; // 系统运行状态标志 1: 运行中 0: 停止
 
 void state_check()
 {
@@ -24,7 +24,7 @@ void state_check()
     // }
 }
 
-vuint8 state_get_flag()
+uint8 state_get_flag()
 {
     return system_running_flag;
 }

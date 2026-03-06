@@ -1,7 +1,7 @@
 #include "data_link.h"
 #include <string.h>
 
-uint8_t data_link_init(data_link_t *link, const data_link_ops_t *ops)
+uint8 data_link_init(data_link_t *link, const data_link_ops_t *ops)
 {
     if (link == NULL || ops == NULL) return 1;
 
@@ -19,7 +19,7 @@ uint8_t data_link_init(data_link_t *link, const data_link_ops_t *ops)
     return link->status;
 }
 
-uint32_t data_link_send(data_link_t *link, const uint8_t *buff, uint32_t len)
+uint32 data_link_send(data_link_t *link, const uint8 *buff, uint32 len)
 {
     if (link && link->ops && link->ops->send)
     {
@@ -28,7 +28,7 @@ uint32_t data_link_send(data_link_t *link, const uint8_t *buff, uint32_t len)
     return 0;
 }
 
-uint32_t data_link_read(data_link_t *link, uint8_t *buff, uint32_t len)
+uint32 data_link_read(data_link_t *link, uint8 *buff, uint32 len)
 {
     if (link && link->ops && link->ops->read)
     {

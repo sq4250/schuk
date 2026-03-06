@@ -6,7 +6,7 @@
 static void motor_calib(motor_obj_t *motor);
 #endif
 
-motor_obj_t motor_init(pwm_channel_enum pwm_pin, vuint32 freq, vuint32 min_duty, vuint32 max_duty)
+motor_obj_t motor_init(pwm_channel_enum pwm_pin, uint32 freq, uint32 min_duty, uint32 max_duty)
 {
     motor_obj_t motor;
 
@@ -20,7 +20,7 @@ motor_obj_t motor_init(pwm_channel_enum pwm_pin, vuint32 freq, vuint32 min_duty,
     return motor;
 }
 
-void motor_set_pwm(motor_obj_t *motor, vint32 duty)
+void motor_set_pwm(motor_obj_t *motor, int32 duty)
 {
     if (motor->status == 0) // 未初始化
     {

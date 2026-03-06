@@ -12,7 +12,7 @@ extern "C"
     // 初始化通用 UART 设备，返回 data_link_t 对象
     data_link_t uart_link_init(
         uart_index_enum  uart_index,
-        uint32_t         baud_rate,
+        uint32           baud_rate,
         uart_tx_pin_enum tx_pin,
         uart_rx_pin_enum rx_pin
     );
