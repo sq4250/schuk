@@ -2,7 +2,8 @@
 #include "attitude.h"
 #include "device_manager.h"
 #include "imu.h"
-#include "imu660rc.h"
+// #include "icm42688.h"
+#include "imu660ra.h"
 #include "motor.h"
 #include "test.h"
 #include "zf_driver_pit.h"
@@ -35,28 +36,19 @@ void system_init(void) {
         .tx_pin     = UART0_TX_P00_1,
         .rx_pin     = UART0_RX_P00_0,
     };
-    device_manager_t manager = {
-        // .imu = imu_init(imu660rc_get_ops(), SPI_0,
-        //                 SPI0_SCLK_P20_11, SPI0_MOSI_P20_14, SPI0_MISO_P20_12, P20_13),
-        // .comm = data_link_init(wifi_spi_get_ops(), &comm_cfg),
-        .debug_uart = data_link_init(uart_link_get_ops(), &dbg_cfg),
-    };
+    device_manager_t manager;
+
+    // 1) 先初始化并绑定调试串口，确保后续外设初始化日志可见
+    manager.debug_uart = data_link_init(uart_link_get_ops(), &dbg_cfg);
+    printf_redirect_bind(&manager.debug_uart);
+    debug_info_init();
+
+    // 2) 再初始化其他设备
+    manager.imu = imu_init(imu660ra_get_ops(), SPI_2,
+                           SPI2_CLK_P15_2, SPI2_MOSI_P15_1, SPI2_MISO_P15_0, P15_3);
+    // manager.comm = data_link_init(wifi_spi_get_ops(), &comm_cfg);
+
+    // 3) 最后统一注册进设备管理器
     device_init(&manager);
 
-    // 2) 需要绑定 printf 时，再通过设备管理器取出句柄
-    device_handle_t *debug_handle = device_get(DEVICE_DEBUG_UART);
-    if (debug_handle && debug_handle->device)
-    {
-        printf_redirect_bind((data_link_t *)debug_handle->device);
-    }
-
-    // // attitude_init(ATTITUDE_EKF);
-
-    // // pit_ms_init(CCU60_CH0, 5); // 控制中断 1ms
-    // // pit_ms_init(CCU60_CH1, 1); // 姿态解算中断 1ms
-    // // pit_ms_init(CCU61_CH0, 100);
-    // // test_system();
-
-    // 初始化调试输出结构，UART 已在 data_link_init(uart_link) 中完成初始化
-    debug_info_init();
 }
