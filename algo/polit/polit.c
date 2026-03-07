@@ -37,8 +37,8 @@ void polit_control_loop(void) {
     float rf_target = pitch_out - roll_out - turn_out;
     float rb_target = pitch_out - roll_out + turn_out;
     
-    if (motor_lf_obj) motor_set_pwm(motor_lf_obj, (int32)lf_target);
-    if (motor_lb_obj) motor_set_pwm(motor_lb_obj, (int32)lb_target);
-    if (motor_rf_obj) motor_set_pwm(motor_rf_obj, (int32)rf_target);
-    if (motor_rb_obj) motor_set_pwm(motor_rb_obj, (int32)rb_target);
+    if (motor_lf_obj) motor_set_duty(motor_lf_obj, (int32)lf_target);
+    if (motor_lb_obj) motor_set_duty(motor_lb_obj, (int32)lb_target);
+    if (motor_rf_obj) motor_set_duty(motor_rf_obj, (int32)rf_target);
+    if (motor_rb_obj) motor_set_duty(motor_rb_obj, (int32)rb_target);
 }

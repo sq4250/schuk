@@ -9,10 +9,10 @@
 void test_system()
 {
     // motor test
-    motor_set_pwm(&lf, 530);
-    motor_set_pwm(&rf, 530);
-    motor_set_pwm(&lb, 0);
-    motor_set_pwm(&rb, 0);
+    motor_set_duty(&lf, 530);
+    motor_set_duty(&rf, 530);
+    motor_set_duty(&lb, 0);
+    motor_set_duty(&rb, 0);
 
     // stp23l test
     // stp23l_frame_t frame;

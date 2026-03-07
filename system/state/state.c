@@ -17,10 +17,10 @@ void state_check()
     //     pit_disable(CCU60_CH0);  // 失能控制中断
 
     //     // 停止所有电机
-    //     motor_set_pwm(&lf, 0);
-    //     motor_set_pwm(&lb, 0);
-    //     motor_set_pwm(&rf, 0);
-    //     motor_set_pwm(&rb, 0);
+    //     motor_set_duty(&lf, 0);
+    //     motor_set_duty(&lb, 0);
+    //     motor_set_duty(&rf, 0);
+    //     motor_set_duty(&rb, 0);
     // }
 }
 

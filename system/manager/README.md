@@ -39,8 +39,8 @@
 void system_init(void) {
     // 1. 初始化所有底层设备对象（此时传入了具体的芯片引脚、定时器通道等物理参数）
     device_manager_t manager = {
-        .motor_left    = motor_init(ATOM0_CH1_P22_0, P22_1, 2000, 8000, 0),
-        .motor_right   = motor_init(ATOM1_CH3_P22_2, P22_3, 2000, 8000, 0),
+        .motor_left    = motor_init(MOTOR_TYPE_PWM_ONLY, ATOM0_CH1_P22_0, NC, 2000, 0, 8000, 0),
+        .motor_right   = motor_init(MOTOR_TYPE_PWM_ONLY, ATOM1_CH3_P22_2, NC, 2000, 0, 8000, 0),
         .encoder_left  = encoder_init(TIM4_ENCODER, TIM4_ENCODER_CH1_P02_8, TIM4_ENCODER_CH2_P00_9, 0),
         .encoder_right = encoder_init(TIM5_ENCODER, TIM5_ENCODER_CH1_P21_7, TIM5_ENCODER_CH2_P21_6, 0),
         .imu           = imu_init(IMU_DEVICE_660RB, SPI_0, SPI0_SCLK_P20_11, ...),
