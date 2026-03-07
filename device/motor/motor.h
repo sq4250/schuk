@@ -5,6 +5,11 @@
 #include "zf_common_typedef.h"
 #include "zf_driver_gpio.h"
 
+// Sentinel for "no direction pin" when board libraries do not provide NC.
+#ifndef NC
+#define NC ((gpio_pin_enum)(-1))
+#endif
+
 typedef struct
 {
     pwm_channel_enum pwm_pin;
