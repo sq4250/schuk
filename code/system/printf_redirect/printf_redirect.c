@@ -1,5 +1,6 @@
 #include "printf_redirect.h"
 #include <stdio.h>
+#include "platform.h"
 #include "zf_driver_uart.h"
 #include "uart_link.h"
 
@@ -42,7 +43,7 @@ void printf_redirect_bind(data_link_t *channel)
     (void)printf_redirect_sync_uart(channel);
 }
 
-#if defined(__ICCARM__)
+#if defined(ZF_PLATFORM_CYT4BB7) || defined(__ICCARM__)
 int fputc(int ch, void *stream)
 #else
 int fputc(int ch, FILE *stream)
@@ -67,7 +68,7 @@ int _write(int fd, char *buf, int len)
     return printf_redirect_write_bytes((const uint8 *)buf, (uint32)len);
 }
 
-#if defined(__ICCARM__)
+#if defined(ZF_PLATFORM_CYT4BB7)
 // IAR DLIB 走 __write，这里统一转发到 _write
 int __write(int fd, const void *buf, unsigned int len)
 {
@@ -75,7 +76,7 @@ int __write(int fd, const void *buf, unsigned int len)
 }
 #endif
 
-#if defined(__ICCARM__)
+#if defined(ZF_PLATFORM_CYT4BB7) || defined(__ICCARM__)
 int fgetc(void *f)
 #else
 int fgetc(FILE *f)
