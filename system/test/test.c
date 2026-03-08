@@ -1,50 +1,43 @@
 #include "test.h"
-#include "init.h"
-#include "stp23l.h"
-#include "imu.h"
 #include "attitude.h"
-#include "zf_driver_delay.h"
 #include "device_manager.h"
+#include "imu.h"
+#include "init.h"
+#include "zf_driver_delay.h"
 
 void test_system()
 {
-    // motor test
-    motor_set_duty(&lf, 530);
-    motor_set_duty(&rf, 530);
-    motor_set_duty(&lb, 0);
-    motor_set_duty(&rb, 0);
+    device_handle_t *lf = device_get(DEVICE_MOTOR_LF);
+    device_handle_t *lb = device_get(DEVICE_MOTOR_LB);
+    device_handle_t *rf = device_get(DEVICE_MOTOR_RF);
+    device_handle_t *rb = device_get(DEVICE_MOTOR_RB);
 
-    // stp23l test
-    // stp23l_frame_t frame;
-    // while (1)
-    // {
-    //     stp23l_pop_frame(&stp23l, &frame);
-    //     printf("%d\r\n", frame.points[0].distance);
-    //     system_delay_ms(100);
-    // }
+    motor_obj_t *motor_lf =
+        (lf && lf->type == DEVICE_MOTOR_LF) ? (motor_obj_t *)lf->device : NULL;
+    motor_obj_t *motor_lb =
+        (lb && lb->type == DEVICE_MOTOR_LB) ? (motor_obj_t *)lb->device : NULL;
+    motor_obj_t *motor_rf =
+        (rf && rf->type == DEVICE_MOTOR_RF) ? (motor_obj_t *)rf->device : NULL;
+    motor_obj_t *motor_rb =
+        (rb && rb->type == DEVICE_MOTOR_RB) ? (motor_obj_t *)rb->device : NULL;
 
-    // imu test
-    // imu_data_t imu_data;
-    // while (1)
-    // {
-    //     system_delay_ms(100);
-    //     // printf("imu test\r\n");
-    //     device_handle_t *imu_dev = device_get(DEVICE_IMU);
-    //     if (imu_dev) {
-    //         imu_data = attitude_get_imu_data();
-    //         printf("%.2f, %.2f, %.2f, %.2f, %.2f, %.2f\r\n",
-    //            imu_data.accel_x, imu_data.accel_y, imu_data.accel_z,
-    //            imu_data.gyro_x, imu_data.gyro_y, imu_data.gyro_z);
-    // }
+    if (motor_lf)
+        motor_set_duty(motor_lf, 500);
+    if (motor_lb)
+        motor_set_duty(motor_lb, 500);
+    if (motor_rf)
+        motor_set_duty(motor_rf, 500);
+    if (motor_rb)
+        motor_set_duty(motor_rb, 500);
 
-    // attitude test
-    while (1)
-    {
-        printf("roll: %.2f pitch: %.2f yaw: %.2f\r\n",
-               attitude_get_roll(), attitude_get_pitch(), attitude_get_yaw());
+    system_delay_ms(3000);
 
-        system_delay_ms(100);
-    }
-
-    // pid params test
+    if (motor_lf)
+        motor_set_duty(motor_lf, 600);
+    if (motor_lb)
+        motor_set_duty(motor_lb, 600);
+    if (motor_rf)
+        motor_set_duty(motor_rf, 600);
+    if (motor_rb)
+        motor_set_duty(motor_rb, 600);
 }

@@ -3,16 +3,16 @@
 #include "device_manager.h"
 #include "imu.h"
 // #include "icm42688.h"
-#include "imu660rc.h"
+#include "imu660ra.h"
 #include "motor.h"
 #include "test.h"
 #include "zf_driver_pit.h"
 
 #include "printf_redirect.h"
-#include "zf_common_debug.h"
-#include "zf_driver_uart.h"
 #include "uart_link.h"
+#include "zf_common_debug.h"
 #include "zf_common_headfile.h"
+#include "zf_driver_uart.h"
 
 device_manager_t manager;
 
@@ -30,9 +30,9 @@ void system_init(void) {
     // };
     uart_link_config_t dbg_cfg = {
         .uart_index = UART_0,
-        .baud_rate  = 115200,
-        .tx_pin     = UART0_TX_P14_0,
-        .rx_pin     = UART0_RX_P14_1,
+        .baud_rate = 115200,
+        .tx_pin = UART0_TX_P00_1,
+        .rx_pin = UART0_RX_P00_0,
     };
 
     // 1) 先初始化并绑定调试串口，确保后续外设初始化日志可见
@@ -41,11 +41,23 @@ void system_init(void) {
     debug_info_init();
 
     // 2) 再初始化其他设备
-    manager.imu = imu_init(imu660rc_get_ops(), SPI_0,
-                           SPI0_SCLK_P20_11, SPI0_MOSI_P20_14, SPI0_MISO_P20_12, P20_13);
+    manager.motor_lf =
+        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH15_P07_1, NC, 50, 500, 800, 0);
+
+    manager.motor_lb =
+        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH09_P05_0, NC, 50, 500, 800, 0);
+
+    manager.motor_rf =
+        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH05_P04_1, NC, 50, 500, 800, 0);
+
+    manager.motor_rb =
+        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH04_P04_0, NC, 50, 500, 800, 0);
+
+    // manager.imu = imu_init(imu660ra_get_ops(), SPI_2,
+    //                        SPI2_CLK_P15_2, SPI2_MOSI_P15_1, SPI2_MISO_P15_0,
+    //                        P15_3);
     // manager.comm = data_link_init(wifi_spi_get_ops(), &comm_cfg);
 
     // 3) 最后统一注册进设备管理器
     device_init(&manager);
-
 }
