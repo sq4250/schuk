@@ -1,10 +1,10 @@
 /*********************************************************************************************************************
-* CYT4BB Opensourec Library 即（ CYT4BB 开源库）是一个基于官方 SDK 接口的第三方开源库
+* TC264 Opensourec Library 即（TC264 开源库）是一个基于官方 SDK 接口的第三方开源库
 * Copyright (c) 2022 SEEKFREE 逐飞科技
 *
-* 本文件是 CYT4BB 开源库的一部分
+* 本文件是 TC264 开源库的一部分
 *
-* CYT4BB 开源库 是免费软件
+* TC264 开源库 是免费软件
 * 您可以根据自由软件基金会发布的 GPL（GNU General Public License，即 GNU通用公共许可证）的条款
 * 即 GPL 的第3版（即 GPL3.0）或（您选择的）任何后来的版本，重新发布和/或修改它
 *
@@ -21,49 +21,54 @@
 * 许可证副本在 libraries 文件夹下 即该文件夹下的 LICENSE 文件
 * 欢迎各位使用并传播本程序 但修改内容时必须保留逐飞科技的版权声明（即本声明）
 *
-* 文件名称          main_cm7_1
+* 文件名称          cpu1_main
 * 公司名称          成都逐飞科技有限公司
 * 版本信息          查看 libraries/doc 文件夹内 version 文件 版本说明
-* 开发环境          IAR 9.40.1
-* 适用平台          CYT4BB
+* 开发环境          ADS v1.10.2
+* 适用平台          TC264D
 * 店铺链接          https://seekfree.taobao.com/
 *
 * 修改记录
 * 日期              作者                备注
-* 2024-1-4       pudding            first version
+* 2022-09-15       pudding            first version
 ********************************************************************************************************************/
 
-#include "zf_common_headfile.h"
-// 打开新的工程或者工程移动了位置务必执行以下操作
-// 第一步 关闭上面所有打开的文件
-// 第二步 project->clean  等待下方进度条走完
+#include "../code/system/platform.h"
 
-// 本例程是开源库空工程 可用作移植或者测试各类内外设
-// 本例程是开源库空工程 可用作移植或者测试各类内外设
-// 本例程是开源库空工程 可用作移植或者测试各类内外设
+#if defined(ZF_PLATFORM_TC264)
+
+#include "zf_common_headfile.h"
+
+#pragma section all "cpu1_dsram"
+// 将本语句与#pragma section all restore语句之间的全局变量都放在CPU1的RAM中
 
 // **************************** 代码区域 ****************************
 
-int main(void)
+// 本例程是开源库空工程 可用作移植或者测试各类内外设
+// 本例程是开源库空工程 可用作移植或者测试各类内外设
+// 本例程是开源库空工程 可用作移植或者测试各类内外设
+
+void core1_main(void)
 {
-    clock_init(SYSTEM_CLOCK_250M); 	// 时钟配置及系统初始化<务必保留>
-    debug_info_init();                  // 调试串口信息初始化
-     
+    disable_Watchdog();                     // 关闭看门狗
+    interrupt_global_enable(0);             // 打开全局中断
     // 此处编写用户代码 例如外设初始化代码等
 
 
-    
 
     // 此处编写用户代码 例如外设初始化代码等
-    while(true)
+    cpu_wait_event_ready();                 // 等待所有核心初始化完毕
+    while (TRUE)
     {
         // 此处编写需要循环执行的代码
-        
 
-      
-      
+
+
         // 此处编写需要循环执行的代码
     }
 }
-
+#pragma section all restore
 // **************************** 代码区域 ****************************
+
+#endif
+
