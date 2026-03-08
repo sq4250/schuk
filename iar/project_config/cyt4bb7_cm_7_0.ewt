@@ -14,7 +14,7 @@
                 <version>517</version>
                 <cstatargs>
                     <useExtraArgs>0</useExtraArgs>
-                    <extraArgs></extraArgs>
+                    <extraArgs />
                     <analyzeTimeoutEnabled>1</analyzeTimeoutEnabled>
                     <analyzeTimeout>600</analyzeTimeout>
                     <enableParallel>1</enableParallel>
@@ -2522,12 +2522,30 @@
         </group>
     </group>
     <group>
-        <name>user</name>
+        <name>user_cyt4bb7</name>
         <file>
-            <name>$PROJ_DIR$\..\..\user\cm7_0_isr.c</name>
+            <name>$PROJ_DIR$\..\..\user_cyt4bb7\cm7_0_isr.c</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\..\..\user\main_cm7_0.c</name>
+            <name>$PROJ_DIR$\..\..\user_cyt4bb7\main_cm7_0.c</name>
+        </file>
+    </group>
+    <group>
+        <name>user_tc264</name>
+        <file>
+            <name>$PROJ_DIR$\..\..\user_tc264\cpu0_main.c</name>
+        </file>
+        <file>
+            <name>$PROJ_DIR$\..\..\user_tc264\cpu1_main.c</name>
+        </file>
+        <file>
+            <name>$PROJ_DIR$\..\..\user_tc264\isr.c</name>
+        </file>
+        <file>
+            <name>$PROJ_DIR$\..\..\user_tc264\isr.h</name>
+        </file>
+        <file>
+            <name>$PROJ_DIR$\..\..\user_tc264\isr_config.h</name>
         </file>
     </group>
     <group>
@@ -2711,6 +2729,12 @@
         </file>
         <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_driver\zf_driver_uart.h</name>
+        </file>
+    </group>
+    <group>
+        <name>files</name>
+        <file>
+            <name>$PROJ_DIR$\..\..\code\system\platform.h</name>
         </file>
     </group>
 </project>

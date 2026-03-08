@@ -172,11 +172,11 @@
                 </option>
                 <option>
                     <name>GenLocaleTags</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>GenLocaleDisplayOnly</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>DSPExtension</name>
@@ -278,15 +278,15 @@
                 </option>
                 <option>
                     <name>CCDiagRemark</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCDiagWarning</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCDiagError</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCObjPrefix</name>
@@ -315,7 +315,7 @@
                 </option>
                 <option>
                     <name>IExtraOptions</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCLangConformance</name>
@@ -351,7 +351,7 @@
                 </option>
                 <option>
                     <name>PreInclude</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCIncludePath2</name>
@@ -372,7 +372,6 @@
                     <state>$PROJ_DIR$\..\..\..\libraries\zf_driver</state>
                     <state>$PROJ_DIR$\..\..\..\libraries\zf_device</state>
                     <state>$PROJ_DIR$\..\..\..\libraries\zf_components</state>
-                    <state>$PROJ_DIR$\..\..\user</state>
                     <state>$PROJ_DIR$\..\..\code</state>
                     <state>$PROJ_DIR$\..\..\code\algo\attitude</state>
                     <state>$PROJ_DIR$\..\..\code\algo\attitude\EKF</state>
@@ -412,6 +411,8 @@
                     <state>$PROJ_DIR$\..\..\code\system\state</state>
                     <state>$PROJ_DIR$\..\..\code\system\test</state>
                     <state>$PROJ_DIR$\..\..\code\utils</state>
+                    <state>$PROJ_DIR$\..\..\user_tc264</state>
+                    <state>$PROJ_DIR$\..\..\code\system</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -571,15 +572,15 @@
                 </option>
                 <option>
                     <name>AWarnOne</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AWarnRange1</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AWarnRange2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>ADebug</name>
@@ -591,7 +592,7 @@
                 </option>
                 <option>
                     <name>ADefines</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AList</name>
@@ -683,7 +684,7 @@
                 </option>
                 <option>
                     <name>AUserIncludes</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AExtraOptionsCheckV2</name>
@@ -691,7 +692,7 @@
                 </option>
                 <option>
                     <name>AExtraOptionsV2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AsmNoLiteralPool</name>
@@ -699,7 +700,7 @@
                 </option>
                 <option>
                     <name>PreInclude</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>A_32_64Device</name>
@@ -741,8 +742,8 @@
             <name>CUSTOM</name>
             <archiveVersion>3</archiveVersion>
             <data>
-                <extensions></extensions>
-                <cmdline></cmdline>
+                <extensions />
+                <cmdline />
                 <hasPrio>1</hasPrio>
                 <buildSequence>inputOutputBased</buildSequence>
             </data>
@@ -772,27 +773,27 @@
                 </option>
                 <option>
                     <name>IlinkKeepSymbols</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinaryFile</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinarySymbol</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinarySegment</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinaryAlign</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkDefines</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkConfigDefines</name>
@@ -833,7 +834,7 @@
                 </option>
                 <option>
                     <name>IlinkIcfFileSlave</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkEnableRemarks</name>
@@ -841,19 +842,19 @@
                 </option>
                 <option>
                     <name>IlinkSuppressDiags</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkTreatAsRem</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkTreatAsWarn</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkTreatAsErr</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkWarningsAreErrors</name>
@@ -865,7 +866,7 @@
                 </option>
                 <option>
                     <name>IlinkExtraOptions</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkLowLevelInterfaceSlave</name>
@@ -1014,11 +1015,11 @@
                 </option>
                 <option>
                     <name>IlinkStackControlFile</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkStackCallGraphFile</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CrcAlgorithm</name>
@@ -1040,7 +1041,7 @@
                 </option>
                 <option>
                     <name>IlinkIcfFile_AltDefault</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkEncInput</name>
@@ -1072,19 +1073,19 @@
                 </option>
                 <option>
                     <name>IlinkRawBinaryFile2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinarySymbol2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinarySegment2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinaryAlign2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkLogCrtRoutineSelection</name>
@@ -1112,7 +1113,7 @@
                 </option>
                 <option>
                     <name>IlinkWrapperFile</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkProcessor</name>
@@ -1133,7 +1134,7 @@
                 <debug>1</debug>
                 <option>
                     <name>IarchiveInputs</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IarchiveOverride</name>
@@ -2247,12 +2248,30 @@
         </group>
     </group>
     <group>
-        <name>user</name>
+        <name>user_cyt4bb7</name>
         <file>
-            <name>$PROJ_DIR$\..\..\user\cm7_0_isr.c</name>
+            <name>$PROJ_DIR$\..\..\user_cyt4bb7\cm7_0_isr.c</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\..\..\user\main_cm7_0.c</name>
+            <name>$PROJ_DIR$\..\..\user_cyt4bb7\main_cm7_0.c</name>
+        </file>
+    </group>
+    <group>
+        <name>user_tc264</name>
+        <file>
+            <name>$PROJ_DIR$\..\..\user_tc264\cpu0_main.c</name>
+        </file>
+        <file>
+            <name>$PROJ_DIR$\..\..\user_tc264\cpu1_main.c</name>
+        </file>
+        <file>
+            <name>$PROJ_DIR$\..\..\user_tc264\isr.c</name>
+        </file>
+        <file>
+            <name>$PROJ_DIR$\..\..\user_tc264\isr.h</name>
+        </file>
+        <file>
+            <name>$PROJ_DIR$\..\..\user_tc264\isr_config.h</name>
         </file>
     </group>
     <group>
@@ -2436,6 +2455,12 @@
         </file>
         <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_driver\zf_driver_uart.h</name>
+        </file>
+    </group>
+    <group>
+        <name>files</name>
+        <file>
+            <name>$PROJ_DIR$\..\..\code\system\platform.h</name>
         </file>
     </group>
 </project>
