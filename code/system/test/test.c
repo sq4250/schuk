@@ -33,11 +33,11 @@ void test_system()
     system_delay_ms(3000);
 
     if (motor_lf)
-        motor_set_duty(motor_lf, 600);
+        motor_set_duty(motor_lf, 550);
     if (motor_lb)
-        motor_set_duty(motor_lb, 600);
+        motor_set_duty(motor_lb, 550);
     if (motor_rf)
-        motor_set_duty(motor_rf, 600);
+        motor_set_duty(motor_rf, 550);
     if (motor_rb)
-        motor_set_duty(motor_rb, 600);
+        motor_set_duty(motor_rb, 550);
 }
