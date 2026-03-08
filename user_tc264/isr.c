@@ -114,8 +114,6 @@ IFX_INTERRUPT(exti_ch1_ch5_isr, 0, EXTI_CH1_CH5_INT_PRIO)
     {
         exti_flag_clear(ERU_CH1_REQ10_P14_3);
 
-        tof_module_exti_handler();                  // ToF 模块 INT 更新中断
-
     }
 
     if(exti_flag_get(ERU_CH5_REQ1_P15_8))           // 通道5中断
@@ -231,7 +229,6 @@ IFX_INTERRUPT(uart3_tx_isr, 0, UART3_TX_INT_PRIO)
 IFX_INTERRUPT(uart3_rx_isr, 0, UART3_RX_INT_PRIO)
 {
     interrupt_global_enable(0);                     // 开启中断嵌套
-    gnss_uart_callback();                           // GNSS串口回调函数
 
 
 
