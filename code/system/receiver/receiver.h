@@ -20,23 +20,35 @@ typedef enum
 } receiver_state_enum;
 
 // 数据包结构定义
-#define RECEIVER_PACKET_HEADER_0     (0xAA)  
-#define RECEIVER_PACKET_HEADER_1     (0x55)  
-#define RECEIVER_ACK_HEADER_0        (0xBB)  
-#define RECEIVER_ACK_HEADER_1        (0x66)  
-#define RECEIVER_PID_COUNT           (7)     
-#define RECEIVER_PARAMS_PER_PID      (15)    
-#define RECEIVER_PACKET_SIZE         (2 + 1 + RECEIVER_PARAMS_PER_PID * 4 + 1)  // 64
-#define RECEIVER_ACK_PACKET_SIZE     (5)     
+#define RECEIVER_PACKET_HEADER_0     (0xAA)
+#define RECEIVER_PACKET_HEADER_1     (0x55)
+#define RECEIVER_ACK_HEADER_0        (0xBB)
+#define RECEIVER_ACK_HEADER_1        (0x66)
+
+#define RECEIVER_MAX_PAYLOAD_LEN     (32)
+#define RECEIVER_MAX_PACKET_SIZE     (2 + 1 + 1 + RECEIVER_MAX_PAYLOAD_LEN + 1)
+
+typedef enum
+{
+    RECEIVER_CMD_SYS_CTRL = 0x01, // payload: [motor_enable, warning_beep]
+    RECEIVER_CMD_PID_TUNE = 0x10  // payload: [pid_id, p(4), i(4), d(4)]
+} receiver_cmd_enum;
+
+#define RECEIVER_PID_PAYLOAD_LEN     (13)
+#define RECEIVER_SYS_PAYLOAD_LEN     (2)
+#define RECEIVER_PID_COUNT           (6)
 
 // 应答状态定义
-#define RECEIVER_ACK_SUCCESS         (0x00)  
-#define RECEIVER_ACK_ERROR           (0xFF)  
+#define RECEIVER_ACK_SUCCESS         (0x00)
+#define RECEIVER_ACK_ERROR           (0xFF)
+
+#define RECEIVER_ACK_PACKET_SIZE     (5)
 
 // 面向对象的接收器句柄
 typedef struct {
-    uint8              buffer[RECEIVER_PACKET_SIZE];
+    uint8              buffer[RECEIVER_MAX_PACKET_SIZE];
     uint32             buffer_index;
+    uint8              expected_len;
     receiver_state_enum state;
     data_link_t*        link; // 绑定的物理底层通信通道
 } receiver_t;

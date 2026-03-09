@@ -10,13 +10,15 @@
 
 #include "printf_redirect.h"
 #include "uart_link.h"
+#include "wifi_spi.h"
 #include "zf_common_debug.h"
 #include "zf_common_headfile.h"
 #include "zf_driver_uart.h"
 
 device_manager_t manager;
 
-void system_init(void) {
+void system_init(void)
+{
     // data_link 统一初始化示例（ops + config）
     // wifi_spi_config_t comm_cfg = {
     //     .spi_index = SPI_3,

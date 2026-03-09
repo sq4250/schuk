@@ -7,10 +7,11 @@ RTE 模块是本项目专门为了实现**数据彻底解耦**、**多核/中断
 ## 为什么要使用 RTE？
 
 在传统的嵌入式代码中，如果串口收到了目标速度指令要传给底盘，往往会存在两种糟糕的设计：
+
 1. **强耦合**: 串口解析文件里直接 `#include "chassis.h"`，然后调用 `Chassis_SetSpeed(...)`。这导致了模块间的网状依赖，日后若替换底盘模块，串口模块会跟着报错。
 2. **全局变量满天飞**: 定义一个 `extern float g_target_vx;`。这会导致：谁都可以改这个变量，而且底盘在定时器中断里**不知道这个变量是谁在什么时候改的，也不知道它是不是刚刚收到的新数据**。在多任务、多中断或多核（如 TC264）环境下，直接读写浮点全局变量甚至会导致数据截断（读写撕裂，导致飞车）。
 
-**RTE 模式完美解决了这些痛点。** 
+**RTE 模式完美解决了这些痛点。**
 它通过极轻量的宏定义实现了一个“发布-订阅（Pub/Sub）”机制。
 
 ---
@@ -32,6 +33,7 @@ RTE 使用宏 `RTE_DECLARE_SIGNAL`，在**零运行时开销**（所有函数均
 如果你想在系统里增加一个“**云台目标角度**”的数据流：
 
 **第一步**：在 `rte.h` 中定义数据的结构体。
+
 ```c
 // rte.h
 typedef struct {
@@ -41,6 +43,7 @@ typedef struct {
 ```
 
 **第二步**：在 `rte.h` 里使用宏声明信号及其衍生函数。
+
 ```c
 // rte.h
 // 格式：RTE_DECLARE_SIGNAL(结构体类型, 信号名)
@@ -48,6 +51,7 @@ RTE_DECLARE_SIGNAL(rte_gimbal_target_t, gimbal_target)
 ```
 
 **第三步**：在 `rte.c` 里实例化全局内存。
+
 ```c
 // rte.c
 // 格式必须与 rte.h 里的声明完全一致
@@ -55,7 +59,8 @@ RTE_DEFINE_SIGNAL(rte_gimbal_target_t, gimbal_target)
 ```
 
 搞定！这个时候，系统里已经自动为你生成了以下两个极其好用的函数：
-- `void rte_write_gimbal_target(const rte_gimbal_target_t *data);` 
+
+- `void rte_write_gimbal_target(const rte_gimbal_target_t *data);`
 - `bool rte_read_gimbal_target(rte_gimbal_target_t *out_data);`
 
 ### 2. 作为发送方（如：串口接收任务、菜单按键等）写入数据
@@ -82,28 +87,20 @@ void on_uart_received(float p_val, float y_val) {
 **最佳实践：前后台分离架构（Foreground / Background）**
 如果底层算法（如底盘 PID、姿态计算）运行在极高频的硬实时中断（如 `1ms` 的 `polit_control_loop`）中，我们**强烈建议**不要在 1ms 中断里直接调用 `rte_read`（虽说开销很小，但在架构上污染了硬实时计算）。
 
-**推荐的做法是**：借助于后台独立大任务（如 `app_rte_bridge.c`）来“搬运”数据。
+**推荐的做法是**：借助于后台独立任务（如 `dispatcher_poll_rte()`）来“搬运”数据。
 
 ```c
-#include "rte.h"
-#include "gimbal.h" // 假设有一个云台控制库
+#include "dispatcher.h"
 
 // 这个函数放在 main.c 的 while(1) 后台死循环中执行
-void app_rte_bridge_task(void) {
-    rte_gimbal_target_t target;
-
-    // rte_read_xxx 函数会返回一个 bool 值。
-    // 如果返回 true，说明有人（串口/菜单）刚才写入了**新的**数据！
-    // 如果返回 false，说明数据没变化，无需重复下发。
-    if (rte_read_gimbal_target(&target)) {
-        
-        // 数据确实被更新了，调用底层的 Setter 通信接口修改参数
-        gimbal_set_target(target.pitch, target.yaw);
-    }
+void app_task(void) {
+    // dispatcher 内部读取 RTE 并分发到具体控制模块
+    dispatcher_poll_rte();
 }
 ```
 
 而在你真正的硬实时底层（如 `gimbal.c`）：
+
 ```c
 // gimbal.c 不包含任何 rte.h 的信息，做到彻底解耦！
 
@@ -129,6 +126,7 @@ void gimbal_control_loop(void) {
 ## TC264 多核与多中断使用注意事项（并发安全）
 
 如果出现以下情况：
+
 1. **多核通信**：发送方在 CPU0 运行，接收方在 CPU1 运行。
 2. **高低频互斥**：发送方在很低频率的大循环中，接收方在 1ms 的中断中直接读取。
 
@@ -145,4 +143,5 @@ static inline void rte_write_##name(const type *data) { \
     IfxCpu_RestoreInterrupts(ctx);              // <-- 解开这行 \
 }
 ```
+
 对于不需要多核或纯属相同优先级的中断之间通讯，可以保持注释状态以提升纳秒级的性能。

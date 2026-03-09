@@ -4,12 +4,9 @@
  ********************************************************************************************************************/
 
 #include "receiver.h"
-#include <stdio.h> // For printf
-
-// 为了解耦，这里不再直接写 rte_write_pid_tune
-// 实际工程中建议通过上层注册回调函数处理提取出的 float params[15]
-// 这里为了最少改动，声明外部依赖 (如果你想彻底解耦，请将此改为回调)
-extern void rte_write_pid_tune(void* tune_data); // 假装声明，实际在旧版中使用的是具体的类型
+#include <stdio.h>
+#include <string.h>
+#include "rte.h"
 
 //-------------------------------------------------------------------------------------------------------------------
 // 内部暂存全局指针，提供给中断单字节回调使用（如果需要在真实中断里使用 receiver_byte_handler，它是没参数的）
@@ -33,20 +30,80 @@ static uint8 receiver_calculate_checksum(const uint8 *data, uint32 len)
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     发送应答信号
 //-------------------------------------------------------------------------------------------------------------------
-static void receiver_send_ack(receiver_t *receiver, uint8 pid_index, uint8 status)
+static void receiver_send_ack(receiver_t *receiver, uint8 cmd, uint8 status)
 {
     uint8 ack_packet[RECEIVER_ACK_PACKET_SIZE];
 
-    ack_packet[0] = RECEIVER_ACK_HEADER_0; 
-    ack_packet[1] = RECEIVER_ACK_HEADER_1; 
-    ack_packet[2] = pid_index;             
-    ack_packet[3] = status;                
-    // 修复 Bug：原本代码漏了计算应答包的校验和
-    ack_packet[4] = receiver_calculate_checksum(ack_packet, RECEIVER_ACK_PACKET_SIZE - 1); 
+    ack_packet[0] = RECEIVER_ACK_HEADER_0;
+    ack_packet[1] = RECEIVER_ACK_HEADER_1;
+    ack_packet[2] = cmd;
+    ack_packet[3] = status;
+    ack_packet[4] = receiver_calculate_checksum(&ack_packet[2], 2);
 
     if (receiver && receiver->link) {
         data_link_send(receiver->link, ack_packet, RECEIVER_ACK_PACKET_SIZE);
     }
+}
+
+static float receiver_decode_float_le(const uint8 *bytes)
+{
+    float out;
+    memcpy(&out, bytes, sizeof(float));
+    return out;
+}
+
+static uint8 receiver_handle_sys_ctrl_cmd(const uint8 *payload, uint8 len)
+{
+    if (len != RECEIVER_SYS_PAYLOAD_LEN)
+    {
+        return RECEIVER_ACK_ERROR;
+    }
+
+    rte_sys_cmd_t sys_cmd;
+    sys_cmd.motor_enabled = payload[0];
+    sys_cmd.warning_beep = payload[1];
+    rte_write_sys_cmd(&sys_cmd);
+    return RECEIVER_ACK_SUCCESS;
+}
+
+static uint8 receiver_handle_pid_tune_cmd(const uint8 *payload, uint8 len)
+{
+    if (len != RECEIVER_PID_PAYLOAD_LEN)
+    {
+        return RECEIVER_ACK_ERROR;
+    }
+
+    if (payload[0] >= RECEIVER_PID_COUNT)
+    {
+        return RECEIVER_ACK_ERROR;
+    }
+
+    rte_pid_tune_t tune;
+    tune.id = (pid_id_e)payload[0];
+    tune.p = receiver_decode_float_le(&payload[1]);
+    tune.i = receiver_decode_float_le(&payload[5]);
+    tune.d = receiver_decode_float_le(&payload[9]);
+    rte_write_pid_tune(&tune);
+    return RECEIVER_ACK_SUCCESS;
+}
+
+static uint8 receiver_apply_frame(receiver_t *receiver)
+{
+    uint8 cmd = receiver->buffer[2];
+    uint8 len = receiver->buffer[3];
+    const uint8 *payload = &receiver->buffer[4];
+
+    switch ((receiver_cmd_enum)cmd)
+    {
+    case RECEIVER_CMD_SYS_CTRL:
+        return receiver_handle_sys_ctrl_cmd(payload, len);
+    case RECEIVER_CMD_PID_TUNE:
+        return receiver_handle_pid_tune_cmd(payload, len);
+    default:
+        break;
+    }
+
+    return RECEIVER_ACK_ERROR;
 }
 
 //-------------------------------------------------------------------------------------------------------------------
@@ -65,60 +122,72 @@ void receiver_byte_handler(uint8 byte) {
         {
             recv->buffer[0] = byte;
             recv->buffer_index = 1;
+            recv->expected_len = 0;
             recv->state = RECEIVER_STATE_RECEIVING;
         }
         break;
 
     case RECEIVER_STATE_RECEIVING:
+        if (recv->buffer_index >= RECEIVER_MAX_PACKET_SIZE)
+        {
+            recv->buffer_index = 0;
+            recv->state = RECEIVER_STATE_ERROR;
+            break;
+        }
+
         recv->buffer[recv->buffer_index++] = byte;
 
-        if (recv->buffer_index >= RECEIVER_PACKET_SIZE)
+        if (recv->buffer_index == 2)
         {
-            // 解析数据包流程
-            uint8 pid_index = recv->buffer[2];
-            uint8 received_checksum = recv->buffer[RECEIVER_PACKET_SIZE - 1];
-            uint8 calculated_checksum = receiver_calculate_checksum(recv->buffer, RECEIVER_PACKET_SIZE - 1);
-
-            if (recv->buffer[0] != RECEIVER_PACKET_HEADER_0 || recv->buffer[1] != RECEIVER_PACKET_HEADER_1 || 
-                pid_index >= RECEIVER_PID_COUNT || received_checksum != calculated_checksum)
+            if (recv->buffer[1] != RECEIVER_PACKET_HEADER_1)
             {
-                receiver_send_ack(recv, pid_index, RECEIVER_ACK_ERROR);
+                recv->buffer_index = 0;
+                recv->state = RECEIVER_STATE_IDLE;
+            }
+            break;
+        }
+
+        if (recv->buffer_index == 4)
+        {
+            recv->expected_len = recv->buffer[3];
+            if (recv->expected_len > RECEIVER_MAX_PAYLOAD_LEN)
+            {
+                receiver_send_ack(recv, recv->buffer[2], RECEIVER_ACK_ERROR);
+                recv->buffer_index = 0;
                 recv->state = RECEIVER_STATE_ERROR;
+            }
+            break;
+        }
+
+        if (recv->buffer_index >= (uint32)(5 + recv->expected_len))
+        {
+            uint8 frame_checksum = recv->buffer[4 + recv->expected_len];
+            uint8 calc_checksum = receiver_calculate_checksum(&recv->buffer[2], (uint32)(2 + recv->expected_len));
+            uint8 cmd = recv->buffer[2];
+
+            if (frame_checksum == calc_checksum)
+            {
+                uint8 status = receiver_apply_frame(recv);
+                receiver_send_ack(recv, cmd, status);
+
+                if (status == RECEIVER_ACK_SUCCESS)
+                {
+                    printf("\r\n[Receiver] cmd=0x%02X ok\r\n", cmd);
+                    recv->state = RECEIVER_STATE_COMPLETE;
+                }
+                else
+                {
+                    recv->state = RECEIVER_STATE_ERROR;
+                }
             }
             else
             {
-                // 解析参数
-                float params[RECEIVER_PARAMS_PER_PID];
-                const uint8 *param_bytes = &recv->buffer[3];
-                for (uint32 i = 0; i < RECEIVER_PARAMS_PER_PID; i++)
-                {
-                    union { float f; uint8 b[4]; } converter;
-                    converter.b[0] = param_bytes[i * 4 + 0];
-                    converter.b[1] = param_bytes[i * 4 + 1];
-                    converter.b[2] = param_bytes[i * 4 + 2];
-                    converter.b[3] = param_bytes[i * 4 + 3];
-                    params[i] = converter.f;
-                }
-                (void)params;
-                
-                // 本环节中不深入修改 Rte 的声明问题，仅展示如何调用或者自行实现
-                // struct rte_pid_tune_t { int id; float p,i,d; } tune_data;
-                // tune_data.id = pid_index; tune_data.p = params[0]; ...
-                // rte_write_pid_tune(&tune_data);
-
-                printf("\r\n[Receiver] 收到PID参数更新 (CH: %d)\r\n", pid_index);
-                
-                receiver_send_ack(recv, pid_index, RECEIVER_ACK_SUCCESS);
-                recv->state = RECEIVER_STATE_COMPLETE;
+                receiver_send_ack(recv, cmd, RECEIVER_ACK_ERROR);
+                recv->state = RECEIVER_STATE_ERROR;
             }
 
             recv->buffer_index = 0;
-            recv->state = RECEIVER_STATE_IDLE; // 解析完立马归位
-        }
-        else if (recv->buffer_index == 1 && byte != RECEIVER_PACKET_HEADER_1)
-        {
-            recv->buffer_index = 0;
-            recv->state = RECEIVER_STATE_IDLE;
+            recv->expected_len = 0;
         }
         break;
 
@@ -145,6 +214,7 @@ uint8 receiver_init(receiver_t *receiver, data_link_t *link)
 
     receiver->state = RECEIVER_STATE_IDLE;
     receiver->buffer_index = 0;
+    receiver->expected_len = 0;
     receiver->link = link;
     
     // 如果想要将这个 receiver 挂在 UART 接收中断下
@@ -169,6 +239,7 @@ void receiver_reset(receiver_t *receiver)
     if (receiver) {
         receiver->state = RECEIVER_STATE_IDLE;
         receiver->buffer_index = 0;
+        receiver->expected_len = 0;
     }
 }
 

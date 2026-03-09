@@ -5,5 +5,6 @@
 
 void state_check();
 uint8 state_get_flag();
+void state_set_flag(uint8 flag);
 
 #endif

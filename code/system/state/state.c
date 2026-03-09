@@ -28,3 +28,8 @@ uint8 state_get_flag()
 {
     return system_running_flag;
 }
+
+void state_set_flag(uint8 flag)
+{
+    system_running_flag = (flag != 0) ? 1 : 0;
+}
