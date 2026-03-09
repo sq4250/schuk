@@ -64,7 +64,7 @@ int main(void)
     
 
     system_init();                      // 系统初始化 例如设备初始化等<务必保留>
-    // test_system();                      // 系统测试 例如设备功能测试等<可选>
+    test_system();                      // 系统测试 例如设备功能测试等<可选>
 
     imu_dev = device_get(DEVICE_IMU);
     
