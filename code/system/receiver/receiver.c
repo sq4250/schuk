@@ -61,8 +61,10 @@ static uint8 receiver_handle_sys_ctrl_cmd(const uint8 *payload, uint8 len)
 
     rte_sys_cmd_t sys_cmd;
     sys_cmd.motor_enabled = payload[0];
-    sys_cmd.warning_beep = payload[1];
     rte_write_sys_cmd(&sys_cmd);
+    
+    printf("[SYS CMD] motor_enabled: %d\r\n", sys_cmd.motor_enabled);
+
     return RECEIVER_ACK_SUCCESS;
 }
 
@@ -83,7 +85,27 @@ static uint8 receiver_handle_pid_tune_cmd(const uint8 *payload, uint8 len)
     tune.p = receiver_decode_float_le(&payload[1]);
     tune.i = receiver_decode_float_le(&payload[5]);
     tune.d = receiver_decode_float_le(&payload[9]);
+    
+    tune.output_max = receiver_decode_float_le(&payload[13]);
+    tune.integrate_max = receiver_decode_float_le(&payload[17]);
+    tune.integrate_separation_err = receiver_decode_float_le(&payload[21]);
+    tune.err_max = receiver_decode_float_le(&payload[25]);
+    
+    tune.output_limit_flag = payload[29];
+    tune.integrate_limit_flag = payload[30];
+    tune.integrate_separation_flag = payload[31];
+    tune.err_limit_flag = payload[32];
+    
+    tune.polarity = receiver_decode_float_le(&payload[33]);
+
     rte_write_pid_tune(&tune);
+    
+    printf("[PID CMD] id: %d, p: %.3f, i: %.3f, d: %.3f\r\n", tune.id, tune.p, tune.i, tune.d);
+    printf("          out_max: %.3f, int_max: %.3f, sep_err: %.3f, err_max: %.3f\r\n", 
+           tune.output_max, tune.integrate_max, tune.integrate_separation_err, tune.err_max);
+    printf("          flags:[out:%d, int:%d, sep:%d, err:%d], pol: %.3f\r\n",
+           tune.output_limit_flag, tune.integrate_limit_flag, tune.integrate_separation_flag, tune.err_limit_flag, tune.polarity);
+
     return RECEIVER_ACK_SUCCESS;
 }
 

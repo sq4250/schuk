@@ -25,6 +25,21 @@ static void dispatcher_handle_motor(int32 duty)
     }
 }
 
+static void dispatcher_apply_pid_to_param(pid_param_t *param, const rte_pid_tune_t *tune) {
+    param->kp = tune->p;
+    param->ki = tune->i;
+    param->kd = tune->d;
+    param->output_max = tune->output_max;
+    param->integrate_max = tune->integrate_max;
+    param->integrate_separation_err = tune->integrate_separation_err;
+    param->err_max = tune->err_max;
+    param->output_limit_flag = tune->output_limit_flag;
+    param->integrate_limit_flag = tune->integrate_limit_flag;
+    param->integrate_separation_flag = tune->integrate_separation_flag;
+    param->err_limit_flag = tune->err_limit_flag;
+    param->polarity = tune->polarity;
+}
+
 void dispatcher_apply_pid(const rte_pid_tune_t *pid)
 {
     if (pid == NULL)
@@ -32,28 +47,20 @@ void dispatcher_apply_pid(const rte_pid_tune_t *pid)
         return;
     }
 
+    pid_param_t *target_param = NULL;
     switch (pid->id)
     {
-    case PID_ID_PITCH_ANGLE:
-        balance_set_pitch_angle_pid(pid->p, pid->i, pid->d);
-        break;
-    case PID_ID_PITCH_GYRO:
-        balance_set_pitch_gyro_pid(pid->p, pid->i, pid->d);
-        break;
-    case PID_ID_ROLL_ANGLE:
-        balance_set_roll_angle_pid(pid->p, pid->i, pid->d);
-        break;
-    case PID_ID_ROLL_GYRO:
-        balance_set_roll_gyro_pid(pid->p, pid->i, pid->d);
-        break;
-    case PID_ID_TURN_ANGLE:
-        turn_set_angle_pid(pid->p, pid->i, pid->d);
-        break;
-    case PID_ID_TURN_GYRO:
-        turn_set_gyro_pid(pid->p, pid->i, pid->d);
-        break;
-    default:
-        break;
+    case PID_ID_PITCH_ANGLE: target_param = balance_get_pitch_angle_param(); break;
+    case PID_ID_PITCH_GYRO: target_param = balance_get_pitch_gyro_param(); break;
+    case PID_ID_ROLL_ANGLE: target_param = balance_get_roll_angle_param(); break;
+    case PID_ID_ROLL_GYRO: target_param = balance_get_roll_gyro_param(); break;
+    case PID_ID_TURN_ANGLE: target_param = turn_get_angle_param(); break;
+    case PID_ID_TURN_GYRO: target_param = turn_get_gyro_param(); break;
+    default: return;
+    }
+    
+    if (target_param) {
+        dispatcher_apply_pid_to_param(target_param, pid);
     }
 }
 

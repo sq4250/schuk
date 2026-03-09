@@ -88,18 +88,18 @@ void balance_set_target(float target_pitch, float target_roll) {
     balance_controller.target_roll_angle = target_roll;
 }
 
-void balance_set_pitch_angle_pid(float p, float i, float d) {
-    pid_tune(&balance_controller.pitch_angle_controller, p, i, d);
+pid_param_t* balance_get_pitch_angle_param(void) {
+    return &balance_controller.pitch_angle_controller.param;
 }
 
-void balance_set_pitch_gyro_pid(float p, float i, float d) {
-    pid_tune(&balance_controller.pitch_gyro_controller, p, i, d);
+pid_param_t* balance_get_pitch_gyro_param(void) {
+    return &balance_controller.pitch_gyro_controller.param;
 }
 
-void balance_set_roll_angle_pid(float p, float i, float d) {
-    pid_tune(&balance_controller.roll_angle_controller, p, i, d);
+pid_param_t* balance_get_roll_angle_param(void) {
+    return &balance_controller.roll_angle_controller.param;
 }
 
-void balance_set_roll_gyro_pid(float p, float i, float d) {
-    pid_tune(&balance_controller.roll_gyro_controller, p, i, d);
+pid_param_t* balance_get_roll_gyro_param(void) {
+    return &balance_controller.roll_gyro_controller.param;
 }

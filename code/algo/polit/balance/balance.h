@@ -29,10 +29,10 @@ float balance_get_roll_output(void);
 // 设置目标姿态
 void balance_set_target(float target_pitch, float target_roll);
 
-// PID 在线调参
-void balance_set_pitch_angle_pid(float p, float i, float d);
-void balance_set_pitch_gyro_pid(float p, float i, float d);
-void balance_set_roll_angle_pid(float p, float i, float d);
-void balance_set_roll_gyro_pid(float p, float i, float d);
+// 获取 PID 参数对象进行在线调参
+pid_param_t* balance_get_pitch_angle_param(void);
+pid_param_t* balance_get_pitch_gyro_param(void);
+pid_param_t* balance_get_roll_angle_param(void);
+pid_param_t* balance_get_roll_gyro_param(void);
 
 #endif

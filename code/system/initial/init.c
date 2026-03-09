@@ -43,21 +43,21 @@ void system_init(void)
     debug_info_init();
 
     // 2) 再初始化其他设备
-    manager.motor_rb =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH03_P02_4, NC, 50, 500, 800, 0);
+    // manager.motor_rb =
+    //     motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH03_P02_4, NC, 50, 500, 800, 0);
 
-    manager.motor_lb =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH12_P01_0, NC, 50, 500, 800, 0);
+    // manager.motor_lb =
+    //     motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH12_P01_0, NC, 50, 500, 800, 0);
 
-    manager.motor_rf =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH11_P01_1, NC, 50, 500, 800, 0);
+    // manager.motor_rf =
+    //     motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH11_P01_1, NC, 50, 500, 800, 0);
 
-    manager.motor_lf =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH13_P00_3, NC, 50, 500, 800, 0);
+    // manager.motor_lf =
+    //     motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH13_P00_3, NC, 50, 500, 800, 0);
 
-    manager.imu = imu_init(imu660ra_get_ops(), SPI_2,
-                           SPI2_CLK_P15_2, SPI2_MOSI_P15_1, SPI2_MISO_P15_0,
-                           P15_3);
+    // manager.imu = imu_init(imu660ra_get_ops(), SPI_2,
+    //                        SPI2_CLK_P15_2, SPI2_MOSI_P15_1, SPI2_MISO_P15_0,
+    //                        P15_3);
     // manager.comm = data_link_init(wifi_spi_get_ops(), &comm_cfg);
 
     // 3) 最后统一注册进设备管理器

@@ -56,12 +56,23 @@ typedef struct {
     float p;
     float i;
     float d;
+    
+    float output_max;
+    float integrate_max;
+    float integrate_separation_err;
+    float err_max;
+    
+    uint8_t output_limit_flag;
+    uint8_t integrate_limit_flag;
+    uint8_t integrate_separation_flag;
+    uint8_t err_limit_flag;
+    
+    float polarity;
 } rte_pid_tune_t;
 
 // 主题：系统控制命令
 typedef struct {
     uint8_t motor_enabled;
-    uint8_t warning_beep;
 } rte_sys_cmd_t;
 
 // ==========================================

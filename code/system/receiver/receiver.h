@@ -25,17 +25,17 @@ typedef enum
 #define RECEIVER_ACK_HEADER_0        (0xBB)
 #define RECEIVER_ACK_HEADER_1        (0x66)
 
-#define RECEIVER_MAX_PAYLOAD_LEN     (32)
+#define RECEIVER_MAX_PAYLOAD_LEN     (64)
 #define RECEIVER_MAX_PACKET_SIZE     (2 + 1 + 1 + RECEIVER_MAX_PAYLOAD_LEN + 1)
 
 typedef enum
 {
-    RECEIVER_CMD_SYS_CTRL = 0x01, // payload: [motor_enable, warning_beep]
-    RECEIVER_CMD_PID_TUNE = 0x10  // payload: [pid_id, p(4), i(4), d(4)]
+    RECEIVER_CMD_SYS_CTRL = 0x01, // payload: [motor_enable]
+    RECEIVER_CMD_PID_TUNE = 0x10  // payload: [id, p, i, d, out_max, int_max, sep_err, err_max, 4x flags, polarity] (45 bytes)
 } receiver_cmd_enum;
 
-#define RECEIVER_PID_PAYLOAD_LEN     (13)
-#define RECEIVER_SYS_PAYLOAD_LEN     (2)
+#define RECEIVER_PID_PAYLOAD_LEN     (37)
+#define RECEIVER_SYS_PAYLOAD_LEN     (1)
 #define RECEIVER_PID_COUNT           (6)
 
 // 应答状态定义

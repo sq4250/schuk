@@ -22,8 +22,8 @@ float turn_get_output(void);
 // 设置目标转向角与角速度
 void turn_set_target(float target_angle, float target_gyro);
 
-// PID 在线调参
-void turn_set_angle_pid(float p, float i, float d);
-void turn_set_gyro_pid(float p, float i, float d);
+// 获取 PID 参数对象进行在线调参
+pid_param_t* turn_get_angle_param(void);
+pid_param_t* turn_get_gyro_param(void);
 
 #endif
