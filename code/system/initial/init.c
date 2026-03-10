@@ -16,7 +16,7 @@
 #include "zf_common_debug.h"
 #include "zf_common_headfile.h"
 #include "zf_driver_uart.h"
-#include "polit.h"
+#include "pilot.h"
 
 device_manager_t manager;
 static receiver_t s_debug_receiver;
@@ -75,7 +75,7 @@ static void system_device_init() {
 
 static void system_algo_init() {
     attitude_init(ATTITUDE_EKF);
-    polit_init();
+    pilot_init();
 }
 
 static void system_pit_init() {

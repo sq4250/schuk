@@ -2451,29 +2451,29 @@
                 </file>
             </group>
             <group>
-                <name>polit</name>
+                <name>pilot</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\polit\polit.c</name>
+                    <name>$PROJ_DIR$\..\..\code\algo\pilot\pilot.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\polit\polit.h</name>
+                    <name>$PROJ_DIR$\..\..\code\algo\pilot\pilot.h</name>
                 </file>
                 <group>
                     <name>balance</name>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\polit\balance\balance.c</name>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\balance\balance.c</name>
                     </file>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\polit\balance\balance.h</name>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\balance\balance.h</name>
                     </file>
                 </group>
                 <group>
                     <name>turn</name>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\polit\turn\turn.c</name>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\turn\turn.c</name>
                     </file>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\polit\turn\turn.h</name>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\turn\turn.h</name>
                     </file>
                 </group>
             </group>

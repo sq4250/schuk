@@ -42,7 +42,7 @@
 
 #include "zf_common_headfile.h"
 #include "data_link.h"
-#include "polit.h"
+#include "pilot.h"
 #include "attitude.h"
 
 
@@ -56,7 +56,7 @@ void pit0_ch0_isr()                     // 定时器通道 0 周期中断服务�
 void pit0_ch1_isr()                     // 定时器通道 1 周期中断服务函数      
 {
     pit_isr_flag_clear(PIT_CH1);
-    polit_control_loop();
+    pilot_control_loop();
 }
 
 void pit0_ch2_isr()                     // 定时器通道 2 周期中断服务函数      
@@ -430,3 +430,4 @@ void gpio_23_exti_isr()                  // 外部 GPIO_23 中断服务函数
 // **************************** 外部中断函数 ****************************
 
 #endif
+

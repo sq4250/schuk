@@ -383,9 +383,9 @@
                     <state>$PROJ_DIR$\..\..\code\algo\attitude\SFLP</state>
                     <state>$PROJ_DIR$\..\..\code\algo\filter</state>
                     <state>$PROJ_DIR$\..\..\code\algo\pid</state>
-                    <state>$PROJ_DIR$\..\..\code\algo\polit</state>
-                    <state>$PROJ_DIR$\..\..\code\algo\polit\balance</state>
-                    <state>$PROJ_DIR$\..\..\code\algo\polit\turn</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\pilot</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\pilot\balance</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\pilot\turn</state>
                     <state>$PROJ_DIR$\..\..\code\device\beep</state>
                     <state>$PROJ_DIR$\..\..\code\device\data_link</state>
                     <state>$PROJ_DIR$\..\..\code\device\data_link\bluetooth_ch9141</state>
@@ -2178,29 +2178,29 @@
                 </file>
             </group>
             <group>
-                <name>polit</name>
+                <name>pilot</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\polit\polit.c</name>
+                    <name>$PROJ_DIR$\..\..\code\algo\pilot\pilot.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\polit\polit.h</name>
+                    <name>$PROJ_DIR$\..\..\code\algo\pilot\pilot.h</name>
                 </file>
                 <group>
                     <name>balance</name>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\polit\balance\balance.c</name>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\balance\balance.c</name>
                     </file>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\polit\balance\balance.h</name>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\balance\balance.h</name>
                     </file>
                 </group>
                 <group>
                     <name>turn</name>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\polit\turn\turn.c</name>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\turn\turn.c</name>
                     </file>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\polit\turn\turn.h</name>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\turn\turn.h</name>
                     </file>
                 </group>
             </group>

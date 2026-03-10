@@ -1,5 +1,5 @@
-#ifndef _ALGO_POLIT_BALANCE_H_
-#define _ALGO_POLIT_BALANCE_H_
+#ifndef _ALGO_PILOT_BALANCE_H_
+#define _ALGO_PILOT_BALANCE_H_
 
 #include "zf_common_typedef.h"
 #include "pid.h"
@@ -34,3 +34,4 @@ void balance_set_roll_angle_pid(const pid_param_t *param);
 void balance_set_roll_gyro_pid(const pid_param_t *param);
 
 #endif
+

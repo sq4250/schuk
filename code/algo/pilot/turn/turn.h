@@ -1,5 +1,5 @@
-#ifndef _ALGO_POLIT_TURN_H_
-#define _ALGO_POLIT_TURN_H_
+#ifndef _ALGO_PILOT_TURN_H_
+#define _ALGO_PILOT_TURN_H_
 
 #include "zf_common_typedef.h"
 #include "pid.h"
@@ -25,3 +25,4 @@ void turn_set_angle_pid(const pid_param_t *param);
 void turn_set_gyro_pid(const pid_param_t *param);
 
 #endif
+

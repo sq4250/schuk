@@ -1,4 +1,4 @@
-#include "polit.h"
+#include "pilot.h"
 #include "balance.h"
 #include "turn.h"
 #include "device_manager.h"
@@ -9,7 +9,7 @@ static motor_obj_t *motor_lb_obj = NULL;
 static motor_obj_t *motor_rf_obj = NULL;
 static motor_obj_t *motor_rb_obj = NULL;
 
-void polit_init(void) {
+void pilot_init(void) {
     balance_init();
     turn_init();
 
@@ -24,7 +24,7 @@ void polit_init(void) {
     if (rb && rb->type == DEVICE_MOTOR_RB) motor_rb_obj = (motor_obj_t*)rb->device;
 }
 
-void polit_control_loop(void) {
+void pilot_control_loop(void) {
     balance_control_loop();
     turn_control_loop();
     
