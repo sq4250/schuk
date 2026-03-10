@@ -1,23 +1,22 @@
 #include "wifi_uart.h"
 #include "zf_driver_delay.h"
 
-// ISR 中断句柄引用
-static wifi_uart_ctx_t *s_active_ctx = NULL;
-static link_rx_callback_t s_rx_cb = NULL;
-
-// ============================================================================
-// 硬件中断回调：接收 UART 中断的单字节
-// ============================================================================
-void wifi_uart_callback(void)
+static void wifi_uart_rx_isr(void *obj_data)
 {
-    if (s_active_ctx) {
-        uart_query_byte(s_active_ctx->uart_index, &s_active_ctx->temp_data);
-        if (s_rx_cb) {
-            s_rx_cb(s_active_ctx->temp_data);
-        } else {
-            fifo_write_buffer(&s_active_ctx->fifo, &s_active_ctx->temp_data, 1);
-        }
+    wifi_uart_ctx_t *ctx = (wifi_uart_ctx_t *)obj_data;
+
+    if ((NULL == ctx) || (!uart_query_byte(ctx->uart_index, &ctx->temp_data)))
+    {
+        return;
     }
+
+    fifo_write_buffer(&ctx->fifo, &ctx->temp_data, 1);
+}
+
+static int32 wifi_uart_get_uart_index(const void *obj_data)
+{
+    const wifi_uart_ctx_t *ctx = (const wifi_uart_ctx_t *)obj_data;
+    return (NULL == ctx) ? (-1) : (int32)ctx->uart_index;
 }
 
 // ============================================================================
@@ -40,13 +39,10 @@ static uint8 wifi_uart_vtable_init(void *obj_data, const void *cfg)
     ctx->rts_pin    = init_cfg->rts_pin;
 
     fifo_init(&ctx->fifo, FIFO_DATA_8BIT, ctx->buffer, WIFI_UART_BUFFER_SIZE);
-    set_wireless_type(WIFI_UART, wifi_uart_callback);
+    set_wireless_type(WIFI_UART, NULL);
     gpio_init(ctx->rts_pin, GPI, 1, GPI_PULL_UP);
     uart_init(ctx->uart_index, ctx->baud_rate, ctx->tx_pin, ctx->rx_pin);
     uart_rx_interrupt(ctx->uart_index, 1);
-
-    s_active_ctx = ctx;
-    s_rx_cb = NULL;
 
     return 0;
 }
@@ -85,17 +81,12 @@ static uint32 wifi_uart_vtable_read(void *obj_data, uint8 *buff, uint32 len)
     return data_len;
 }
 
-static void wifi_uart_vtable_set_rx_cb(void *obj_data, link_rx_callback_t cb)
-{
-    (void)obj_data;
-    s_rx_cb = cb;
-}
-
 static const data_link_ops_t wifi_uart_ops = {
     .init      = wifi_uart_vtable_init,
     .send      = wifi_uart_vtable_send,
     .read      = wifi_uart_vtable_read,
-    .set_rx_cb = wifi_uart_vtable_set_rx_cb
+    .rx_isr    = wifi_uart_rx_isr,
+    .get_uart_index = wifi_uart_get_uart_index
 };
 
 const data_link_ops_t *wifi_uart_get_ops(void)

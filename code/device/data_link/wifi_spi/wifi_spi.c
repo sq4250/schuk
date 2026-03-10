@@ -176,7 +176,8 @@ static const data_link_ops_t wifi_spi_ops = {
     .init      = link_spi_init,
     .send      = link_spi_send,
     .read      = link_spi_read,
-    .set_rx_cb = NULL
+    .rx_isr    = NULL,
+    .get_uart_index = NULL
 };
 
 const data_link_ops_t *wifi_spi_get_ops(void)

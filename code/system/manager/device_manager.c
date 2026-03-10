@@ -38,6 +38,9 @@ void device_init(device_manager_t *manager_ptr)
 
     handles[DEVICE_DISPLAY].device = &manager.display;
     handles[DEVICE_DISPLAY].type = DEVICE_DISPLAY;
+
+    data_link_attach(&manager.comm);
+    data_link_attach(&manager.debug_uart);
 }
 
 // 获取设备句柄（统一类型，无需知道具体设备类型）

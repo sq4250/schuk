@@ -28,8 +28,11 @@ uint32 data_link_send(data_link_t *link, const uint8 *buff, uint32 len);
 // 轮询读取数据块
 uint32 data_link_read(data_link_t *link, uint8 *buff, uint32 len);
 
-// 挂载异步接收回调（UART 中断触发）
-void data_link_set_rx_callback(data_link_t *link, link_rx_callback_t cb);
+// 在最终实例地址稳定后注册 UART ISR 路由（UART 类链路适用）
+void data_link_attach(data_link_t *link);
+
+// UART 接收中断统一入口：在对应 uartX_isr 中调用
+void data_link_uart_isr(uart_index_enum uart_index);
 ```
 
 各具体设备统一提供 `xxx_get_ops()` 与对应 `xxx_config_t`，由 `data_link_init()` 完成对象创建与初始化。
@@ -79,9 +82,12 @@ data_link_send(&comm, buf, sizeof(buf));
 uint8_t rx_buf[64];
 uint32_t received = data_link_read(&comm, rx_buf, sizeof(rx_buf));
 
-// 挂载中断回调（UART 设备适用）
-data_link_set_rx_callback(&comm, my_rx_handler);
+// 若是 UART 链路，初始化后将实例注册到 ISR 路由
+data_link_attach(&comm);
 ```
+
+对于 UART 类链路，推荐流程是：`uartX_isr -> data_link_uart_isr() -> 驱动 FIFO -> data_link_read()`。
+对于 SPI 类链路，`data_link_read()` 内部直接完成轮询/搬运，上层 `receiver` 无需区分来源。
 
 ### Printf 重定向
 

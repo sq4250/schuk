@@ -11,14 +11,19 @@
 #include "printf_redirect.h"
 #include "uart_link.h"
 #include "wifi_spi.h"
+#include "receiver.h"
+#include "dispatcher.h"
 #include "zf_common_debug.h"
 #include "zf_common_headfile.h"
 #include "zf_driver_uart.h"
 
 device_manager_t manager;
+static receiver_t s_debug_receiver;
 
 void system_init(void)
 {
+    device_handle_t *debug_dev = NULL;
+
     // data_link 统一初始化示例（ops + config）
     // wifi_spi_config_t comm_cfg = {
     //     .spi_index = SPI_3,
@@ -62,4 +67,19 @@ void system_init(void)
 
     // 3) 最后统一注册进设备管理器
     device_init(&manager);
+
+    debug_dev = device_get(DEVICE_DEBUG_UART);
+    receiver_manager_clear();
+
+    if ((NULL != debug_dev) && (NULL != debug_dev->device) && ((data_link_t *)debug_dev->device)->ops)
+    {
+        receiver_init(&s_debug_receiver, (data_link_t *)debug_dev->device);
+        receiver_manager_register(&s_debug_receiver);
+    }
+}
+
+void system_background_task(void)
+{
+    receiver_service_all();
+    dispatcher_poll_rte();
 }

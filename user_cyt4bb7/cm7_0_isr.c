@@ -41,6 +41,7 @@
 #if defined(ZF_PLATFORM_CYT4BB7) && defined(CY_CORE_CM7_0)
 
 #include "zf_common_headfile.h"
+#include "data_link.h"
 
 
 // **************************** PIT中断函数 ****************************
@@ -66,7 +67,7 @@ void pit0_ch2_isr()                     // 定时器通道 2 周期中断服务�
 
 void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数      
 {
-    pit_isr_flag_clear(PIT_CH10);s
+    pit_isr_flag_clear(PIT_CH10);
     
 }
 
@@ -143,11 +144,7 @@ void uart0_isr (void)
 {
     if(uart_isr_mask(UART_0))            // 串口0接收中断
     {
-        
-#if DEBUG_UART_USE_INTERRUPT             // 如果开启 debug 串口中断
-        debug_interrupr_handler();       // 调用 debug 串口接收处理函数 数据会被 debug 环形缓冲区读取
-#endif                                   // 如果修改了 DEBUG_UART_INDEX 那这段代码需要放到对应的串口中断去
-      
+        data_link_uart_isr(UART_0);
     }
     else                                 // 串口0发送中断
     {           
@@ -161,8 +158,7 @@ void uart1_isr (void)
 {
     if(uart_isr_mask(UART_1))            // 串口1接收中断
     {
-        
-        wireless_module_uart_handler();  // 无线模块统一回调函数
+        data_link_uart_isr(UART_1);
       
     }
     else                                // 串口1发送中断
@@ -177,7 +173,7 @@ void uart2_isr (void)
 {
     if(uart_isr_mask(UART_2))            // 串口2接收中断
     { 
-        
+        data_link_uart_isr(UART_2);
     }
     else                                // 串口2发送中断
     {
@@ -191,9 +187,7 @@ void uart3_isr (void)
 {
     if(uart_isr_mask(UART_3))            // 串口3接收中断
     {
-        
-        
-        
+        data_link_uart_isr(UART_3);
     }
     else                                // 串口3发送中断
     {
@@ -207,8 +201,7 @@ void uart4_isr (void)
 {
     if(uart_isr_mask(UART_4))            // 串口4接收中断
     {
-
-        uart_receiver_handler();                                                                // 串口接收机回调函数
+        data_link_uart_isr(UART_4);
        
     }
     else                                // 串口4发送中断
@@ -223,9 +216,7 @@ void uart5_isr (void)
 {
     if(uart_isr_mask(UART_5))            // 串口5接收中断
     {
-        
-        
-       
+        data_link_uart_isr(UART_5);
     }
     else                                // 串口5发送中断
     {
@@ -239,9 +230,7 @@ void uart6_isr (void)
 {
     if(uart_isr_mask(UART_6))            // 串口6接收中断
     {
-
-        
-       
+        data_link_uart_isr(UART_6);
     }
     else                                // 串口6发送中断
     {

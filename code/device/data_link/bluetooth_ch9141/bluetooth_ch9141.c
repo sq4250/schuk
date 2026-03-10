@@ -2,26 +2,22 @@
 #include "zf_common_typedef.h"
 #include "zf_driver_delay.h"
 
-// 为了给底层的无参 ISR 中断使用，在 C 文件内部保存最后一次初始化的活跃连接句柄
-static ch9141_ctx_t *s_active_ctx = NULL;
-static link_rx_callback_t s_rx_cb = NULL;
-
-//-------------------------------------------------------------------------------------------------------------------
-// 硬件中断回调函数，接收从 ZFM uart2 抛出的单字节
-//-------------------------------------------------------------------------------------------------------------------
-void bluetooth_ch9141_uart_callback(void)
+static void ch9141_rx_isr(void *obj_data)
 {
-    if (s_active_ctx) {
-        uart_query_byte(s_active_ctx->uart_index, &s_active_ctx->temp_data);
-        
-        // 如果上层注入了单字节解包回调 (例如 receiver_byte_handler)，则直接走短路通道喂给上层解析
-        // 否则存入 FIFO 等待主循环拉取 (兼容 read() 操作)
-        if (s_rx_cb) {
-            s_rx_cb(s_active_ctx->temp_data);
-        } else {
-            fifo_write_buffer(&s_active_ctx->fifo, &s_active_ctx->temp_data, 1);
-        }
+    ch9141_ctx_t *ctx = (ch9141_ctx_t *)obj_data;
+
+    if ((NULL == ctx) || (!uart_query_byte(ctx->uart_index, &ctx->temp_data)))
+    {
+        return;
     }
+
+    fifo_write_buffer(&ctx->fifo, &ctx->temp_data, 1);
+}
+
+static int32 ch9141_get_uart_index(const void *obj_data)
+{
+    const ch9141_ctx_t *ctx = (const ch9141_ctx_t *)obj_data;
+    return (NULL == ctx) ? (-1) : (int32)ctx->uart_index;
 }
 
 //-------------------------------------------------------------------------------------------------------------------
@@ -47,14 +43,11 @@ static uint8 ch9141_init(void *obj_data, const void *cfg)
     fifo_init(&ctx->fifo, FIFO_DATA_8BIT, ctx->buffer, BLUETOOTH_CH9141_BUFFER_SIZE);
     
     // 注册硬件配置
-    set_wireless_type(BLUETOOTH_CH9141, bluetooth_ch9141_uart_callback);
+    set_wireless_type(BLUETOOTH_CH9141, NULL);
     gpio_init(ctx->rts_pin, GPI, 1, GPI_PULL_UP);
     uart_init(ctx->uart_index, ctx->baud_rate, ctx->tx_pin, ctx->rx_pin);
     uart_rx_interrupt(ctx->uart_index, 1);
 
-    s_active_ctx = ctx;
-    s_rx_cb = NULL;
-    
     return 0;
 }
 
@@ -102,12 +95,6 @@ static uint32 ch9141_read(void *obj_data, uint8 *buff, uint32 len)
     return data_len;
 }
 
-static void ch9141_set_rx_cb(void *obj_data, link_rx_callback_t cb)
-{
-    (void)obj_data;
-    s_rx_cb = cb;
-}
-
 // ============================================================================
 // 私有的 VTable
 // ============================================================================
@@ -115,7 +102,8 @@ static const data_link_ops_t bluetooth_ch9141_ops = {
     .init      = ch9141_init,
     .send      = ch9141_send,
     .read      = ch9141_read,
-    .set_rx_cb = ch9141_set_rx_cb
+    .rx_isr    = ch9141_rx_isr,
+    .get_uart_index = ch9141_get_uart_index
 };
 
 const data_link_ops_t *bluetooth_ch9141_get_ops(void)

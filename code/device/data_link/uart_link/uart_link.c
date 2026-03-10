@@ -1,6 +1,25 @@
 #include "uart_link.h"
 #include <string.h>
 
+static void uart_link_rx_isr(void *obj_data)
+{
+    uart_link_data_t *uart_data = (uart_link_data_t *)obj_data;
+    uint8 data;
+
+    if ((NULL == uart_data) || (!uart_query_byte(uart_data->uart_index, &data)))
+    {
+        return;
+    }
+
+    fifo_write_buffer(&uart_data->rx_fifo, &data, 1);
+}
+
+static int32 uart_link_get_uart_index(const void *obj_data)
+{
+    const uart_link_data_t *uart_data = (const uart_link_data_t *)obj_data;
+    return (NULL == uart_data) ? (-1) : (int32)uart_data->uart_index;
+}
+
 static uint8 uart_link_init_internal(void *obj_data, const void *cfg)
 {
     // 通过 data_link_init(..., cfg) 进入这里，完成 UART 链路初始化
@@ -43,16 +62,12 @@ static uint32 uart_link_read(void *obj_data, uint8 *buff, uint32 len)
     return read_len;
 }
 
-static void uart_link_set_rx_cb(void *obj_data, link_rx_callback_t cb)
-{
-    // data_link.c 中统一管理回传回调，这里不需要特别处理
-}
-
 static const data_link_ops_t uart_ops = {
     .init      = uart_link_init_internal,
     .send      = uart_link_send,
     .read      = uart_link_read,
-    .set_rx_cb = uart_link_set_rx_cb
+    .rx_isr    = uart_link_rx_isr,
+    .get_uart_index = uart_link_get_uart_index
 };
 
 const data_link_ops_t *uart_link_get_ops(void)

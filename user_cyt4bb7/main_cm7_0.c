@@ -40,11 +40,6 @@
 #include "zf_common_headfile.h"
 
 #include "init.h"
-#include "test.h"
-#include "device_manager.h"
-#include "imu.h"
-#include "receiver.h"
-#include "dispatcher.h"
 // 打开新的工程或者工程移动了位置务必执行以下操作
 // 第一步 关闭上面所有打开的文件
 // 第二步 project->clean  等待下方进度条走完
@@ -57,50 +52,17 @@
 
 int main(void)
 {
-    device_handle_t *imu_dev = NULL;
-    device_handle_t *comm_dev = NULL;
-    receiver_t wifi_receiver;
-
     clock_init(SYSTEM_CLOCK_250M); // 时钟配置及系统初始化<务必保留>
     debug_init();                  // 调试串口信息初始化
     // 此处编写用户代码 例如外设初始化代码等
 
     system_init(); // 系统初始化 例如设备初始化等<务必保留>
-    test_system(); // 系统测试 例如设备功能测试等<可选>
-
-    imu_dev = device_get(DEVICE_IMU);
-    comm_dev = device_get(DEVICE_DEBUG_UART);
-    if (comm_dev && comm_dev->device)
-    {
-        receiver_init(&wifi_receiver, (data_link_t *)comm_dev->device);
-    }
+    // test_system(); // 系统测试 例如设备功能测试等<可选>
 
     // 此处编写用户代码 例如外设初始化代码等
     while (true)
     {
-        if (comm_dev && comm_dev->device)
-        {
-            receiver_poll_task(&wifi_receiver);
-        }
-
-        dispatcher_poll_rte();
-
-        // 此处编写需要循环执行的代码
-
-        // if (imu_dev)
-        // {
-        //     imu_data_t imu_data = imu_get_data(imu_dev);
-
-        //     printf("gyro(rad/s): x=%.3f y=%.3f z=%.3f, accel(m/s^2): x=%.6f y=%.6f z=%.6f\r\n",
-        //            imu_data.gyro_x,
-        //            imu_data.gyro_y,
-        //            imu_data.gyro_z,
-        //            imu_data.accel_x,
-        //            imu_data.accel_y,
-        //            imu_data.accel_z);
-        // }
-
-        // system_delay_ms(100);
+        system_background_task();
 
         // 此处编写需要循环执行的代码
     }

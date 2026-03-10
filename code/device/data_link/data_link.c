@@ -1,6 +1,26 @@
 #include "data_link.h"
 #include <string.h>
 
+static data_link_t *s_uart_links[UART_6 + 1];
+
+static void data_link_register_uart_link(data_link_t *link)
+{
+    int32 uart_index;
+
+    if ((NULL == link) || (NULL == link->ops) || (NULL == link->ops->get_uart_index))
+    {
+        return;
+    }
+
+    uart_index = link->ops->get_uart_index(link->obj_data);
+    if ((uart_index < 0) || (uart_index > UART_6))
+    {
+        return;
+    }
+
+    s_uart_links[uart_index] = link;
+}
+
 data_link_t data_link_init(const data_link_ops_t *ops, const void *cfg)
 {
     data_link_t link;
@@ -21,6 +41,11 @@ data_link_t data_link_init(const data_link_ops_t *ops, const void *cfg)
     return link;
 }
 
+void data_link_attach(data_link_t *link)
+{
+    data_link_register_uart_link(link);
+}
+
 uint32 data_link_send(data_link_t *link, const uint8 *buff, uint32 len)
 {
     if (link && link->ops && link->ops->send)
@@ -39,14 +64,20 @@ uint32 data_link_read(data_link_t *link, uint8 *buff, uint32 len)
     return 0;
 }
 
-void data_link_set_rx_callback(data_link_t *link, link_rx_callback_t cb)
+void data_link_uart_isr(uart_index_enum uart_index)
 {
-    if (link)
+    data_link_t *link = NULL;
+
+    if ((uart_index < UART_0) || (uart_index > UART_6))
     {
-        link->rx_cb = cb;
-        if (link->ops && link->ops->set_rx_cb)
-        {
-            link->ops->set_rx_cb(link->obj_data, cb);
-        }
+        return;
     }
+
+    link = s_uart_links[uart_index];
+    if ((NULL == link) || (NULL == link->ops) || (NULL == link->ops->rx_isr))
+    {
+        return;
+    }
+
+    link->ops->rx_isr(link->obj_data);
 }

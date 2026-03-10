@@ -31,7 +31,7 @@ typedef enum
 typedef enum
 {
     RECEIVER_CMD_SYS_CTRL = 0x01, // payload: [motor_enable]
-    RECEIVER_CMD_PID_TUNE = 0x10  // payload: [id, p, i, d, out_max, int_max, sep_err, err_max, 4x flags, polarity] (45 bytes)
+    RECEIVER_CMD_PID_TUNE = 0x10  // payload: [id, p, i, d, out_max, int_max, sep_err, err_max, 4x flags, polarity] (37 bytes)
 } receiver_cmd_enum;
 
 #define RECEIVER_PID_PAYLOAD_LEN     (37)
@@ -43,6 +43,11 @@ typedef enum
 #define RECEIVER_ACK_ERROR           (0xFF)
 
 #define RECEIVER_ACK_PACKET_SIZE     (5)
+#define RECEIVER_MANAGER_MAX_INSTANCES (8)
+
+#ifndef RECEIVER_DEBUG_LOG
+#define RECEIVER_DEBUG_LOG           (0)  // 要关日志改为 0
+#endif
 
 // 面向对象的接收器句柄
 typedef struct {
@@ -62,15 +67,21 @@ typedef struct {
 uint8 receiver_init(receiver_t *receiver, data_link_t *link);
 
 //-------------------------------------------------------------------------------------------------------------------
-// 函数简介     接收器字节处理机制核心机 (一般作为 callback 丢给底层中断)
-// 参数说明     byte            接收到的单字节数据
+// 函数简介     后台服务：从绑定链路拉取数据并喂给接收器解析状态机
 //-------------------------------------------------------------------------------------------------------------------
-void receiver_byte_handler(uint8 byte);
+void receiver_service(receiver_t *receiver);
 
 //-------------------------------------------------------------------------------------------------------------------
-// 函数简介     轮询任务：用于无中断的设备（如 SPI），手动从通道中提取数据喂给解析器
+// 函数简介     兼容旧接口：等价于 receiver_service
 //-------------------------------------------------------------------------------------------------------------------
 void receiver_poll_task(receiver_t *receiver);
+
+//-------------------------------------------------------------------------------------------------------------------
+// 函数简介     多接收器管理接口：支持后台统一轮询多个独立链路
+//-------------------------------------------------------------------------------------------------------------------
+uint8 receiver_manager_register(receiver_t *receiver);
+void receiver_manager_clear(void);
+void receiver_service_all(void);
 
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     工具函数：获取接收器状态与重置
