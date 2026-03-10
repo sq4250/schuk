@@ -66,9 +66,12 @@ static void system_device_init() {
     manager.motor_lf =
         motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH13_P00_3, NC, 50, 500, 800, 0);
 
-    manager.imu = imu_init(imu660ra_get_ops(), SPI_2,
-                           SPI2_CLK_P15_2, SPI2_MOSI_P15_1, SPI2_MISO_P15_0,
-                           P15_3);
+    // manager.imu = imu_init(imu660ra_get_ops(), SPI_2,
+    //                        SPI2_CLK_P15_2, SPI2_MOSI_P15_1, SPI2_MISO_P15_0,
+    //                        P15_3);
+
+    manager.imu = imu_init(imu660ra_get_ops(), SPI_1,
+                               SPI1_CLK_P12_2, SPI1_MOSI_P12_1, SPI1_MISO_P12_0, P12_3);
     imu_set_orientation(&manager.imu, IMU_AXIS_Y_POS, IMU_AXIS_Z_POS);
     
     device_init(&manager);   
