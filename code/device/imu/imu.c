@@ -46,10 +46,9 @@ imu_obj_t imu_init(const imu_ops_t *ops, spi_index_enum spi, spi_sck_pin_enum sc
 }
 
 // 设置方向映射
-void imu_set_orientation(device_handle_t *handle, imu_axis_enum forward_axis, imu_axis_enum up_axis)
+void imu_set_orientation(imu_obj_t *imu, imu_axis_enum forward_axis, imu_axis_enum up_axis)
 {
-    if (handle == NULL || handle->device == NULL) return;
-    imu_obj_t *imu = (imu_obj_t *)handle->device;
+    if (imu == NULL) return;
     
     // 清空矩阵
     memset(imu->rot_matrix, 0, sizeof(imu->rot_matrix));

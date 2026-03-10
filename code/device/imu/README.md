@@ -56,7 +56,7 @@ void imu_remove_offset(device_handle_t *handle, imu_data_t *data);
 
 // 设置传感器物理安装方向，内部自动建立旋转矩阵
 // 映射到标准坐标系：X 正前，Y 正左，Z 正上
-void imu_set_orientation(device_handle_t *handle,
+void imu_set_orientation(imu_obj_t *imu,
                          imu_axis_enum forward_axis,
                          imu_axis_enum up_axis);
 ```
@@ -77,10 +77,8 @@ imu_obj_t my_imu = imu_init(
     P15_6
 );
 
-device_handle_t imu_handle = { .device = &my_imu };
-
 // 2. 设置安装方向（传感器印字朝前朝上时一般不需要）
-imu_set_orientation(&imu_handle, IMU_AXIS_X_POS, IMU_AXIS_Z_POS);
+imu_set_orientation(&my_imu, IMU_AXIS_X_POS, IMU_AXIS_Z_POS);
 
 // 3. 零偏校准（静置时调用一次）
 imu_init_offset(&imu_handle);

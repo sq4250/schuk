@@ -69,8 +69,9 @@ static void system_device_init() {
     manager.imu = imu_init(imu660ra_get_ops(), SPI_2,
                            SPI2_CLK_P15_2, SPI2_MOSI_P15_1, SPI2_MISO_P15_0,
                            P15_3);
-
-    device_init(&manager);
+    imu_set_orientation(&manager.imu, IMU_AXIS_Y_POS, IMU_AXIS_Z_POS);
+    
+    device_init(&manager);   
 }
 
 static void system_algo_init() {

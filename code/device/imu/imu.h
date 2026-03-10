@@ -60,7 +60,7 @@ extern "C"
     void imu_init_offset(device_handle_t *handle);
 
     // 设置IMU安装方向，以内部映射到标准系 (X正前, Y正左, Z正上)
-    void imu_set_orientation(device_handle_t *handle, imu_axis_enum forward_axis, imu_axis_enum up_axis);
+    void imu_set_orientation(imu_obj_t *imu, imu_axis_enum forward_axis, imu_axis_enum up_axis);
 
 #ifdef __cplusplus
 }
