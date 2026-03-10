@@ -70,6 +70,7 @@ void balance_control_loop(void) {
         float d_err_gyro = err_gyro - balance_controller.roll_gyro_controller.last_error;
 
         balance_controller.output_roll_gyro = pid_calculate(&balance_controller.roll_gyro_controller, err_gyro, d_err_gyro);
+        // printf("%f,%f\n", balance_controller.roll_gyro_controller.param.kp, balance_controller.actual_roll_gyro);
     }
 }
 

@@ -24,6 +24,24 @@ static uint8 receiver_calculate_checksum(const uint8 *data, uint32 len)
     return checksum;
 }
 
+#if RECEIVER_DEBUG_LOG
+static void receiver_debug_dump_bytes(const char *tag, const uint8 *data, uint32 len)
+{
+    uint32 i;
+    if ((NULL == tag) || (NULL == data))
+    {
+        return;
+    }
+
+    printf("[Receiver][%s] len=%u data:", tag, (unsigned int)len);
+    for (i = 0; i < len; i++)
+    {
+        printf(" %02X", data[i]);
+    }
+    printf("\r\n");
+}
+#endif
+
 static void receiver_send_ack(receiver_t *receiver, uint8 cmd, uint8 status)
 {
     uint8 ack_packet[RECEIVER_ACK_PACKET_SIZE];
@@ -36,6 +54,9 @@ static void receiver_send_ack(receiver_t *receiver, uint8 cmd, uint8 status)
 
     if ((NULL != receiver) && (NULL != receiver->link))
     {
+#if RECEIVER_DEBUG_LOG
+        receiver_debug_dump_bytes("ACK_TX", ack_packet, RECEIVER_ACK_PACKET_SIZE);
+#endif
         data_link_send(receiver->link, ack_packet, RECEIVER_ACK_PACKET_SIZE);
     }
 }
@@ -118,7 +139,6 @@ static uint8 receiver_apply_frame(receiver_t *receiver)
     uint8 cmd = receiver->buffer[2];
     uint8 len = receiver->buffer[3];
     const uint8 *payload = &receiver->buffer[4];
-
     switch ((receiver_cmd_enum)cmd)
     {
     case RECEIVER_CMD_SYS_CTRL:
@@ -142,6 +162,9 @@ static void receiver_consume_byte(receiver_t *recv, uint8 byte)
     case RECEIVER_STATE_IDLE:
         if (byte == RECEIVER_PACKET_HEADER_0)
         {
+#if RECEIVER_DEBUG_LOG
+            printf("[Receiver][SYNC] header0=0x%02X\r\n", byte);
+#endif
             recv->buffer[0] = byte;
             recv->buffer_index = 1;
             recv->expected_len = 0;
@@ -164,6 +187,11 @@ static void receiver_consume_byte(receiver_t *recv, uint8 byte)
         {
             if (recv->buffer[1] != RECEIVER_PACKET_HEADER_1)
             {
+#if RECEIVER_DEBUG_LOG
+                printf("[Receiver][SYNC_ERR] header1=0x%02X expected=0x%02X\r\n",
+                       recv->buffer[1],
+                       RECEIVER_PACKET_HEADER_1);
+#endif
                 recv->buffer_index = 0;
                 recv->expected_len = 0;
                 recv->state = RECEIVER_STATE_IDLE;
@@ -195,7 +223,6 @@ static void receiver_consume_byte(receiver_t *recv, uint8 byte)
             uint8 frame_checksum = recv->buffer[4 + recv->expected_len];
             uint8 calc_checksum = receiver_calculate_checksum(&recv->buffer[2], (uint32)(2 + recv->expected_len));
             uint8 cmd = recv->buffer[2];
-
             if (frame_checksum == calc_checksum)
             {
                 uint8 status = receiver_apply_frame(recv);
@@ -288,6 +315,18 @@ void receiver_service(receiver_t *receiver)
     }
 
     read_len = data_link_read(receiver->link, buffer, sizeof(buffer));
+
+#if RECEIVER_DEBUG_LOG
+    if (read_len > 0)
+    {
+        receiver_debug_dump_bytes("RX_RAW", buffer, read_len);
+        if (read_len == sizeof(buffer))
+        {
+            printf("[Receiver][WARN] rx chunk full(%u), possible pending bytes\r\n", (unsigned int)read_len);
+        }
+    }
+#endif
+
     for (i = 0; i < read_len; i++)
     {
         receiver_consume_byte(receiver, buffer[i]);

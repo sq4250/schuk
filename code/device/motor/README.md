@@ -33,6 +33,11 @@ motor_obj_t motor_init(motor_type_enum type,
 // 2) PWM+DIR 模式：duty 可正可负，符号控制方向，绝对值控制占空比
 // 说明：当 dir_pin = NC 时，会自动按 PWM-only 模式处理
 void motor_set_duty(motor_obj_t *motor, int32 duty);
+
+// 查询当前电机记录的 duty
+// PWM-only 模式返回当前 PWM 输出值
+// PWM+DIR 模式返回带符号 duty，符号表示方向
+int32 motor_get_duty(const motor_obj_t *motor);
 ```
 
 ---
@@ -47,6 +52,7 @@ motor_obj_t motor = motor_init(MOTOR_TYPE_PWM_ONLY, PWM_CH1_P01_0, NC, 500, 1000
 
 // 设置到中间油门
 motor_set_duty(&motor, 1500);
+int32 duty = motor_get_duty(&motor);
 
 // 2) 带方向引脚（正反转）
 motor_obj_t motor_bi = motor_init(MOTOR_TYPE_PWM_DIR, PWM_CH1_P01_0, P22_1, 2000, 0, 8000, 0);
@@ -56,6 +62,7 @@ motor_set_duty(&motor_bi, 3000);
 
 // 反转
 motor_set_duty(&motor_bi, -3000);
+int32 bidir_duty = motor_get_duty(&motor_bi);
 
 // 设置到最大（超出范围会被自动限幅）
 motor_set_duty(&motor, 9999); // 实际输出 max_duty = 2000

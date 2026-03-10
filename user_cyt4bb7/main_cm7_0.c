@@ -40,6 +40,8 @@
 #include "zf_common_headfile.h"
 #include "receiver.h"
 #include "attitude.h"
+#include "device_manager.h"
+#include "motor.h"
 
 #include "init.h"
 // 打开新的工程或者工程移动了位置务必执行以下操作
@@ -59,12 +61,23 @@ int main(void)
 
     system_init(); // 系统初始化 例如设备初始化等<务必保留>
     // test_system(); // 系统测试 例如设备功能测试等<可选>
-
+    
     while (true)
     {
         receiver_service_all();
-        printf("%f,%f,%f\n", attitude_get_roll(), attitude_get_pitch(), attitude_get_yaw());
+        // motor_obj_t *motor_lf = (motor_obj_t *)device_get(DEVICE_MOTOR_LF)->device;
+        // motor_obj_t *motor_lb = (motor_obj_t *)device_get(DEVICE_MOTOR_LB)->device;
+        // motor_obj_t *motor_rf = (motor_obj_t *)device_get(DEVICE_MOTOR_RF)->device;
+        // motor_obj_t *motor_rb = (motor_obj_t *)device_get(DEVICE_MOTOR_RB)->device;
+
+        // printf("duty lf=%ld lb=%ld rf=%ld rb=%ld\n",
+        //        motor_get_duty(motor_lf),
+        //        motor_get_duty(motor_lb),
+        //        motor_get_duty(motor_rf),
+        //        motor_get_duty(motor_rb));
         system_delay_ms(100);
+        // printf("%f,%f,%f\n", attitude_get_roll(), attitude_get_pitch(), attitude_get_yaw());
+        // system_delay_ms(100);
     }
 }
 

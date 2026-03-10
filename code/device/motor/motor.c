@@ -23,6 +23,7 @@ motor_obj_t motor_init(motor_type_enum type,
     motor.dir_reverse = 0;
     motor.min_duty = min_duty;
     motor.max_duty = max_duty;
+    motor.current_duty = 0;
     motor.status = 0;
 
     if ((type == MOTOR_TYPE_PWM_DIR) && (dir_pin != NC))
@@ -30,6 +31,7 @@ motor_obj_t motor_init(motor_type_enum type,
         motor.use_dir = 1;
         motor.dir_reverse = (dir_reverse != 0);
         motor.min_duty = 0;
+        motor.current_duty = 0;
 
         pwm_init(motor.pwm_pin, motor.freq, 0);
         if (motor.use_dir)
@@ -43,6 +45,7 @@ motor_obj_t motor_init(motor_type_enum type,
         motor.dir_pin = NC;
         motor.use_dir = 0;
         motor.dir_reverse = 0;
+        motor.current_duty = (int32)min_duty;
         pwm_init(motor.pwm_pin, motor.freq, min_duty);
     }
 
@@ -71,11 +74,23 @@ void motor_set_duty(motor_obj_t *motor, int32 duty)
 
         gpio_set_level(motor->dir_pin, dir_level);
         pwm_set_duty(motor->pwm_pin, (uint32)abs_duty);
+        motor->current_duty = (duty >= 0) ? abs_duty : -abs_duty;
         return;
     }
 
     CLAMP(duty, (int32)motor->min_duty, (int32)motor->max_duty);
     pwm_set_duty(motor->pwm_pin, (uint32)duty);
+    motor->current_duty = duty;
+}
+
+int32 motor_get_duty(const motor_obj_t *motor)
+{
+    if ((motor == NULL) || (motor->status == 0))
+    {
+        return 0;
+    }
+
+    return motor->current_duty;
 }
 
 // #if 0

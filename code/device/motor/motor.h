@@ -15,6 +15,7 @@ typedef struct
     uint8 dir_reverse;
     uint32 min_duty;
     uint32 max_duty;
+    int32 current_duty;
 } motor_obj_t;
 
 typedef enum
@@ -32,5 +33,6 @@ motor_obj_t motor_init(motor_type_enum type,
                        uint8 dir_reverse);
 
 void motor_set_duty(motor_obj_t *motor, int32 duty);
+int32 motor_get_duty(const motor_obj_t *motor);
 
 #endif

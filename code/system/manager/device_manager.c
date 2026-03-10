@@ -2,45 +2,47 @@
 #include "motor.h"
 #include "imu.h"
 
-static device_manager_t manager;
+static device_manager_t *s_manager = NULL;
 static device_handle_t handles[DEVICE_COUNT];
 
 // ========== 设备管理器实现 ==========
 
 void device_init(device_manager_t *manager_ptr)
 {
-    if (manager_ptr != NULL)
+    if (NULL == manager_ptr)
     {
-        manager = *manager_ptr;
+        return;
     }
 
+    s_manager = manager_ptr;
+
     // 初始化时静态绑定设备句柄，实现提取时 O(1) 纯数组索引性能
-    handles[DEVICE_MOTOR_LF].device = &manager.motor_lf;
+    handles[DEVICE_MOTOR_LF].device = &s_manager->motor_lf;
     handles[DEVICE_MOTOR_LF].type = DEVICE_MOTOR_LF;
 
-    handles[DEVICE_MOTOR_LB].device = &manager.motor_lb;
+    handles[DEVICE_MOTOR_LB].device = &s_manager->motor_lb;
     handles[DEVICE_MOTOR_LB].type = DEVICE_MOTOR_LB;
 
-    handles[DEVICE_MOTOR_RF].device = &manager.motor_rf;
+    handles[DEVICE_MOTOR_RF].device = &s_manager->motor_rf;
     handles[DEVICE_MOTOR_RF].type = DEVICE_MOTOR_RF;
 
-    handles[DEVICE_MOTOR_RB].device = &manager.motor_rb;
+    handles[DEVICE_MOTOR_RB].device = &s_manager->motor_rb;
     handles[DEVICE_MOTOR_RB].type = DEVICE_MOTOR_RB;
 
-    handles[DEVICE_IMU].device = &manager.imu;
+    handles[DEVICE_IMU].device = &s_manager->imu;
     handles[DEVICE_IMU].type = DEVICE_IMU;
 
-    handles[DEVICE_COMM].device = &manager.comm;
+    handles[DEVICE_COMM].device = &s_manager->comm;
     handles[DEVICE_COMM].type = DEVICE_COMM;
 
-    handles[DEVICE_DEBUG_UART].device = &manager.debug_uart;
+    handles[DEVICE_DEBUG_UART].device = &s_manager->debug_uart;
     handles[DEVICE_DEBUG_UART].type = DEVICE_DEBUG_UART;
 
-    handles[DEVICE_DISPLAY].device = &manager.display;
+    handles[DEVICE_DISPLAY].device = &s_manager->display;
     handles[DEVICE_DISPLAY].type = DEVICE_DISPLAY;
 
-    data_link_attach(&manager.comm);
-    data_link_attach(&manager.debug_uart);
+    data_link_attach(&s_manager->comm);
+    data_link_attach(&s_manager->debug_uart);
 }
 
 // 获取设备句柄（统一类型，无需知道具体设备类型）
