@@ -9,17 +9,15 @@
  ******************************************************************************/
 typedef struct
 {
-    float kp;
-    float ki;
-    float kd;
-    float kp2;   // 二次项系数 (可选)
-    float kd_ff; // 前馈微分系数 (可选)
+    volatile float kp;
+    volatile float ki;
+    volatile float kd;
 
     // 限幅参数
-    float output_max;               // 输出限幅
-    float integrate_max;            // 积分限幅
-    float integrate_separation_err; // 积分分离阈值
-    float err_max;                  // 误差限幅
+    volatile float output_max;               // 输出限幅
+    volatile float integrate_max;            // 积分限幅
+    volatile float integrate_separation_err; // 积分分离阈值
+    volatile float err_max;                  // 误差限幅
 
     // 功能标志位
     vuint8 output_limit_flag;
@@ -28,7 +26,7 @@ typedef struct
     vuint8 err_limit_flag;
 
     // 极性: 1.0 或 -1.0
-    float polarity;
+    volatile float polarity;
 
     // 执行周期 (ms)
     // 用于分频控制与积分项dt计算
@@ -73,22 +71,22 @@ typedef struct
  * @param pid 状态结构体指针
  * @param param 配置结构体指针（直接进行值拷贝），传NULL则全清零
  */
-void pid_init(pid_t *pid, const pid_param_t *param);
+void pid_init(volatile pid_t *pid, const pid_param_t *param);
 
 /**
  * @brief 在线修改 PID 三项参数，不改变历史积分与误差
  */
-void pid_tune(pid_t *pid, float kp, float ki, float kd);
+void pid_tune(volatile pid_t *pid, float kp, float ki, float kd);
 
 /**
  * @brief 动态调节限幅参数
  */
-void pid_set_limits(pid_t *pid, float output_max, float integrate_max, float err_max);
+void pid_set_limits(volatile pid_t *pid, float output_max, float integrate_max, float err_max);
 
 /**
  * @brief 复位PID内部状态 (清空历史误差、积分等)
  */
-void pid_reset(pid_t *pid);
+void pid_reset(volatile pid_t *pid);
 
 /**
  * @brief PID核心计算函数
@@ -101,6 +99,6 @@ void pid_reset(pid_t *pid);
  * @param d_err 当前误差微分 (可以是被滤波处理后的)
  * @return 控制输出
  */
-float pid_calculate(pid_t *pid, float err, float d_err);
+float pid_calculate(volatile pid_t *pid, float err, float d_err);
 
 #endif

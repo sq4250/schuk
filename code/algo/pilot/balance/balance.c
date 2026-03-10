@@ -3,7 +3,7 @@
 #include "attitude.h"
 #include "device_manager.h"
 
-static balance_controller_t balance_controller;
+static volatile balance_controller_t balance_controller;
 static device_handle_t *imu_dev = NULL;
 
 void balance_init(void) {
@@ -70,7 +70,7 @@ void balance_control_loop(void) {
         float d_err_gyro = err_gyro - balance_controller.roll_gyro_controller.last_error;
 
         balance_controller.output_roll_gyro = pid_calculate(&balance_controller.roll_gyro_controller, err_gyro, d_err_gyro);
-        // printf("%f,%f\n", balance_controller.roll_gyro_controller.param.kp, balance_controller.actual_roll_gyro);
+        // printf("%f\n", balance_controller.output_roll_gyro);
     }
 }
 
@@ -107,4 +107,20 @@ void balance_set_roll_angle_pid(const pid_param_t *param) {
 void balance_set_roll_gyro_pid(const pid_param_t *param) {
     if (param == NULL) return;
     balance_controller.roll_gyro_controller.param = *param;
+}
+
+volatile pid_param_t * balance_get_pitch_angle_pid(void) {
+    return &balance_controller.pitch_angle_controller.param;
+}
+
+volatile pid_param_t * balance_get_pitch_gyro_pid(void) {
+    return &balance_controller.pitch_gyro_controller.param;
+}
+
+volatile pid_param_t * balance_get_roll_angle_pid(void) {
+    return &balance_controller.roll_angle_controller.param;
+}
+
+volatile pid_param_t * balance_get_roll_gyro_pid(void) {
+    return &balance_controller.roll_gyro_controller.param;
 }

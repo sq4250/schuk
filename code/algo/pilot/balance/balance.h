@@ -33,5 +33,10 @@ void balance_set_pitch_gyro_pid(const pid_param_t *param);
 void balance_set_roll_angle_pid(const pid_param_t *param);
 void balance_set_roll_gyro_pid(const pid_param_t *param);
 
+volatile pid_param_t * balance_get_pitch_angle_pid(void);
+volatile pid_param_t * balance_get_pitch_gyro_pid(void);
+volatile pid_param_t * balance_get_roll_angle_pid(void);
+volatile pid_param_t * balance_get_roll_gyro_pid(void);
+
 #endif
 

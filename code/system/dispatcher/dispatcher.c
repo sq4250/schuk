@@ -44,6 +44,17 @@ bool dispatcher_set_pid(const rte_pid_tune_t *pid)
         return false;
     }
 
+    switch (pid->id)
+    {
+    case PID_ID_PITCH_ANGLE: param = *balance_get_pitch_angle_pid(); break;
+    case PID_ID_PITCH_GYRO:  param = *balance_get_pitch_gyro_pid(); break;
+    case PID_ID_ROLL_ANGLE:  param = *balance_get_roll_angle_pid(); break;
+    case PID_ID_ROLL_GYRO:   param = *balance_get_roll_gyro_pid();  break;
+    case PID_ID_TURN_ANGLE:  param = *turn_get_angle_pid();         break;
+    case PID_ID_TURN_GYRO:   param = *turn_get_gyro_pid();          break;
+    default: return false;
+    }
+
     param.kp = pid->p;
     param.ki = pid->i;
     param.kd = pid->d;
@@ -56,6 +67,7 @@ bool dispatcher_set_pid(const rte_pid_tune_t *pid)
     param.integrate_separation_flag = pid->integrate_separation_flag;
     param.err_limit_flag = pid->err_limit_flag;
     param.polarity = pid->polarity;
+    param.period = pid->period;
 
     switch (pid->id)
     {

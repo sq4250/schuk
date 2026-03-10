@@ -24,5 +24,8 @@ void turn_set_target(float target_angle, float target_gyro);
 void turn_set_angle_pid(const pid_param_t *param);
 void turn_set_gyro_pid(const pid_param_t *param);
 
+pid_param_t * turn_get_angle_pid(void);
+pid_param_t * turn_get_gyro_pid(void);
+
 #endif
 

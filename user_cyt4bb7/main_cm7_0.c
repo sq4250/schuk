@@ -42,7 +42,8 @@
 #include "attitude.h"
 #include "device_manager.h"
 #include "motor.h"
-
+#include "balance.h"
+#include "imu.h"
 #include "init.h"
 // 打开新的工程或者工程移动了位置务必执行以下操作
 // 第一步 关闭上面所有打开的文件
@@ -75,8 +76,17 @@ int main(void)
         //        motor_get_duty(motor_lb),
         //        motor_get_duty(motor_rf),
         //        motor_get_duty(motor_rb));
+        // printf("main: %f\n", balance_get_roll_gyro_pid()->kp);
         system_delay_ms(100);
         // printf("%f,%f,%f\n", attitude_get_roll(), attitude_get_pitch(), attitude_get_yaw());
+        // printf("%f,%f,%f\n", attitude_get_imu_data().gyro_x, attitude_get_imu_data().gyro_y, attitude_get_imu_data().gyro_z);
+        // 输出陀螺仪数据
+        device_handle_t *imu_dev = device_get(DEVICE_IMU);
+        if (imu_dev) {
+            imu_data_t imu_data;
+            imu_data = imu_get_data(imu_dev);
+            printf("IMU Gyro: x=%f, y=%f, z=%f\n", imu_data.gyro_x, imu_data.gyro_y, imu_data.gyro_z);
+        }
         // system_delay_ms(100);
     }
 }

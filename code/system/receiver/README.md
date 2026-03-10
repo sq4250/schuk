@@ -8,7 +8,7 @@
 - 帧头：`0xAA 0x55`
 - 命令：
   - `0x01`：系统控制，payload 1 字节，`motor_enabled`
-  - `0x10`：PID 参数，payload 37 字节
+- `0x10`：PID 参数，payload 41 字节
 - 校验：对 `[cmd][len][payload...]` 做逐字节异或
 - 应答帧：`0xBB 0x66 [cmd] [status] [checksum]`
 

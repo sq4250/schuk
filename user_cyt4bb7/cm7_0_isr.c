@@ -44,6 +44,7 @@
 #include "data_link.h"
 #include "pilot.h"
 #include "attitude.h"
+#include "balance.h"
 
 
 // **************************** PIT中断函数 ****************************

@@ -68,6 +68,7 @@ typedef struct {
     uint8_t err_limit_flag;
     
     float polarity;
+    int32_t period;
 } rte_pid_tune_t;
 
 // 主题：系统控制命令

@@ -116,6 +116,10 @@ static uint8 receiver_handle_pid_tune_cmd(const uint8 *payload, uint8 len)
     tune.integrate_separation_flag = payload[31];
     tune.err_limit_flag = payload[32];
     tune.polarity = receiver_decode_float_le(&payload[33]);
+    
+    int32 period_val;
+    memcpy(&period_val, &payload[37], sizeof(int32));
+    tune.period = period_val;
 
     if (!dispatcher_set_pid(&tune))
     {

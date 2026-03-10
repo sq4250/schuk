@@ -61,3 +61,11 @@ void turn_set_gyro_pid(const pid_param_t *param) {
     if (param == NULL) return;
     turn_controller.turn_gyro_controller.param = *param;
 }
+
+pid_param_t * turn_get_angle_pid(void) {
+    return &turn_controller.turn_angle_controller.param;
+}
+
+pid_param_t * turn_get_gyro_pid(void) {
+    return &turn_controller.turn_gyro_controller.param;
+}

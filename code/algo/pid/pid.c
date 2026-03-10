@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <string.h>
 
-void pid_init(pid_t *pid, const pid_param_t *param)
+void pid_init(volatile pid_t *pid, const pid_param_t *param)
 {
     if (pid == NULL)
         return;
@@ -16,13 +16,15 @@ void pid_init(pid_t *pid, const pid_param_t *param)
     }
     else
     {
-        memset(&pid->param, 0, sizeof(pid_param_t));
+        pid_param_t zero_param;
+        memset(&zero_param, 0, sizeof(pid_param_t));
+        pid->param = zero_param;
     }
 
     pid_reset(pid); // 复位运行状态
 }
 
-void pid_tune(pid_t *pid, float kp, float ki, float kd)
+void pid_tune(volatile pid_t *pid, float kp, float ki, float kd)
 {
     if (pid == NULL)
         return;
@@ -31,7 +33,7 @@ void pid_tune(pid_t *pid, float kp, float ki, float kd)
     pid->param.kd = kd;
 }
 
-void pid_set_limits(pid_t *pid, float output_max, float integrate_max, float err_max)
+void pid_set_limits(volatile pid_t *pid, float output_max, float integrate_max, float err_max)
 {
     if (pid == NULL)
         return;
@@ -45,7 +47,7 @@ void pid_set_limits(pid_t *pid, float output_max, float integrate_max, float err
     pid->param.err_limit_flag = 1;
 }
 
-void pid_reset(pid_t *pid)
+void pid_reset(volatile pid_t *pid)
 {
     if (pid == NULL)
         return;
@@ -64,12 +66,12 @@ void pid_reset(pid_t *pid)
     pid->last_output = 0.0f;
 }
 
-float pid_calculate(pid_t *pid, float err, float d_err)
+float pid_calculate(volatile pid_t *pid, float err, float d_err)
 {
     if (pid == NULL)
         return 0.0f;
 
-    pid_param_t *cfg = &pid->param; // 获取内部控制参数
+    volatile pid_param_t *cfg = &pid->param; // 获取内部控制参数
 
     // 计算实际用于微分积分的时间差(s)
     // 既然已经在内部做了解耦，积分的 dt 其实就是 cfg->period (转化为秒)
