@@ -38,6 +38,8 @@
 #if defined(ZF_PLATFORM_CYT4BB7) && defined(CY_CORE_CM7_0)
 
 #include "zf_common_headfile.h"
+#include "receiver.h"
+#include "attitude.h"
 
 #include "init.h"
 // 打开新的工程或者工程移动了位置务必执行以下操作
@@ -54,17 +56,15 @@ int main(void)
 {
     clock_init(SYSTEM_CLOCK_250M); // 时钟配置及系统初始化<务必保留>
     debug_init();                  // 调试串口信息初始化
-    // 此处编写用户代码 例如外设初始化代码等
 
     system_init(); // 系统初始化 例如设备初始化等<务必保留>
     // test_system(); // 系统测试 例如设备功能测试等<可选>
 
-    // 此处编写用户代码 例如外设初始化代码等
     while (true)
     {
-        system_background_task();
-
-        // 此处编写需要循环执行的代码
+        receiver_service_all();
+        printf("%f,%f,%f\n", attitude_get_roll(), attitude_get_pitch(), attitude_get_yaw());
+        system_delay_ms(100);
     }
 }
 
