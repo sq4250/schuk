@@ -1,6 +1,6 @@
 ﻿# Receiver Module
 
-`receiver` 负责从单个 `data_link_t` 拉取字节流、解析协议帧，并把结果写入 `RTE`。
+`receiver` 负责从单个 `data_link_t` 拉取字节流、解析协议帧，并把结果下发给 `dispatcher`。
 每个 `receiver_t` 只绑定一个链路；如果同时有多个串口/链路输入，就创建多个 `receiver_t`，在后台统一轮询。
 
 ## 当前协议
@@ -46,7 +46,6 @@ receiver_manager_register(&comm_receiver);
 while (true)
 {
     receiver_service_all();
-    dispatcher_poll_rte();
 }
 ```
 

@@ -28,11 +28,9 @@ float balance_get_roll_output(void);
 // ---------------- 调参与控制接口 ----------------
 // 设置目标姿态
 void balance_set_target(float target_pitch, float target_roll);
-
-// 获取 PID 参数对象进行在线调参
-pid_param_t* balance_get_pitch_angle_param(void);
-pid_param_t* balance_get_pitch_gyro_param(void);
-pid_param_t* balance_get_roll_angle_param(void);
-pid_param_t* balance_get_roll_gyro_param(void);
+void balance_set_pitch_angle_pid(const pid_param_t *param);
+void balance_set_pitch_gyro_pid(const pid_param_t *param);
+void balance_set_roll_angle_pid(const pid_param_t *param);
+void balance_set_roll_gyro_pid(const pid_param_t *param);
 
 #endif

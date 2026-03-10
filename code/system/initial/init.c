@@ -81,5 +81,4 @@ void system_init(void)
 void system_background_task(void)
 {
     receiver_service_all();
-    dispatcher_poll_rte();
 }

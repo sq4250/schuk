@@ -52,10 +52,12 @@ void turn_set_target(float target_angle, float target_gyro) {
     turn_controller.target_gyro = target_gyro;
 }
 
-pid_param_t* turn_get_angle_param(void) {
-    return &turn_controller.turn_angle_controller.param;
+void turn_set_angle_pid(const pid_param_t *param) {
+    if (param == NULL) return;
+    turn_controller.turn_angle_controller.param = *param;
 }
 
-pid_param_t* turn_get_gyro_param(void) {
-    return &turn_controller.turn_gyro_controller.param;
+void turn_set_gyro_pid(const pid_param_t *param) {
+    if (param == NULL) return;
+    turn_controller.turn_gyro_controller.param = *param;
 }

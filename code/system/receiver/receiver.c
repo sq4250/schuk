@@ -6,7 +6,7 @@
 #include "receiver.h"
 #include <stdio.h>
 #include <string.h>
-#include "rte.h"
+#include "dispatcher.h"
 
 static receiver_t *s_receivers[RECEIVER_MANAGER_MAX_INSTANCES];
 static uint32 s_receiver_count = 0;
@@ -57,7 +57,10 @@ static uint8 receiver_handle_sys_ctrl_cmd(const uint8 *payload, uint8 len)
     }
 
     sys_cmd.motor_enabled = payload[0];
-    rte_write_sys_cmd(&sys_cmd);
+    if (!dispatcher_set_sys_cmd(&sys_cmd))
+    {
+        return RECEIVER_ACK_ERROR;
+    }
 
 #if RECEIVER_DEBUG_LOG
     printf("[SYS CMD] motor_enabled: %d\r\n", sys_cmd.motor_enabled);
@@ -93,7 +96,10 @@ static uint8 receiver_handle_pid_tune_cmd(const uint8 *payload, uint8 len)
     tune.err_limit_flag = payload[32];
     tune.polarity = receiver_decode_float_le(&payload[33]);
 
-    rte_write_pid_tune(&tune);
+    if (!dispatcher_set_pid(&tune))
+    {
+        return RECEIVER_ACK_ERROR;
+    }
 
 #if RECEIVER_DEBUG_LOG
     printf("[PID CMD] id: %d, p: %.3f, i: %.3f, d: %.3f\r\n", tune.id, tune.p, tune.i, tune.d);

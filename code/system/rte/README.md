@@ -87,15 +87,18 @@ void on_uart_received(float p_val, float y_val) {
 **最佳实践：前后台分离架构（Foreground / Background）**
 如果底层算法（如底盘 PID、姿态计算）运行在极高频的硬实时中断（如 `1ms` 的 `polit_control_loop`）中，我们**强烈建议**不要在 1ms 中断里直接调用 `rte_read`（虽说开销很小，但在架构上污染了硬实时计算）。
 
-**推荐的做法是**：借助于后台独立任务（如 `dispatcher_poll_rte()`）来“搬运”数据。
+**推荐的做法是**：借助于后台独立任务或桥接层来“搬运”数据；如果某条链路天然就是命令型直达，也可以直接调用对应模块的 `set` 接口。
 
 ```c
-#include "dispatcher.h"
+#include "rte.h"
 
 // 这个函数放在 main.c 的 while(1) 后台死循环中执行
 void app_task(void) {
-    // dispatcher 内部读取 RTE 并分发到具体控制模块
-    dispatcher_poll_rte();
+    rte_gimbal_target_t target;
+
+    if (rte_read_gimbal_target(&target)) {
+        gimbal_set_target(target.pitch, target.yaw);
+    }
 }
 ```
 

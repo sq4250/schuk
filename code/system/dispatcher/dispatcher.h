@@ -2,9 +2,9 @@
 #define _SYSTEM_DISPATCHER_DISPATCHER_H_
 
 #include "rte.h"
+#include "stdbool.h"
 
-void dispatcher_apply_pid(const rte_pid_tune_t *pid);
-void dispatcher_apply_sys_cmd(const rte_sys_cmd_t *cmd);
-void dispatcher_poll_rte(void);
+bool dispatcher_set_pid(const rte_pid_tune_t *pid);
+bool dispatcher_set_sys_cmd(const rte_sys_cmd_t *cmd);
 
 #endif // _SYSTEM_DISPATCHER_DISPATCHER_H_
