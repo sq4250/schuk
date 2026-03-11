@@ -4,8 +4,29 @@
 #include "zf_driver_delay.h"
 #include "zf_driver_spi.h"
 #include "zf_driver_gpio.h"
+#include "utils.h"
 #include <string.h>
 #include <math.h>
+
+static const imu660rc_config_t k_imu660rc_factory_default_config = {
+    .acc_range = IMU660RC_ACC_SAMPLE_SGN_8G,
+    .gyro_range = IMU660RC_GYRO_SAMPLE_SGN_2000DPS,
+    .quaternion_rate = IMU660RC_QUATERNION_480HZ,
+    .gyro_lpf1_enable = 1,
+    .acc_lpf2_enable = 1,
+    .ctrl4_value = 0x08,
+    .emb_func_cfg_value = 0x30,
+};
+
+static imu660rc_config_t g_imu660rc_default_config = {
+    .acc_range = IMU660RC_ACC_SAMPLE_SGN_8G,
+    .gyro_range = IMU660RC_GYRO_SAMPLE_SGN_2000DPS,
+    .quaternion_rate = IMU660RC_QUATERNION_480HZ,
+    .gyro_lpf1_enable = 1,
+    .acc_lpf2_enable = 1,
+    .ctrl4_value = 0x08,
+    .emb_func_cfg_value = 0x30,
+};
 
 // ============================================================================
 // SPI 底层通信
@@ -46,52 +67,6 @@ static void imu660rc_read_registers(const imu660rc_obj_t *imu, vuint8 reg, vuint
 }
 
 // ============================================================================
-// Half-precision float16 → float32 转换
-// ============================================================================
-static float imu660rc_half_to_float(vuint16 half)
-{
-    uint32 sign = (half >> 15) & 0x01;
-    uint32 exponent = (half >> 10) & 0x1F;
-    uint32 mantissa = half & 0x03FF;
-    uint32 f;
-
-    if (exponent == 0)
-    {
-        if (mantissa == 0)
-        {
-            // ±0
-            f = sign << 31;
-        }
-        else
-        {
-            // 非规范化数
-            exponent = 1;
-            while (!(mantissa & 0x0400))
-            {
-                mantissa <<= 1;
-                exponent--;
-            }
-            mantissa &= 0x03FF;
-            f = (sign << 31) | ((exponent + 127 - 15) << 23) | (mantissa << 13);
-        }
-    }
-    else if (exponent == 31)
-    {
-        // Inf / NaN
-        f = (sign << 31) | 0x7F800000 | (mantissa << 13);
-    }
-    else
-    {
-        // 规范化数
-        f = (sign << 31) | ((exponent + 127 - 15) << 23) | (mantissa << 13);
-    }
-
-    float result;
-    memcpy(&result, &f, sizeof(float));
-    return result;
-}
-
-// ============================================================================
 // 设备自检
 // ============================================================================
 static vuint8 imu660rc_self_check(const imu660rc_obj_t *imu)
@@ -111,12 +86,200 @@ static vuint8 imu660rc_self_check(const imu660rc_obj_t *imu)
     return 0;
 }
 
+void imu660rc_get_default_config(imu660rc_config_t *config)
+{
+    if (!config)
+    {
+        return;
+    }
+
+    *config = g_imu660rc_default_config;
+}
+
+void imu660rc_set_default_config(const imu660rc_config_t *config)
+{
+    if (!config)
+    {
+        g_imu660rc_default_config = k_imu660rc_factory_default_config;
+        return;
+    }
+
+    g_imu660rc_default_config = *config;
+}
+
+static void imu660rc_resolve_config(const imu660rc_config_t *config, imu660rc_config_t *effective_config)
+{
+    if (!effective_config)
+    {
+        return;
+    }
+
+    if (config)
+    {
+        *effective_config = *config;
+    }
+    else
+    {
+        imu660rc_get_default_config(effective_config);
+    }
+}
+
+static vuint8 imu660rc_apply_acc_range_config(imu660rc_obj_t *imu, imu660rc_acc_sample_config acc_range)
+{
+    switch (acc_range)
+    {
+    case IMU660RC_ACC_SAMPLE_SGN_2G:
+        imu660rc_write_register(imu, IMU660RC_CTRL8, 0x00);
+        imu->transition_factor[0] = 16393.4f;
+        break;
+    case IMU660RC_ACC_SAMPLE_SGN_4G:
+        imu660rc_write_register(imu, IMU660RC_CTRL8, 0x01);
+        imu->transition_factor[0] = 8196.7f;
+        break;
+    case IMU660RC_ACC_SAMPLE_SGN_8G:
+        imu660rc_write_register(imu, IMU660RC_CTRL8, 0x02);
+        imu->transition_factor[0] = 4098.4f;
+        break;
+    case IMU660RC_ACC_SAMPLE_SGN_16G:
+        imu660rc_write_register(imu, IMU660RC_CTRL8, 0x03);
+        imu->transition_factor[0] = 2049.2f;
+        break;
+    default:
+        zf_log(0, "IMU660RC_ACC_SAMPLE set error.");
+        return 1;
+    }
+
+    return 0;
+}
+
+static vuint8 imu660rc_apply_gyro_range_config(imu660rc_obj_t *imu, imu660rc_gyro_sample_config gyro_range)
+{
+    switch (gyro_range)
+    {
+    case IMU660RC_GYRO_SAMPLE_SGN_125DPS:
+        imu660rc_write_register(imu, IMU660RC_CTRL6, 0x00);
+        imu->transition_factor[1] = 228.6f;
+        break;
+    case IMU660RC_GYRO_SAMPLE_SGN_250DPS:
+        imu660rc_write_register(imu, IMU660RC_CTRL6, 0x01);
+        imu->transition_factor[1] = 114.3f;
+        break;
+    case IMU660RC_GYRO_SAMPLE_SGN_500DPS:
+        imu660rc_write_register(imu, IMU660RC_CTRL6, 0x02);
+        imu->transition_factor[1] = 57.1f;
+        break;
+    case IMU660RC_GYRO_SAMPLE_SGN_1000DPS:
+        imu660rc_write_register(imu, IMU660RC_CTRL6, 0x03);
+        imu->transition_factor[1] = 28.6f;
+        break;
+    case IMU660RC_GYRO_SAMPLE_SGN_2000DPS:
+        imu660rc_write_register(imu, IMU660RC_CTRL6, 0x04);
+        imu->transition_factor[1] = 14.3f;
+        break;
+    case IMU660RC_GYRO_SAMPLE_SGN_4000DPS:
+        imu660rc_write_register(imu, IMU660RC_CTRL6, 0x0C);
+        imu->transition_factor[1] = 7.1f;
+        break;
+    default:
+        zf_log(0, "IMU660RC_GYRO_SAMPLE set error.");
+        return 1;
+    }
+
+    return 0;
+}
+
+static vuint8 imu660rc_apply_range_config(imu660rc_obj_t *imu, const imu660rc_config_t *config)
+{
+    if (imu660rc_apply_acc_range_config(imu, config->acc_range))
+    {
+        return 1;
+    }
+
+    return imu660rc_apply_gyro_range_config(imu, config->gyro_range);
+}
+
+static void imu660rc_set_embedded_access(const imu660rc_obj_t *imu, vuint8 enable)
+{
+    imu660rc_write_register(imu, IMU660RC_FUNC_CFG_ACCESS, enable ? 0x80 : 0x00);
+}
+
+static void imu660rc_apply_base_odr_config(imu660rc_obj_t *imu)
+{
+    imu660rc_write_register(imu, IMU660RC_CTRL1, 0x07);
+    imu660rc_write_register(imu, IMU660RC_CTRL2, 0x07);
+}
+
+static void imu660rc_apply_filter_config(imu660rc_obj_t *imu, const imu660rc_config_t *config)
+{
+    imu660rc_write_register(imu, IMU660RC_CTRL7, config->gyro_lpf1_enable ? 0x01 : 0x00);
+    imu660rc_write_register(imu, IMU660RC_CTRL9, config->acc_lpf2_enable ? 0x08 : 0x00);
+}
+
+static void imu660rc_disable_quaternion_output(imu660rc_obj_t *imu)
+{
+    imu660rc_apply_base_odr_config(imu);
+    imu660rc_write_register(imu, IMU660RC_CTRL4, 0x00);
+    imu660rc_write_register(imu, IMU660RC_EMB_FUNC_CFG, 0x00);
+    imu660rc_write_register(imu, IMU660RC_FIFO_CTRL3, 0x00);
+    imu660rc_write_register(imu, IMU660RC_FIFO_CTRL4, 0x00);
+
+    imu660rc_set_embedded_access(imu, 1);
+    imu660rc_write_register(imu, IMU660RC_SFLP_ODR, 0x00);
+    imu660rc_write_register(imu, IMU660RC_EMB_FUNC_EN_A, 0x00);
+    imu660rc_write_register(imu, IMU660RC_EMB_FUNC_FIFO_EN_A, 0x00);
+    imu660rc_write_register(imu, IMU660RC_EMB_FUNC_INIT_A, 0x00);
+    imu660rc_set_embedded_access(imu, 0);
+}
+
+static void imu660rc_enable_quaternion_output(imu660rc_obj_t *imu, const imu660rc_config_t *config)
+{
+    vuint8 odr_value = (vuint8)(0x10 | (config->quaternion_rate + 3));
+    vuint8 sflp_odr = (vuint8)(0x43 | (config->quaternion_rate << 3));
+
+    imu660rc_write_register(imu, IMU660RC_CTRL4, config->ctrl4_value);
+    imu660rc_write_register(imu, IMU660RC_EMB_FUNC_CFG, config->emb_func_cfg_value);
+    imu660rc_write_register(imu, IMU660RC_CTRL1, odr_value);
+    imu660rc_write_register(imu, IMU660RC_CTRL2, odr_value);
+    imu660rc_write_register(imu, IMU660RC_FIFO_CTRL3, 0x77);
+    imu660rc_write_register(imu, IMU660RC_FIFO_CTRL4, 0x06);
+
+    imu660rc_set_embedded_access(imu, 1);
+    imu660rc_write_register(imu, IMU660RC_SFLP_ODR, sflp_odr);
+    imu660rc_write_register(imu, IMU660RC_EMB_FUNC_EN_A, 0x04);
+    imu660rc_write_register(imu, IMU660RC_EMB_FUNC_FIFO_EN_A, 0x01);
+    imu660rc_write_register(imu, IMU660RC_EMB_FUNC_INIT_A, 0x02);
+    imu660rc_set_embedded_access(imu, 0);
+}
+
+static void imu660rc_apply_quaternion_config(imu660rc_obj_t *imu, const imu660rc_config_t *config)
+{
+    if (IMU660RC_QUATERNION_DISABLE == config->quaternion_rate)
+    {
+        imu660rc_disable_quaternion_output(imu);
+        return;
+    }
+
+    imu660rc_enable_quaternion_output(imu, config);
+}
+
 // ============================================================================
 // 初始化
 // ============================================================================
 imu660rc_obj_t imu_imu660rc_init(spi_index_enum spi, spi_sck_pin_enum sck, spi_mosi_pin_enum mosi, spi_miso_pin_enum miso, gpio_pin_enum cs, imu660rc_acc_sample_config acc_range, imu660rc_gyro_sample_config gyro_range)
 {
+    imu660rc_config_t config;
+
+    imu660rc_get_default_config(&config);
+    config.acc_range = acc_range;
+    config.gyro_range = gyro_range;
+
+    return imu_imu660rc_init_with_config(spi, sck, mosi, miso, cs, &config);
+}
+
+imu660rc_obj_t imu_imu660rc_init_with_config(spi_index_enum spi, spi_sck_pin_enum sck, spi_mosi_pin_enum mosi, spi_miso_pin_enum miso, gpio_pin_enum cs, const imu660rc_config_t *config)
+{
     imu660rc_obj_t imu;
+    imu660rc_config_t effective_config;
     memset(&imu, 0, sizeof(imu));
 
     imu.spi = spi;
@@ -145,97 +308,23 @@ imu660rc_obj_t imu_imu660rc_init(spi_index_enum spi, spi_sck_pin_enum sck, spi_m
         return imu;
     }
 
+    imu660rc_resolve_config(config, &effective_config);
+
+    imu.config = effective_config;
+
     // 启用 BDU (Block Data Update) + IF_INC (自动地址递增)
     imu660rc_write_register(&imu, IMU660RC_CTRL3, 0x44);
 
     // 设置数据就绪中断（加速度+陀螺仪）
     imu660rc_write_register(&imu, IMU660RC_INT1_CTRL, 0x03);
 
-    // ---- 加速度计量程配置 (CTRL8, FS_XL[1:0] = bit1:0) ----
-    switch (acc_range)
+    if (imu660rc_apply_range_config(&imu, &imu.config))
     {
-    case IMU660RC_ACC_SAMPLE_SGN_2G:
-        imu660rc_write_register(&imu, IMU660RC_CTRL8, 0x00);  // FS_XL = 00 (±2g)
-        imu.transition_factor[0] = 16393.4f;
-        break;
-    case IMU660RC_ACC_SAMPLE_SGN_4G:
-        imu660rc_write_register(&imu, IMU660RC_CTRL8, 0x01);  // FS_XL = 01 (±4g)
-        imu.transition_factor[0] = 8196.7f;
-        break;
-    case IMU660RC_ACC_SAMPLE_SGN_8G:
-        imu660rc_write_register(&imu, IMU660RC_CTRL8, 0x02);  // FS_XL = 10 (±8g)
-        imu.transition_factor[0] = 4098.4f;
-        break;
-    case IMU660RC_ACC_SAMPLE_SGN_16G:
-        imu660rc_write_register(&imu, IMU660RC_CTRL8, 0x03);  // FS_XL = 11 (±16g)
-        imu.transition_factor[0] = 2049.2f;
-        break;
-    default:
-        zf_log(0, "IMU660RC_ACC_SAMPLE set error.");
         return imu;
     }
 
-    // ---- 陀螺仪量程配置 (CTRL6, FS_G[3:0] = bit3:0) ----
-    switch (gyro_range)
-    {
-    case IMU660RC_GYRO_SAMPLE_SGN_125DPS:
-        imu660rc_write_register(&imu, IMU660RC_CTRL6, 0x00);  // FS_G = 0000 (±125dps)
-        imu.transition_factor[1] = 228.6f;
-        break;
-    case IMU660RC_GYRO_SAMPLE_SGN_250DPS:
-        imu660rc_write_register(&imu, IMU660RC_CTRL6, 0x01);  // FS_G = 0001 (±250dps)
-        imu.transition_factor[1] = 114.3f;
-        break;
-    case IMU660RC_GYRO_SAMPLE_SGN_500DPS:
-        imu660rc_write_register(&imu, IMU660RC_CTRL6, 0x02);  // FS_G = 0010 (±500dps)
-        imu.transition_factor[1] = 57.1f;
-        break;
-    case IMU660RC_GYRO_SAMPLE_SGN_1000DPS:
-        imu660rc_write_register(&imu, IMU660RC_CTRL6, 0x03);  // FS_G = 0011 (±1000dps)
-        imu.transition_factor[1] = 28.6f;
-        break;
-    case IMU660RC_GYRO_SAMPLE_SGN_2000DPS:
-        imu660rc_write_register(&imu, IMU660RC_CTRL6, 0x04);  // FS_G = 0100 (±2000dps)
-        imu.transition_factor[1] = 14.3f;
-        break;
-    case IMU660RC_GYRO_SAMPLE_SGN_4000DPS:
-        imu660rc_write_register(&imu, IMU660RC_CTRL6, 0x0C);  // FS_G = 1100 (±4000dps)
-        imu.transition_factor[1] = 7.1f;
-        break;
-    default:
-        zf_log(0, "IMU660RC_GYRO_SAMPLE set error.");
-        return imu;
-    }
-
-    // 设置加速度计 ODR=480Hz 高性能模式
-    // CTRL1: ODR_XL[3:0]=0111(480Hz), OP_MODE_XL[2:0]=000(高性能)
-    imu660rc_write_register(&imu, IMU660RC_CTRL1, 0x07);
-
-    // 设置陀螺仪 ODR=480Hz 高性能模式
-    // CTRL2: ODR_G[3:0]=0111(480Hz), OP_MODE_G[2:0]=000(高性能)
-    imu660rc_write_register(&imu, IMU660RC_CTRL2, 0x07);
-
-    // ---- FIFO 配置 (用于 SFLP 四元数输出) ----
-    // FIFO_CTRL3: 加速度 BDR=480Hz (0x07), 陀螺仪 BDR=480Hz (0x70)
-    imu660rc_write_register(&imu, IMU660RC_FIFO_CTRL3, 0x77);
-    // FIFO_CTRL4: Stream mode (连续模式) = 0x06
-    imu660rc_write_register(&imu, IMU660RC_FIFO_CTRL4, 0x06);
-
-    // ---- 启用 SFLP (传感器融合低功耗) 四元数输出 ----
-    // 1. 开启嵌入式功能寄存器访问
-    imu660rc_write_register(&imu, IMU660RC_FUNC_CFG_ACCESS, 0x80);
-
-    // 2. 启用 SFLP 游戏旋转向量 (EMB_FUNC_EN_A, bit2 = SFLP_GAME_EN)
-    imu660rc_write_register(&imu, IMU660RC_EMB_FUNC_EN_A, 0x04);
-
-    // 3. 启用 SFLP 数据写入 FIFO (EMB_FUNC_FIFO_EN_A, bit0 = SFLP_GAME_FIFO_EN)
-    imu660rc_write_register(&imu, IMU660RC_EMB_FUNC_FIFO_EN_A, 0x01);
-
-    // 4. 初始化 SFLP (EMB_FUNC_INIT_A, bit1 = SFLP_GAME_INIT)
-    imu660rc_write_register(&imu, IMU660RC_EMB_FUNC_INIT_A, 0x02);
-
-    // 5. 关闭嵌入式功能寄存器访问
-    imu660rc_write_register(&imu, IMU660RC_FUNC_CFG_ACCESS, 0x00);
+    imu660rc_apply_filter_config(&imu, &imu.config);
+    imu660rc_apply_quaternion_config(&imu, &imu.config);
 
     system_delay_ms(10);
 
@@ -288,7 +377,7 @@ void imu_imu660rc_get_gyro(imu660rc_obj_t *imu)
 // ============================================================================
 void imu_imu660rc_get_quaternion(imu660rc_obj_t *imu)
 {
-    if (!imu || !imu->status)
+    if (!imu || !imu->status || IMU660RC_QUATERNION_DISABLE == imu->config.quaternion_rate)
     {
         return;
     }
@@ -323,9 +412,9 @@ void imu_imu660rc_get_quaternion(imu660rc_obj_t *imu)
             vuint16 hy = ((vuint16)fifo_data[4] << 8) | fifo_data[3];
             vuint16 hz = ((vuint16)fifo_data[6] << 8) | fifo_data[5];
 
-            qx = imu660rc_half_to_float(hx);
-            qy = imu660rc_half_to_float(hy);
-            qz = imu660rc_half_to_float(hz);
+            qx = utils_fp16_to_float(hx);
+            qy = utils_fp16_to_float(hy);
+            qz = utils_fp16_to_float(hz);
             found = 1;
         }
     }
@@ -376,7 +465,10 @@ float imu_imu660rc_gyro_transition(const imu660rc_obj_t *imu, vint16 gyro_value)
 // ============================================================================
 static void imu660rc_init_op(void *obj, spi_index_enum spi, spi_sck_pin_enum sck, spi_mosi_pin_enum mosi, spi_miso_pin_enum miso, gpio_pin_enum cs) {
     imu660rc_obj_t *sensor = (imu660rc_obj_t *)obj;
-    *sensor = imu_imu660rc_init(spi, sck, mosi, miso, cs, IMU660RC_ACC_SAMPLE_SGN_8G, IMU660RC_GYRO_SAMPLE_SGN_2000DPS);
+    imu660rc_config_t config;
+
+    imu660rc_get_default_config(&config);
+    *sensor = imu_imu660rc_init_with_config(spi, sck, mosi, miso, cs, &config);
 }
 
 static void imu660rc_get_data_op(void *obj, float *acc, float *gyro) {

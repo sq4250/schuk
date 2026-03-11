@@ -65,8 +65,11 @@
 #define IMU660RC_CTRL1               (0x10)  // 加速度计 ODR + 工作模式
 #define IMU660RC_CTRL2               (0x11)  // 陀螺仪 ODR + 工作模式
 #define IMU660RC_CTRL3               (0x12)  // BDU, IF_INC, SW_RESET
+#define IMU660RC_CTRL4               (0x13)  // 嵌入功能/中断相关控制
 #define IMU660RC_CTRL6               (0x15)  // 陀螺仪满量程 FS_G
+#define IMU660RC_CTRL7               (0x16)  // Gyro LPF1
 #define IMU660RC_CTRL8               (0x17)  // 加速度计满量程 FS_XL
+#define IMU660RC_CTRL9               (0x18)  // Acc LPF2
 #define IMU660RC_FIFO_STATUS1        (0x1B)  // FIFO 状态（数据量低字节）
 #define IMU660RC_FIFO_STATUS2        (0x1C)  // FIFO 状态（数据量高字节）
 #define IMU660RC_OUTX_L_G            (0x22)  // 陀螺仪数据输出起始
@@ -78,6 +81,8 @@
 #define IMU660RC_EMB_FUNC_EN_A       (0x04)  // SFLP_GAME_EN (bit2)
 #define IMU660RC_EMB_FUNC_FIFO_EN_A  (0x44)  // SFLP_GAME_FIFO_EN (bit0)
 #define IMU660RC_EMB_FUNC_INIT_A     (0x66)  // SFLP_GAME_INIT (bit1)
+#define IMU660RC_SFLP_ODR            (0x5E)  // SFLP 输出速率
+#define IMU660RC_EMB_FUNC_CFG        (0x63)  // 嵌入功能配置
 
 // FIFO TAG 标识
 #define IMU660RC_FIFO_TAG_GYRO       (0x01)
@@ -107,6 +112,28 @@ typedef enum
     IMU660RC_GYRO_SAMPLE_SGN_4000DPS,
 } imu660rc_gyro_sample_config;
 
+typedef enum
+{
+    IMU660RC_QUATERNION_15HZ,
+    IMU660RC_QUATERNION_30HZ,
+    IMU660RC_QUATERNION_60HZ,
+    IMU660RC_QUATERNION_120HZ,
+    IMU660RC_QUATERNION_240HZ,
+    IMU660RC_QUATERNION_480HZ,
+    IMU660RC_QUATERNION_DISABLE,
+} imu660rc_quaternion_rate_config;
+
+typedef struct
+{
+    imu660rc_acc_sample_config acc_range;
+    imu660rc_gyro_sample_config gyro_range;
+    imu660rc_quaternion_rate_config quaternion_rate;
+    vuint8 gyro_lpf1_enable;
+    vuint8 acc_lpf2_enable;
+    vuint8 ctrl4_value;
+    vuint8 emb_func_cfg_value;
+} imu660rc_config_t;
+
 // ============================================================================
 // 数据结构
 // ============================================================================
@@ -130,6 +157,7 @@ typedef struct
     vint16 gyro_x, gyro_y, gyro_z;   // 角速度原始值
     float transition_factor[2];       // [0]=加速度, [1]=角速度 灵敏度因子 (LSB/物理单位)
     imu660rc_quaternion_t quaternion; // SFLP 四元数输出
+    imu660rc_config_t config;
 } imu660rc_obj_t;
 
 // ============================================================================
@@ -141,11 +169,14 @@ extern "C"
 #endif
 
     imu660rc_obj_t imu_imu660rc_init(spi_index_enum spi, spi_sck_pin_enum sck, spi_mosi_pin_enum mosi, spi_miso_pin_enum miso, gpio_pin_enum cs, imu660rc_acc_sample_config acc_range, imu660rc_gyro_sample_config gyro_range);
+    imu660rc_obj_t imu_imu660rc_init_with_config(spi_index_enum spi, spi_sck_pin_enum sck, spi_mosi_pin_enum mosi, spi_miso_pin_enum miso, gpio_pin_enum cs, const imu660rc_config_t *config);
     void imu_imu660rc_get_acc(imu660rc_obj_t *imu);
     void imu_imu660rc_get_gyro(imu660rc_obj_t *imu);
     void imu_imu660rc_get_quaternion(imu660rc_obj_t *imu);
     float imu_imu660rc_acc_transition(const imu660rc_obj_t *imu, vint16 acc_value);
     float imu_imu660rc_gyro_transition(const imu660rc_obj_t *imu, vint16 gyro_value);
+    void imu660rc_get_default_config(imu660rc_config_t *config);
+    void imu660rc_set_default_config(const imu660rc_config_t *config);
 
 #ifdef __cplusplus
 }

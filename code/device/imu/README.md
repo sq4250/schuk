@@ -114,6 +114,34 @@ imu_obj_t my_imu = imu_init(icm20602_get_ops(), SPI_0, ...);
 
 ---
 
+## IMU660RC 配置示例
+
+```c
+#include "imu660rc/imu660rc.h"
+
+imu660rc_config_t imu660rc_cfg;
+imu660rc_get_default_config(&imu660rc_cfg);
+
+imu660rc_cfg.quaternion_rate = IMU660RC_QUATERNION_120HZ;
+imu660rc_cfg.gyro_lpf1_enable = 1;
+imu660rc_cfg.acc_lpf2_enable = 1;
+imu660rc_cfg.ctrl4_value = 0x08;
+imu660rc_cfg.emb_func_cfg_value = 0x30;
+
+imu660rc_set_default_config(&imu660rc_cfg);
+
+imu_obj_t my_imu = imu_init(
+    imu660rc_get_ops(),
+    SPI_0,
+    SPI0_SCK_P15_3, SPI0_MOSI_P15_4, SPI0_MISO_P15_5,
+    P15_6
+);
+```
+
+`quaternion_rate` 支持 `15/30/60/120/240/480Hz` 和 `DISABLE`。
+
+---
+
 ## 陀螺仪阈值
 
 `IMU_GYROSCOPE_THRESHOLD` 默认为 `5`（°/s），可用于判断设备是否处于静止状态。
