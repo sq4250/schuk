@@ -39,6 +39,10 @@ float attitude_get_yaw(void);
 float attitude_get_pitch(void);
 float attitude_get_roll(void);
 
+// 设置/获取欧拉角 bias（用于补偿 IMU 物理安装误差）
+void attitude_set_angle_bias(float roll_bias, float pitch_bias, float yaw_bias);
+euler_angle_t attitude_get_angle_bias(void);
+
 // 获取本轮姿态解算使用的 IMU 数据
 imu_data_t attitude_get_imu_data(void);
 

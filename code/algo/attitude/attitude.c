@@ -84,6 +84,18 @@ float attitude_get_roll(void)
     return g_euler_angle.roll - g_euler_angle_bias.roll;
 }
 
+void attitude_set_angle_bias(float roll_bias, float pitch_bias, float yaw_bias)
+{
+    g_euler_angle_bias.roll = roll_bias;
+    g_euler_angle_bias.pitch = pitch_bias;
+    g_euler_angle_bias.yaw = yaw_bias;
+}
+
+euler_angle_t attitude_get_angle_bias(void)
+{
+    return g_euler_angle_bias;
+}
+
 imu_data_t attitude_get_imu_data(void)
 {
     return cached_imu_data;

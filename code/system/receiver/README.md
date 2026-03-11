@@ -8,7 +8,8 @@
 - 帧头：`0xAA 0x55`
 - 命令：
   - `0x01`：系统控制，payload 1 字节，`motor_enabled`
-- `0x10`：PID 参数，payload 42 字节，包含 `loop_enabled`
+  - `0x10`：PID 参数，payload 42 字节，包含 `loop_enabled`
+  - `0x11`：姿态角 bias，payload 12 字节，依次为 `roll_bias / pitch_bias / yaw_bias`
 - 校验：对 `[cmd][len][payload...]` 做逐字节异或
 - 应答帧：`0xBB 0x66 [cmd] [status] [checksum]`
 

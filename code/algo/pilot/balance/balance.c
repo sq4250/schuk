@@ -66,7 +66,6 @@ void balance_control_loop(void) {
         float d_err_gyro = err_gyro - balance_controller.pitch_gyro_controller.last_error;
 
         balance_controller.output_pitch_gyro = pid_calculate(&balance_controller.pitch_gyro_controller, err_gyro, d_err_gyro);
-        // printf("%.3f\n", balance_controller.output_pitch_gyro);
     } 
 
     // roll 角度环

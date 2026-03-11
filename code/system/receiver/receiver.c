@@ -153,6 +153,34 @@ static uint8 receiver_handle_pid_tune_cmd(const uint8 *payload, uint8 len)
     return RECEIVER_ACK_SUCCESS;
 }
 
+static uint8 receiver_handle_attitude_bias_cmd(const uint8 *payload, uint8 len)
+{
+    attitude_bias_cmd_t cmd;
+
+    if (len != RECEIVER_ATTITUDE_BIAS_PAYLOAD_LEN)
+    {
+        return RECEIVER_ACK_ERROR;
+    }
+
+    cmd.roll_bias = receiver_decode_float_le(&payload[0]);
+    cmd.pitch_bias = receiver_decode_float_le(&payload[4]);
+    cmd.yaw_bias = receiver_decode_float_le(&payload[8]);
+
+    if (!dispatcher_set_attitude_bias(&cmd))
+    {
+        return RECEIVER_ACK_ERROR;
+    }
+
+#if RECEIVER_DEBUG_LOG
+    printf("[ATT BIAS CMD] roll: %.3f, pitch: %.3f, yaw: %.3f\r\n",
+           cmd.roll_bias,
+           cmd.pitch_bias,
+           cmd.yaw_bias);
+#endif
+
+    return RECEIVER_ACK_SUCCESS;
+}
+
 static uint8 receiver_apply_frame(receiver_t *receiver)
 {
     uint8 cmd = receiver->buffer[2];
@@ -164,6 +192,8 @@ static uint8 receiver_apply_frame(receiver_t *receiver)
         return receiver_handle_sys_ctrl_cmd(payload, len);
     case RECEIVER_CMD_PID_TUNE:
         return receiver_handle_pid_tune_cmd(payload, len);
+    case RECEIVER_CMD_ATTITUDE_BIAS:
+        return receiver_handle_attitude_bias_cmd(payload, len);
     default:
         return RECEIVER_ACK_ERROR;
     }

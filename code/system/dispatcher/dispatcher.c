@@ -4,6 +4,7 @@
 #include "motor.h"
 #include "state.h"
 #include "turn.h"
+#include "attitude.h"
 #include "debug_log.h"
 #include <stdio.h>
 
@@ -127,6 +128,25 @@ bool dispatcher_set_sys_cmd(const sys_cmd_t *cmd)
     {
         motors_set(0);
     }
+
+    return true;
+}
+
+bool dispatcher_set_attitude_bias(const attitude_bias_cmd_t *cmd)
+{
+    if (cmd == NULL)
+    {
+        return false;
+    }
+
+    attitude_set_angle_bias(cmd->roll_bias, cmd->pitch_bias, cmd->yaw_bias);
+
+#if RECEIVER_DEBUG_LOG
+    printf("[ATT BIAS SET] roll=%.3f pitch=%.3f yaw=%.3f\r\n",
+           cmd->roll_bias,
+           cmd->pitch_bias,
+           cmd->yaw_bias);
+#endif
 
     return true;
 }

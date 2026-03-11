@@ -41,7 +41,15 @@ typedef struct
     uint8_t motor_enabled;
 } sys_cmd_t;
 
+typedef struct
+{
+    float roll_bias;
+    float pitch_bias;
+    float yaw_bias;
+} attitude_bias_cmd_t;
+
 bool dispatcher_set_pid(const pid_cmd_t *pid);
 bool dispatcher_set_sys_cmd(const sys_cmd_t *cmd);
+bool dispatcher_set_attitude_bias(const attitude_bias_cmd_t *cmd);
 
 #endif // _SYSTEM_DISPATCHER_DISPATCHER_H_
