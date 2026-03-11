@@ -71,8 +71,8 @@ void pilot_control_loop(void) {
     turn_out = turn_get_output();
 
     // 基础速度550
-    motors_set((int32)(550 + pitch_out + roll_out + turn_out),
+    motors_set((int32)(550 - pitch_out + roll_out + turn_out),
                (int32)(550 + pitch_out + roll_out - turn_out),
-               (int32)(550 + pitch_out - roll_out - turn_out),
-               (int32)(550 + pitch_out - roll_out + turn_out)); 
+               (int32)(550 - pitch_out - roll_out - turn_out),
+               (int32)(550 + pitch_out - roll_out + turn_out));
 }
