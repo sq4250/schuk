@@ -4,8 +4,10 @@
 #include "motor.h"
 #include "state.h"
 #include "turn.h"
+#include "debug_log.h"
+#include <stdio.h>
 
-static void dispatcher_handle_motor(int32 duty)
+static void motors_set(int32 duty)
 {
     const device_id_t motor_ids[] = {
         DEVICE_MOTOR_LF,
@@ -25,7 +27,7 @@ static void dispatcher_handle_motor(int32 duty)
     }
 }
 
-static bool dispatcher_validate_sys_cmd(const rte_sys_cmd_t *cmd)
+static bool sys_cmd_valid(const sys_cmd_t *cmd)
 {
     if (cmd == NULL)
     {
@@ -35,82 +37,95 @@ static bool dispatcher_validate_sys_cmd(const rte_sys_cmd_t *cmd)
     return (cmd->motor_enabled == 0U) || (cmd->motor_enabled == 1U);
 }
 
-bool dispatcher_set_pid(const rte_pid_tune_t *pid)
+static volatile pid_param_t *pid_get(pid_id_t id)
 {
-    pid_param_t param;
+    switch (id)
+    {
+    case PID_ID_PITCH_ANGLE: return balance_get_pitch_angle_pid();
+    case PID_ID_PITCH_GYRO:  return balance_get_pitch_gyro_pid();
+    case PID_ID_ROLL_ANGLE:  return balance_get_roll_angle_pid();
+    case PID_ID_ROLL_GYRO:   return balance_get_roll_gyro_pid();
+    case PID_ID_TURN_ANGLE:  return turn_get_angle_pid();
+    case PID_ID_TURN_GYRO:   return turn_get_gyro_pid();
+    default:                 return NULL;
+    }
+}
+
+#if RECEIVER_DEBUG_LOG
+static const char *pid_name(pid_id_t id)
+{
+    switch (id)
+    {
+    case PID_ID_PITCH_ANGLE: return "pitch_angle";
+    case PID_ID_PITCH_GYRO:  return "pitch_gyro";
+    case PID_ID_ROLL_ANGLE:  return "roll_angle";
+    case PID_ID_ROLL_GYRO:   return "roll_gyro";
+    case PID_ID_TURN_ANGLE:  return "turn_angle";
+    case PID_ID_TURN_GYRO:   return "turn_gyro";
+    default:                 return "unknown";
+    }
+}
+#endif
+
+bool dispatcher_set_pid(const pid_cmd_t *pid)
+{
+    volatile pid_param_t *cfg;
 
     if (pid == NULL)
     {
         return false;
     }
 
-    switch (pid->id)
+    cfg = pid_get(pid->id);
+    if (cfg == NULL)
     {
-    case PID_ID_PITCH_ANGLE: param = *balance_get_pitch_angle_pid(); break;
-    case PID_ID_PITCH_GYRO:  param = *balance_get_pitch_gyro_pid(); break;
-    case PID_ID_ROLL_ANGLE:  param = *balance_get_roll_angle_pid(); break;
-    case PID_ID_ROLL_GYRO:   param = *balance_get_roll_gyro_pid();  break;
-    case PID_ID_TURN_ANGLE:  param = *turn_get_angle_pid();         break;
-    case PID_ID_TURN_GYRO:   param = *turn_get_gyro_pid();          break;
-    default: return false;
-    }
-
-    param.kp = pid->p;
-    param.ki = pid->i;
-    param.kd = pid->d;
-    param.output_max = pid->output_max;
-    param.integrate_max = pid->integrate_max;
-    param.integrate_separation_err = pid->integrate_separation_err;
-    param.err_max = pid->err_max;
-    param.output_limit_flag = pid->output_limit_flag;
-    param.integrate_limit_flag = pid->integrate_limit_flag;
-    param.integrate_separation_flag = pid->integrate_separation_flag;
-    param.err_limit_flag = pid->err_limit_flag;
-    param.polarity = pid->polarity;
-    param.period = pid->period;
-
-    switch (pid->id)
-    {
-    case PID_ID_PITCH_ANGLE:
-        balance_set_pitch_angle_pid(&param);
-        break;
-    case PID_ID_PITCH_GYRO:
-        balance_set_pitch_gyro_pid(&param);
-        break;
-    case PID_ID_ROLL_ANGLE:
-        balance_set_roll_angle_pid(&param);
-        break;
-    case PID_ID_ROLL_GYRO:
-        balance_set_roll_gyro_pid(&param);
-        break;
-    case PID_ID_TURN_ANGLE:
-        turn_set_angle_pid(&param);
-        break;
-    case PID_ID_TURN_GYRO:
-        turn_set_gyro_pid(&param);
-        break;
-    default:
         return false;
     }
+
+    cfg->kp = pid->p;
+    cfg->ki = pid->i;
+    cfg->kd = pid->d;
+    cfg->output_max = pid->output_max;
+    cfg->integrate_max = pid->integrate_max;
+    cfg->integrate_separation_err = pid->integrate_separation_err;
+    cfg->err_max = pid->err_max;
+    cfg->output_limit_flag = pid->output_limit_flag;
+    cfg->integrate_limit_flag = pid->integrate_limit_flag;
+    cfg->integrate_separation_flag = pid->integrate_separation_flag;
+    cfg->err_limit_flag = pid->err_limit_flag;
+    cfg->loop_enabled = (pid->loop_enabled != 0U) ? 1U : 0U;
+    cfg->polarity = pid->polarity;
+    cfg->period = pid->period;
+
+#if RECEIVER_DEBUG_LOG
+    printf("[PID SET] %s kp=%.3f ki=%.3f kd=%.3f period=%ld\r\n",
+           pid_name(pid->id), cfg->kp, cfg->ki, cfg->kd, (long)cfg->period);
+    printf("          out=%.3f int=%.3f sep=%.3f err=%.3f\r\n",
+           cfg->output_max, cfg->integrate_max, cfg->integrate_separation_err, cfg->err_max);
+    printf("          flags[o:%u i:%u s:%u e:%u en:%u] pol=%.1f\r\n",
+           (unsigned int)cfg->output_limit_flag,
+           (unsigned int)cfg->integrate_limit_flag,
+           (unsigned int)cfg->integrate_separation_flag,
+           (unsigned int)cfg->err_limit_flag,
+           (unsigned int)cfg->loop_enabled,
+           cfg->polarity);
+#endif
 
     return true;
 }
 
-bool dispatcher_set_sys_cmd(const rte_sys_cmd_t *cmd)
+bool dispatcher_set_sys_cmd(const sys_cmd_t *cmd)
 {
-    if (!dispatcher_validate_sys_cmd(cmd))
+    if (!sys_cmd_valid(cmd))
     {
         return false;
     }
 
-    if (cmd->motor_enabled)
+    state_set_flag((cmd->motor_enabled != 0U) ? 1U : 0U);
+
+    if (!cmd->motor_enabled)
     {
-        state_set_flag(1);
-    }
-    else
-    {
-        state_set_flag(0);
-        dispatcher_handle_motor(0);
+        motors_set(0);
     }
 
     return true;

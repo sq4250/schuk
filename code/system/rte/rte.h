@@ -66,6 +66,7 @@ typedef struct {
     uint8_t integrate_limit_flag;
     uint8_t integrate_separation_flag;
     uint8_t err_limit_flag;
+    uint8_t loop_enabled;
     
     float polarity;
     int32_t period;

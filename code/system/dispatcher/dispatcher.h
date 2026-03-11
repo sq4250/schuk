@@ -1,10 +1,47 @@
 #ifndef _SYSTEM_DISPATCHER_DISPATCHER_H_
 #define _SYSTEM_DISPATCHER_DISPATCHER_H_
 
-#include "rte.h"
 #include "stdbool.h"
+#include "stdint.h"
 
-bool dispatcher_set_pid(const rte_pid_tune_t *pid);
-bool dispatcher_set_sys_cmd(const rte_sys_cmd_t *cmd);
+typedef enum
+{
+    PID_ID_PITCH_ANGLE = 0,
+    PID_ID_PITCH_GYRO,
+    PID_ID_ROLL_ANGLE,
+    PID_ID_ROLL_GYRO,
+    PID_ID_TURN_ANGLE,
+    PID_ID_TURN_GYRO,
+} pid_id_t;
+
+typedef struct
+{
+    pid_id_t id;
+    float p;
+    float i;
+    float d;
+
+    float output_max;
+    float integrate_max;
+    float integrate_separation_err;
+    float err_max;
+
+    uint8_t output_limit_flag;
+    uint8_t integrate_limit_flag;
+    uint8_t integrate_separation_flag;
+    uint8_t err_limit_flag;
+    uint8_t loop_enabled;
+
+    float polarity;
+    int32_t period;
+} pid_cmd_t;
+
+typedef struct
+{
+    uint8_t motor_enabled;
+} sys_cmd_t;
+
+bool dispatcher_set_pid(const pid_cmd_t *pid);
+bool dispatcher_set_sys_cmd(const sys_cmd_t *cmd);
 
 #endif // _SYSTEM_DISPATCHER_DISPATCHER_H_

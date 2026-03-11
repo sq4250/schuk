@@ -9,6 +9,7 @@
 
 #include "zf_common_typedef.h"
 #include "data_link.h" // 引入统一通信抽象层
+#include "debug_log.h"
 
 // 接收器状态枚举
 typedef enum
@@ -31,10 +32,11 @@ typedef enum
 typedef enum
 {
     RECEIVER_CMD_SYS_CTRL = 0x01, // payload: [motor_enable]
-    RECEIVER_CMD_PID_TUNE = 0x10  // payload: [id, p, i, d, out_max, int_max, sep_err, err_max, 4x flags, polarity, period] (41 bytes)
+    RECEIVER_CMD_PID_TUNE = 0x10  // payload: [id, p, i, d, out_max, int_max, sep_err, err_max, 4x flags, loop_enabled, polarity, period] (42 bytes)
 } receiver_cmd_enum;
 
-#define RECEIVER_PID_PAYLOAD_LEN     (41)
+#define RECEIVER_PID_PAYLOAD_LEN     (42)
+#define RECEIVER_PID_PAYLOAD_LEN_LEGACY (41)
 #define RECEIVER_SYS_PAYLOAD_LEN     (1)
 #define RECEIVER_PID_COUNT           (6)
 
@@ -44,10 +46,6 @@ typedef enum
 
 #define RECEIVER_ACK_PACKET_SIZE     (5)
 #define RECEIVER_MANAGER_MAX_INSTANCES (8)
-
-#ifndef RECEIVER_DEBUG_LOG
-#define RECEIVER_DEBUG_LOG           (0)  // 要关日志改为 0
-#endif
 
 // 面向对象的接收器句柄
 typedef struct {

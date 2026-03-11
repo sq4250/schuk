@@ -2,6 +2,8 @@
 #include "imu.h"
 #include "attitude.h"
 #include "device_manager.h"
+#include "debug_log.h"
+#include <stdio.h>
 
 static volatile balance_controller_t balance_controller;
 static device_handle_t *imu_dev = NULL;
@@ -9,6 +11,26 @@ static device_handle_t *imu_dev = NULL;
 void balance_init(void) {
     // 预留的初始化函数
     imu_dev = device_get(DEVICE_IMU);
+}
+
+void balance_reset(void) {
+    pid_reset(&balance_controller.pitch_angle_controller);
+    pid_reset(&balance_controller.pitch_gyro_controller);
+    pid_reset(&balance_controller.roll_angle_controller);
+    pid_reset(&balance_controller.roll_gyro_controller);
+
+    balance_controller.target_pitch_gyro = 0.0f;
+    balance_controller.target_roll_gyro = 0.0f;
+    balance_controller.target_pitch_angle = 0.0f;
+    balance_controller.target_roll_angle = 0.0f;
+
+    balance_controller.actual_pitch_gyro = 0.0f;
+    balance_controller.actual_roll_gyro = 0.0f;
+    balance_controller.actual_pitch_angle = 0.0f;
+    balance_controller.actual_roll_angle = 0.0f;
+
+    balance_controller.output_pitch_gyro = 0.0f;
+    balance_controller.output_roll_gyro = 0.0f;
 }
 
 void balance_control_loop(void) {
@@ -70,7 +92,7 @@ void balance_control_loop(void) {
         float d_err_gyro = err_gyro - balance_controller.roll_gyro_controller.last_error;
 
         balance_controller.output_roll_gyro = pid_calculate(&balance_controller.roll_gyro_controller, err_gyro, d_err_gyro);
-        printf("%f\n", balance_controller.output_roll_gyro);
+        // printf("%.3f\n", balance_controller.roll_gyro_controller.param.kp);
     }
 }
 

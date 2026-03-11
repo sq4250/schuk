@@ -35,16 +35,24 @@ void pid_tune(volatile pid_t *pid, float kp, float ki, float kd)
 
 void pid_set_limits(volatile pid_t *pid, float output_max, float integrate_max, float err_max)
 {
+    float output_abs;
+    float integrate_abs;
+    float err_abs;
+
     if (pid == NULL)
         return;
-    pid->param.output_max = output_max;
-    pid->param.integrate_max = integrate_max;
-    pid->param.err_max = err_max;
 
-    // 如果限幅全开
-    pid->param.output_limit_flag = 1;
-    pid->param.integrate_limit_flag = 1;
-    pid->param.err_limit_flag = 1;
+    output_abs = fabsf(output_max);
+    integrate_abs = fabsf(integrate_max);
+    err_abs = fabsf(err_max);
+
+    pid->param.output_max = output_abs;
+    pid->param.integrate_max = integrate_abs;
+    pid->param.err_max = err_abs;
+
+    pid->param.output_limit_flag = (output_abs > 0.0f) ? 1U : 0U;
+    pid->param.integrate_limit_flag = (integrate_abs > 0.0f) ? 1U : 0U;
+    pid->param.err_limit_flag = (err_abs > 0.0f) ? 1U : 0U;
 }
 
 void pid_reset(volatile pid_t *pid)
@@ -72,6 +80,12 @@ float pid_calculate(volatile pid_t *pid, float err, float d_err)
         return 0.0f;
 
     volatile pid_param_t *cfg = &pid->param; // 获取内部控制参数
+
+    if (!cfg->loop_enabled)
+    {
+        pid_reset(pid);
+        return 0.0f;
+    }
 
     // 计算实际用于微分积分的时间差(s)
     // 既然已经在内部做了解耦，积分的 dt 其实就是 cfg->period (转化为秒)

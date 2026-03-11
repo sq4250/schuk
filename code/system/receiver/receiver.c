@@ -70,30 +70,32 @@ static float receiver_decode_float_le(const uint8 *bytes)
 
 static uint8 receiver_handle_sys_ctrl_cmd(const uint8 *payload, uint8 len)
 {
-    rte_sys_cmd_t sys_cmd;
+    sys_cmd_t cmd;
 
     if (len != RECEIVER_SYS_PAYLOAD_LEN)
     {
         return RECEIVER_ACK_ERROR;
     }
 
-    sys_cmd.motor_enabled = payload[0];
-    if (!dispatcher_set_sys_cmd(&sys_cmd))
+    cmd.motor_enabled = payload[0];
+    if (!dispatcher_set_sys_cmd(&cmd))
     {
         return RECEIVER_ACK_ERROR;
     }
 
 #if RECEIVER_DEBUG_LOG
-    printf("[SYS CMD] motor_enabled: %d\r\n", sys_cmd.motor_enabled);
+    printf("[SYS CMD] motor_enabled: %d\r\n", cmd.motor_enabled);
 #endif
     return RECEIVER_ACK_SUCCESS;
 }
 
 static uint8 receiver_handle_pid_tune_cmd(const uint8 *payload, uint8 len)
 {
-    rte_pid_tune_t tune;
+    pid_cmd_t cmd;
+    uint8 polarity_offset;
+    uint8 period_offset;
 
-    if (len != RECEIVER_PID_PAYLOAD_LEN)
+    if ((len != RECEIVER_PID_PAYLOAD_LEN) && (len != RECEIVER_PID_PAYLOAD_LEN_LEGACY))
     {
         return RECEIVER_ACK_ERROR;
     }
@@ -103,36 +105,49 @@ static uint8 receiver_handle_pid_tune_cmd(const uint8 *payload, uint8 len)
         return RECEIVER_ACK_ERROR;
     }
 
-    tune.id = (pid_id_e)payload[0];
-    tune.p = receiver_decode_float_le(&payload[1]);
-    tune.i = receiver_decode_float_le(&payload[5]);
-    tune.d = receiver_decode_float_le(&payload[9]);
-    tune.output_max = receiver_decode_float_le(&payload[13]);
-    tune.integrate_max = receiver_decode_float_le(&payload[17]);
-    tune.integrate_separation_err = receiver_decode_float_le(&payload[21]);
-    tune.err_max = receiver_decode_float_le(&payload[25]);
-    tune.output_limit_flag = payload[29];
-    tune.integrate_limit_flag = payload[30];
-    tune.integrate_separation_flag = payload[31];
-    tune.err_limit_flag = payload[32];
-    tune.polarity = receiver_decode_float_le(&payload[33]);
+    cmd.id = (pid_id_t)payload[0];
+    cmd.p = receiver_decode_float_le(&payload[1]);
+    cmd.i = receiver_decode_float_le(&payload[5]);
+    cmd.d = receiver_decode_float_le(&payload[9]);
+    cmd.output_max = receiver_decode_float_le(&payload[13]);
+    cmd.integrate_max = receiver_decode_float_le(&payload[17]);
+    cmd.integrate_separation_err = receiver_decode_float_le(&payload[21]);
+    cmd.err_max = receiver_decode_float_le(&payload[25]);
+    cmd.output_limit_flag = payload[29];
+    cmd.integrate_limit_flag = payload[30];
+    cmd.integrate_separation_flag = payload[31];
+    cmd.err_limit_flag = payload[32];
+    if (len == RECEIVER_PID_PAYLOAD_LEN)
+    {
+        cmd.loop_enabled = (payload[33] != 0U) ? 1U : 0U;
+        polarity_offset = 34;
+        period_offset = 38;
+    }
+    else
+    {
+        cmd.loop_enabled = 1U;
+        polarity_offset = 33;
+        period_offset = 37;
+    }
+
+    cmd.polarity = receiver_decode_float_le(&payload[polarity_offset]);
     
     int32 period_val;
-    memcpy(&period_val, &payload[37], sizeof(int32));
-    tune.period = period_val;
+    memcpy(&period_val, &payload[period_offset], sizeof(int32));
+    cmd.period = period_val;
 
-    if (!dispatcher_set_pid(&tune))
+    if (!dispatcher_set_pid(&cmd))
     {
         return RECEIVER_ACK_ERROR;
     }
 
 #if RECEIVER_DEBUG_LOG
-    printf("[PID CMD] id: %d, p: %.3f, i: %.3f, d: %.3f\r\n", tune.id, tune.p, tune.i, tune.d);
+    printf("[PID CMD] id: %d, p: %.3f, i: %.3f, d: %.3f\r\n", cmd.id, cmd.p, cmd.i, cmd.d);
     printf("          out_max: %.3f, int_max: %.3f, sep_err: %.3f, err_max: %.3f\r\n",
-           tune.output_max, tune.integrate_max, tune.integrate_separation_err, tune.err_max);
-    printf("          flags:[out:%d, int:%d, sep:%d, err:%d], pol: %.3f\r\n",
-           tune.output_limit_flag, tune.integrate_limit_flag, tune.integrate_separation_flag,
-           tune.err_limit_flag, tune.polarity);
+           cmd.output_max, cmd.integrate_max, cmd.integrate_separation_err, cmd.err_max);
+    printf("          flags:[out:%d, int:%d, sep:%d, err:%d], en:%d, pol: %.3f\r\n",
+           cmd.output_limit_flag, cmd.integrate_limit_flag, cmd.integrate_separation_flag,
+           cmd.err_limit_flag, cmd.loop_enabled, cmd.polarity);
 #endif
 
     return RECEIVER_ACK_SUCCESS;

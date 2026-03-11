@@ -24,6 +24,7 @@ typedef struct
     vuint8 integrate_limit_flag;
     vuint8 integrate_separation_flag;
     vuint8 err_limit_flag;
+    vuint8 loop_enabled;
 
     // 极性: 1.0 或 -1.0
     volatile float polarity;
@@ -80,6 +81,7 @@ void pid_tune(volatile pid_t *pid, float kp, float ki, float kd);
 
 /**
  * @brief 动态调节限幅参数
+ *        非 0 限幅值表示启用对应限幅，0 表示关闭对应限幅。
  */
 void pid_set_limits(volatile pid_t *pid, float output_max, float integrate_max, float err_max);
 

@@ -16,6 +16,7 @@ typedef struct {
 
 void turn_init(void);
 void turn_control_loop(void);
+void turn_reset(void);
 float turn_get_output(void);
 
 // ---------------- 调参与控制接口 ----------------

@@ -11,6 +11,17 @@ void turn_init(void) {
     imu_dev = device_get(DEVICE_IMU);
 }
 
+void turn_reset(void) {
+    pid_reset(&turn_controller.turn_angle_controller);
+    pid_reset(&turn_controller.turn_gyro_controller);
+
+    turn_controller.target_angle = 0.0f;
+    turn_controller.target_gyro = 0.0f;
+    turn_controller.actual_angle = 0.0f;
+    turn_controller.actual_gyro = 0.0f;
+    turn_controller.output_gyro = 0.0f;
+}
+
 void turn_control_loop(void) {
     // 1 ms中断运行
     static uint16 tick_angle = 0;

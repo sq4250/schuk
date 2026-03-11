@@ -21,6 +21,7 @@ typedef struct {
 
 void balance_init(void);
 void balance_control_loop(void);
+void balance_reset(void);
 
 float balance_get_pitch_output(void);
 float balance_get_roll_output(void);

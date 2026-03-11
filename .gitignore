@@ -34,6 +34,10 @@ iar/**/BrowseInfo/
 **/Release/
 **/Release_*/
 
+# Keep source debug helpers under version control
+!code/system/debug/
+!code/system/debug/**
+
 # IAR user/local settings
 iar/**/settings/
 iar/**/settings/

@@ -8,11 +8,13 @@
 - 帧头：`0xAA 0x55`
 - 命令：
   - `0x01`：系统控制，payload 1 字节，`motor_enabled`
-- `0x10`：PID 参数，payload 41 字节
+- `0x10`：PID 参数，payload 42 字节，包含 `loop_enabled`
 - 校验：对 `[cmd][len][payload...]` 做逐字节异或
 - 应答帧：`0xBB 0x66 [cmd] [status] [checksum]`
 
 这与上位机 `upper/upper_app/protocol.py` 保持一致。
+
+当前实现同时兼容旧版 41 字节 PID payload：若未携带 `loop_enabled`，下位机默认该环为启用状态。
 
 ## 推荐接收流程
 
