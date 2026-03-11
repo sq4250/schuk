@@ -20,7 +20,7 @@ typedef struct {
     
     // 如果启用了中断接收，可以使用 FIFO 缓冲
     fifo_struct     rx_fifo;
-    uint8           rx_buffer[64];
+    uint8           rx_buffer[512];
 } uart_link_data_t;
 
 #ifdef __cplusplus

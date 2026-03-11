@@ -333,23 +333,26 @@ void receiver_service(receiver_t *receiver)
         return;
     }
 
-    read_len = data_link_read(receiver->link, buffer, sizeof(buffer));
+    do
+    {
+        read_len = data_link_read(receiver->link, buffer, sizeof(buffer));
 
 #if RECEIVER_DEBUG_LOG
-    if (read_len > 0)
-    {
-        receiver_debug_dump_bytes("RX_RAW", buffer, read_len);
-        if (read_len == sizeof(buffer))
+        if (read_len > 0)
         {
-            printf("[Receiver][WARN] rx chunk full(%u), possible pending bytes\r\n", (unsigned int)read_len);
+            receiver_debug_dump_bytes("RX_RAW", buffer, read_len);
+            if (read_len == sizeof(buffer))
+            {
+                printf("[Receiver][WARN] rx chunk full(%u), possible pending bytes\r\n", (unsigned int)read_len);
+            }
         }
-    }
 #endif
 
-    for (i = 0; i < read_len; i++)
-    {
-        receiver_consume_byte(receiver, buffer[i]);
-    }
+        for (i = 0; i < read_len; i++)
+        {
+            receiver_consume_byte(receiver, buffer[i]);
+        }
+    } while (read_len == sizeof(buffer));
 }
 
 void receiver_poll_task(receiver_t *receiver)

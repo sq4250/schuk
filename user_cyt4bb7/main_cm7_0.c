@@ -77,7 +77,7 @@ int main(void)
         //        motor_get_duty(motor_rf),
         //        motor_get_duty(motor_rb));
         // printf("main: %f\n", balance_get_roll_gyro_pid()->kp);
-        system_delay_ms(100);
+        system_delay_ms(1);
         // printf("%f,%f,%f\n", attitude_get_roll(), attitude_get_pitch(), attitude_get_yaw());
         // printf("%f,%f,%f\n", attitude_get_imu_data().gyro_x, attitude_get_imu_data().gyro_y, attitude_get_imu_data().gyro_z);
         // 输出陀螺仪数据

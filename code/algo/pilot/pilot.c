@@ -70,8 +70,9 @@ void pilot_control_loop(void) {
     roll_out = balance_get_roll_output();
     turn_out = turn_get_output();
 
-    motors_set((int32)(pitch_out + roll_out + turn_out),
-               (int32)(pitch_out + roll_out - turn_out),
-               (int32)(pitch_out - roll_out - turn_out),
-               (int32)(pitch_out - roll_out + turn_out));
+    // 基础速度550
+    motors_set((int32)(550 + pitch_out + roll_out + turn_out),
+               (int32)(550 + pitch_out + roll_out - turn_out),
+               (int32)(550 + pitch_out - roll_out - turn_out),
+               (int32)(550 + pitch_out - roll_out + turn_out)); 
 }
