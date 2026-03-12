@@ -6,44 +6,40 @@
 // ============================================================================
 // Compiler Compatibility
 // ============================================================================
-#ifndef typeof
-#if defined(__GNUC__) || defined(__clang__)
-#define typeof __typeof__
-#elif defined(__TASKING__)
-#define typeof __typeof__
-#else
-#define typeof __typeof__
-#endif
-#endif
-
 // ============================================================================
 // Generic Macros
 // ============================================================================
-#define ABS(x)                     \
-    ({                             \
-        typeof(x) _tmp = (x);      \
-        (_tmp >= 0) ? _tmp : -_tmp; \
-    })
+#define ABS(x) (((x) >= 0) ? (x) : -(x))
 
-#define CLAMP(x, low, high)                                                   \
-    do                                                                        \
-    {                                                                         \
-        typeof(x) _tmp = (x);                                                 \
-        (x) = ((_tmp) < (low)) ? (low) : ((_tmp) > (high) ? (high) : (_tmp)); \
+#define CLAMP(x, low, high)       \
+    do                            \
+    {                             \
+        if ((x) < (low))          \
+        {                         \
+            (x) = (low);          \
+        }                         \
+        else if ((x) > (high))    \
+        {                         \
+            (x) = (high);         \
+        }                         \
     } while (0)
 
-#define CLAMP_LOW(x, low)                    \
-    do                                       \
-    {                                        \
-        typeof(x) _tmp = (x);                \
-        (x) = (_tmp < (low)) ? (low) : _tmp; \
+#define CLAMP_LOW(x, low)         \
+    do                            \
+    {                             \
+        if ((x) < (low))          \
+        {                         \
+            (x) = (low);          \
+        }                         \
     } while (0)
 
-#define CLAMP_HIGH(x, high)                    \
-    do                                         \
-    {                                          \
-        typeof(x) _tmp = (x);                  \
-        (x) = (_tmp > (high)) ? (high) : _tmp; \
+#define CLAMP_HIGH(x, high)       \
+    do                            \
+    {                             \
+        if ((x) > (high))         \
+        {                         \
+            (x) = (high);         \
+        }                         \
     } while (0)
 
 // ============================================================================

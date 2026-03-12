@@ -1,4 +1,4 @@
-﻿/*********************************************************************************************************************
+/*********************************************************************************************************************
  * 文件名称          receiver
  * 设计说明          基于 comm_channel 面向对象接口实现底层硬件解耦
  ********************************************************************************************************************/
@@ -94,6 +94,7 @@ static uint8 receiver_handle_pid_tune_cmd(const uint8 *payload, uint8 len)
     pid_cmd_t cmd;
     uint8 polarity_offset;
     uint8 period_offset;
+    int32 period_val;
 
     if ((len != RECEIVER_PID_PAYLOAD_LEN) && (len != RECEIVER_PID_PAYLOAD_LEN_LEGACY))
     {
@@ -131,8 +132,7 @@ static uint8 receiver_handle_pid_tune_cmd(const uint8 *payload, uint8 len)
     }
 
     cmd.polarity = receiver_decode_float_le(&payload[polarity_offset]);
-    
-    int32 period_val;
+
     memcpy(&period_val, &payload[period_offset], sizeof(int32));
     cmd.period = period_val;
 

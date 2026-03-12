@@ -520,7 +520,6 @@ static void vl53l0x_load_default_config(vl53l0x_obj_t *obj)
 vl53l0x_obj_t vl53l0x_init(gpio_pin_enum scl_pin,
                            gpio_pin_enum sda_pin,
                            gpio_pin_enum xshut_pin,
-                           uint8 address,
                            uint32 soft_iic_delay)
 {
     vl53l0x_obj_t obj;
@@ -535,7 +534,7 @@ vl53l0x_obj_t vl53l0x_init(gpio_pin_enum scl_pin,
     uint32 timing_budget_us;
 
     memset(&obj, 0, sizeof(obj));
-    obj.address = (address == 0U) ? VL53L0X_DEFAULT_ADDRESS : address;
+    obj.address = VL53L0X_DEFAULT_ADDRESS;
     obj.xshut_pin = xshut_pin;
     obj.mode = VL53L0X_MODE_DEFAULT;
     obj.last_range_status = 0xFFU;

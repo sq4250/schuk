@@ -45,6 +45,7 @@
 #include "balance.h"
 #include "imu.h"
 #include "init.h"
+#include "vl53l0x.h"
 // 打开新的工程或者工程移动了位置务必执行以下操作
 // 第一步 关闭上面所有打开的文件
 // 第二步 project->clean  等待下方进度条走完
@@ -77,6 +78,7 @@ int main(void)
         //        motor_get_duty(motor_rf),
         //        motor_get_duty(motor_rb));
         // printf("main: %f\n", balance_get_roll_gyro_pid()->kp);
+
         system_delay_ms(1);
         // printf("%f,%f,%f\n", attitude_get_roll(), attitude_get_pitch(), attitude_get_yaw());
         // printf("%f,%f,%f\n", attitude_get_imu_data().gyro_x, attitude_get_imu_data().gyro_y, attitude_get_imu_data().gyro_z);

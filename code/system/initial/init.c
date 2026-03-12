@@ -13,6 +13,7 @@
 #include "wifi_spi.h"
 #include "receiver.h"
 #include "dispatcher.h"
+#include "vl53l0x.h"
 #include "zf_common_debug.h"
 #include "zf_common_headfile.h"
 #include "zf_driver_uart.h"
@@ -54,26 +55,28 @@ static void system_msg_init() {
 }
 
 static void system_device_init() {
-    manager.motor_rb =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH03_P02_4, NC, 50, 500, 800, 0);
+    // manager.motor_rb =
+    //     motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH03_P02_4, NC, 50, 500, 800, 0);
 
-    manager.motor_lb =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH12_P01_0, NC, 50, 500, 800, 0);
+    // manager.motor_lb =
+    //     motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH12_P01_0, NC, 50, 500, 800, 0);
 
-    manager.motor_rf =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH11_P01_1, NC, 50, 500, 800, 0);
+    // manager.motor_rf =
+    //     motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH11_P01_1, NC, 50, 500, 800, 0);
 
-    manager.motor_lf =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH13_P00_3, NC, 50, 500, 800, 0);
+    // manager.motor_lf =
+    //     motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH13_P00_3, NC, 50, 500, 800, 0);
 
     // manager.imu = imu_init(imu660ra_get_ops(), SPI_2,
     //                        SPI2_CLK_P15_2, SPI2_MOSI_P15_1, SPI2_MISO_P15_0,
     //                        P15_3);
 
-    manager.imu = imu_init(imu660ra_get_ops(), SPI_1,
-                               SPI1_CLK_P12_2, SPI1_MOSI_P12_1, SPI1_MISO_P12_0, P12_3);
-    imu_set_orientation(&manager.imu, IMU_AXIS_Y_POS, IMU_AXIS_Z_POS);
+    // manager.imu = imu_init(imu660ra_get_ops(), SPI_1,
+    //                            SPI1_CLK_P12_2, SPI1_MOSI_P12_1, SPI1_MISO_P12_0, P12_3);
+    // imu_set_orientation(&manager.imu, IMU_AXIS_Y_POS, IMU_AXIS_Z_POS);
     
+        manager.vl53l0x = vl53l0x_init(P19_0, P19_1, P19_2, 100);
+
     device_init(&manager);   
 }
 
@@ -83,6 +86,6 @@ static void system_algo_init() {
 }
 
 static void system_pit_init() {
-    pit_ms_init(PIT_CH0, 1);
-    pit_ms_init(PIT_CH1, 1);
+    // pit_ms_init(PIT_CH0, 1);
+    // pit_ms_init(PIT_CH1, 1);
 }

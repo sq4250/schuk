@@ -414,6 +414,7 @@
                     <state>$PROJ_DIR$\..\..\code\system\state</state>
                     <state>$PROJ_DIR$\..\..\code\system\test</state>
                     <state>$PROJ_DIR$\..\..\code\utils</state>
+                    <state>$PROJ_DIR$\..\..\code\device\vl53l0x</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -2376,6 +2377,15 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\device\tft180\tft180.h</name>
+                </file>
+            </group>
+            <group>
+                <name>vl53l0x</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\vl53l0x\vl53l0x.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\vl53l0x\vl53l0x.h</name>
                 </file>
             </group>
         </group>

@@ -9,6 +9,7 @@
 #include "imu.h"
 #include "data_link.h" // 所有通信设备都是 data_link_t 对象
 #include "tft180.h"    // TFT180 显示屏
+#include "vl53l0x.h"
 
 typedef struct
 {
@@ -20,6 +21,7 @@ typedef struct
     data_link_t comm;       // 无线通信链路，可以接连蓝牙或 WiFi SPI
     data_link_t debug_uart; // 调试及printf串口输出链路
     tft180_obj_t display;   // 显示屏
+    vl53l0x_obj_t vl53l0x;
 } device_manager_t;
 
 void device_init(device_manager_t *manager);

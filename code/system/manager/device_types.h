@@ -14,6 +14,7 @@ typedef enum
     DEVICE_COMM,       // 通信链路 (bluetooth / wifi_spi)
     DEVICE_DEBUG_UART, // 调试及printf串口输出链路
     DEVICE_DISPLAY,    // 显示设备 (tft180 / ips114 等)
+    DEVICE_VL53L0X,
     DEVICE_COUNT
 } device_id_t;
 

@@ -44,7 +44,6 @@ extern "C"
 vl53l0x_obj_t vl53l0x_init(gpio_pin_enum scl_pin,
                            gpio_pin_enum sda_pin,
                            gpio_pin_enum xshut_pin,
-                           uint8 address,
                            uint32 soft_iic_delay);
 
 uint8 vl53l0x_start_continuous(vl53l0x_obj_t *obj);
