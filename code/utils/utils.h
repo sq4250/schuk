@@ -89,10 +89,33 @@ static inline float utils_fp16_to_float(uint16 half)
 // ============================================================================
 // Vector Helpers
 // ============================================================================
-static inline void normalize_3f_by_sum_limit(float *value1,
-                                              float *value2,
-                                              float *value3,
-                                              float limit)
+static inline void normalize_2f(float *value1, float *value2, float limit)
+{
+    float total;
+    float scale;
+
+    if (value1 == 0 || value2 == 0)
+    {
+        return;
+    }
+
+    if (limit <= 0.0f)
+    {
+        return;
+    }
+
+    total = ABS(*value1) + ABS(*value2);
+    if (total <= limit)
+    {
+        return;
+    }
+
+    scale = limit / total;
+    *value1 *= scale;
+    *value2 *= scale;
+}
+
+static inline void normalize_3f(float *value1, float *value2, float *value3, float limit)
 {
     float total;
     float scale;

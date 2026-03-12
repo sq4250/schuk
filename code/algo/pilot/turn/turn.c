@@ -2,6 +2,7 @@
 #include "attitude.h"
 #include "imu.h"
 #include "device_manager.h"
+#include <math.h>
 
 static turn_controller_t turn_controller;
 static device_handle_t *imu_dev = NULL;
@@ -9,6 +10,11 @@ static device_handle_t *imu_dev = NULL;
 void turn_init(void) {
     // 预留的初始化函数
     imu_dev = device_get(DEVICE_IMU);
+
+    // 初始化滤波器
+    filter_lp1_init(&turn_controller.turn_gyro_lpf, 0.3f);
+    filter_lp1_init(&turn_controller.turn_gyro_d_err_lpf, 0.2f);
+    filter_lp1_init(&turn_controller.turn_angle_d_lpf, 0.3f);
 }
 
 void turn_reset(void) {
@@ -20,6 +26,11 @@ void turn_reset(void) {
     turn_controller.actual_angle = 0.0f;
     turn_controller.actual_gyro = 0.0f;
     turn_controller.output_gyro = 0.0f;
+
+    // 重置滤波器
+    turn_controller.turn_gyro_lpf.last_out = 0.0f;
+    turn_controller.turn_gyro_d_err_lpf.last_out = 0.0f;
+    turn_controller.turn_angle_d_lpf.last_out = 0.0f;
 }
 
 void turn_control_loop(void) {
@@ -35,7 +46,10 @@ void turn_control_loop(void) {
 
         turn_controller.actual_angle = attitude_get_yaw();
         float err_angle = turn_controller.target_angle - turn_controller.actual_angle;
-        float d_err_angle = err_angle - turn_controller.turn_angle_controller.last_error;
+
+        // 使用滤波后的真实角速度作为微分项
+        float raw_gyro = attitude_get_imu_data().gyro_z;
+        float d_err_angle = filter_lp1_calc(&turn_controller.turn_angle_d_lpf, raw_gyro);
 
         turn_controller.target_gyro = pid_calculate(&turn_controller.turn_angle_controller, err_angle, d_err_angle);
     }
@@ -44,11 +58,24 @@ void turn_control_loop(void) {
         || turn_controller.turn_gyro_controller.param.period == 0) {
         tick_gyro = 0;
 
-        turn_controller.actual_gyro = attitude_get_imu_data().gyro_z;
+        // 角速度滤波
+        float raw_gyro = attitude_get_imu_data().gyro_z;
+        turn_controller.actual_gyro = filter_lp1_calc(&turn_controller.turn_gyro_lpf, raw_gyro);
+
         float err_gyro = turn_controller.target_gyro - turn_controller.actual_gyro;
-        float d_err_gyro = err_gyro - turn_controller.turn_gyro_controller.last_error;
+        float raw_d_err = err_gyro - turn_controller.turn_gyro_controller.last_error;
+
+        // 微分项滤波
+        float d_err_gyro = filter_lp1_calc(&turn_controller.turn_gyro_d_err_lpf, raw_d_err);
 
         turn_controller.output_gyro = pid_calculate(&turn_controller.turn_gyro_controller, err_gyro, d_err_gyro);
+
+        // 抗积分饱和：检查输出是否达到限幅
+        if (turn_controller.turn_gyro_controller.param.output_limit_flag) {
+            float output_abs = fabsf(turn_controller.turn_gyro_controller.output);
+            float limit = turn_controller.turn_gyro_controller.param.output_max;
+            turn_controller.turn_gyro_controller.param.integrate_flag = (output_abs < limit * 0.99f) ? 1U : 0U;
+        }
     }
 }
 

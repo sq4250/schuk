@@ -9,7 +9,7 @@
 /******************************************************************************
  * 一阶低通滤波器
  ******************************************************************************/
-void filter_lp1_init(filter_lp1_t *filter, float alpha)
+void filter_lp1_init(volatile filter_lp1_t *filter, float alpha)
 {
     if (filter)
     {
@@ -18,13 +18,13 @@ void filter_lp1_init(filter_lp1_t *filter, float alpha)
     }
 }
 
-float filter_lp1_calc(filter_lp1_t *filter, float input)
+float filter_lp1_calc(volatile filter_lp1_t *filter, float input)
 {
     if (!filter) return input;
-    
+
     // 公式: y(n) = a * x(n) + (1 - a) * y(n-1)
     filter->last_out = filter->alpha * input + (1.0f - filter->alpha) * filter->last_out;
-    
+
     return filter->last_out;
 }
 

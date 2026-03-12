@@ -21,6 +21,7 @@ typedef struct
 
     // 功能标志位
     vuint8 output_limit_flag;
+    vuint8 integrate_flag;                   // 积分累加标志，0表示完全关闭积分项，1表示正常积分
     vuint8 integrate_limit_flag;
     vuint8 integrate_separation_flag;
     vuint8 err_limit_flag;

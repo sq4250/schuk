@@ -3,6 +3,7 @@
 
 #include "zf_common_typedef.h"
 #include "pid.h"
+#include "filter.h"
 
 typedef struct {
     pid_t turn_angle_controller;
@@ -12,6 +13,11 @@ typedef struct {
     float actual_angle, actual_gyro;
 
     float output_gyro;
+
+    // 滤波器
+    filter_lp1_t turn_gyro_lpf;           // 角速度环：角速度测量值滤波
+    filter_lp1_t turn_gyro_d_err_lpf;     // 角速度环：微分项滤波
+    filter_lp1_t turn_angle_d_lpf;        // 角度环：微分项(角速度)滤波
 } turn_controller_t;
 
 void turn_init(void);

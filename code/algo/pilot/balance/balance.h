@@ -3,13 +3,14 @@
 
 #include "zf_common_typedef.h"
 #include "pid.h"
+#include "filter.h"
 
 typedef struct {
     pid_t pitch_gyro_controller;
     pid_t pitch_angle_controller;
     pid_t roll_gyro_controller;
     pid_t roll_angle_controller;
-    
+
     float target_pitch_gyro, target_roll_gyro;
     float target_pitch_angle, target_roll_angle;
 
@@ -17,6 +18,14 @@ typedef struct {
     float actual_pitch_angle, actual_roll_angle;
 
     float output_pitch_gyro, output_roll_gyro;
+
+    // 滤波器
+    filter_lp1_t pitch_gyro_lpf;           // pitch角速度环：角速度测量值滤波
+    filter_lp1_t roll_gyro_lpf;            // roll角速度环：角速度测量值滤波
+    filter_lp1_t pitch_gyro_d_err_lpf;     // pitch角速度环：微分项滤波
+    filter_lp1_t roll_gyro_d_err_lpf;      // roll角速度环：微分项滤波
+    filter_lp1_t pitch_angle_d_lpf;        // pitch角度环：微分项(角速度)滤波
+    filter_lp1_t roll_angle_d_lpf;         // roll角度环：微分项(角速度)滤波
 } balance_controller_t;
 
 void balance_init(void);

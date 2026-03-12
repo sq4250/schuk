@@ -104,7 +104,7 @@ float pid_calculate(volatile pid_t *pid, float err, float d_err)
 
     // I项
     // 带有抗积分饱和(积分分离)逻辑
-    if (!cfg->integrate_separation_flag || fabs(pid->error) <= cfg->integrate_separation_err)
+    if (cfg->integrate_flag && (!cfg->integrate_separation_flag || fabs(pid->error) <= cfg->integrate_separation_err))
     {
         // 积分项 = dt * err * ki
         pid->integrate += pid->error * cfg->ki * dt;

@@ -15,7 +15,7 @@ typedef struct {
 /**
  * @brief 初始化一阶低通滤波器
  */
-void filter_lp1_init(filter_lp1_t *filter, float alpha);
+void filter_lp1_init(volatile filter_lp1_t *filter, float alpha);
 
 /**
  * @brief 一阶低通滤波计算
@@ -23,7 +23,7 @@ void filter_lp1_init(filter_lp1_t *filter, float alpha);
  * @param input  本次新采集的数据
  * @return 滤波后的数据
  */
-float filter_lp1_calc(filter_lp1_t *filter, float input);
+float filter_lp1_calc(volatile filter_lp1_t *filter, float input);
 
 
 /******************************************************************************
