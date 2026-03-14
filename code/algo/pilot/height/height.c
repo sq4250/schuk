@@ -27,8 +27,8 @@ static void height_interpolate_pid_params(float current_height, pid_param_t *out
         if (current_height >= h1 && current_height <= h2)
         {
             float ratio;
-            const pid_param_t *p1;
-            const pid_param_t *p2;
+            const volatile pid_param_t *p1;
+            const volatile pid_param_t *p2;
 
             height_controller.active_segment_index = i;
 
@@ -120,17 +120,13 @@ void height_control_loop(void)
         float err_height;
         float d_height;
         float d_err_height;
-        vl53l0x_obj_t *vl53l0x;
 
         tick_height = 0;
-        vl53l0x = (vl53l0x_obj_t *)vl53l0x_dev->device;
-
-        if (vl53l0x)
         {
             uint16 distance_mm = 0U;
             uint8 range_status = 0xFFU;
 
-            if (vl53l0x_read(vl53l0x, &distance_mm, &range_status))
+            if (vl53l0x_read_device(vl53l0x_dev, &distance_mm, &range_status))
             {
                 height_controller.sensor_valid = (range_status == VL53L0X_STATUS_VALID) ? 1U : 0U;
                 if (height_controller.sensor_valid)
@@ -227,7 +223,7 @@ void height_set_pid_segment(uint8 segment_index, float height, const pid_param_t
     height_controller.pid_segments[segment_index].pid_param = *param;
 }
 
-const height_pid_segment_t *height_get_pid_segment(uint8 segment_index)
+const volatile height_pid_segment_t *height_get_pid_segment(uint8 segment_index)
 {
     if (segment_index >= HEIGHT_PID_SEGMENTS)
     {

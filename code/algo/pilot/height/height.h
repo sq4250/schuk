@@ -46,7 +46,7 @@ float height_get_target(void);
 void height_set_height_pid(const pid_param_t *param);
 
 void height_set_pid_segment(uint8 segment_index, float height, const pid_param_t *param);
-const height_pid_segment_t *height_get_pid_segment(uint8 segment_index);
+const volatile height_pid_segment_t *height_get_pid_segment(uint8 segment_index);
 
 volatile pid_param_t *height_get_height_pid(void);
 
