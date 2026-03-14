@@ -123,21 +123,14 @@ void height_control_loop(void)
 
         tick_height = 0;
         {
-            uint16 distance_mm = 0U;
             uint8 range_status = 0xFFU;
+            uint16 distance_mm = vl53l0x_read(vl53l0x_dev, &range_status);
 
-            if (vl53l0x_read_device(vl53l0x_dev, &distance_mm, &range_status))
+            height_controller.sensor_valid = (range_status == VL53L0X_STATUS_VALID) ? 1U : 0U;
+            if (height_controller.sensor_valid)
             {
-                height_controller.sensor_valid = (range_status == VL53L0X_STATUS_VALID) ? 1U : 0U;
-                if (height_controller.sensor_valid)
-                {
-                    float raw_height = (float)distance_mm;
-                    height_controller.actual_height = filter_lp1_calc(&height_controller.height_lpf, raw_height);
-                }
-            }
-            else
-            {
-                height_controller.sensor_valid = 0U;
+                float raw_height = (float)distance_mm;
+                height_controller.actual_height = filter_lp1_calc(&height_controller.height_lpf, raw_height);
             }
         }
 

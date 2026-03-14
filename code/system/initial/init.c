@@ -75,7 +75,7 @@ static void system_device_init() {
                                SPI1_CLK_P12_2, SPI1_MOSI_P12_1, SPI1_MISO_P12_0, P12_3);
     imu_set_orientation(&manager.imu, IMU_AXIS_Y_POS, IMU_AXIS_Z_POS);
     
-    manager.vl53l0x = vl53l0x_init(P19_0, P19_1, P19_2, 100);
+    manager.vl53l0x = vl53l0x_init(P19_0, P19_1, P19_2);
 
     device_init(&manager);   
 }
@@ -86,6 +86,7 @@ static void system_algo_init() {
 }
 
 static void system_pit_init() {
-    pit_ms_init(PIT_CH0, 1);
-    pit_ms_init(PIT_CH1, 1);
+    // pit_ms_init(PIT_CH0, 1);
+    pit_ms_init(PIT_CH1, 20);
+    pit_ms_init(PIT_CH2, 20);
 }
