@@ -2476,6 +2476,15 @@
                         <name>$PROJ_DIR$\..\..\code\algo\pilot\turn\turn.h</name>
                     </file>
                 </group>
+                <group>
+                    <name>height</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\height\height.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\height\height.h</name>
+                    </file>
+                </group>
             </group>
         </group>
         <group>

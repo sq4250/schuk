@@ -4,6 +4,7 @@
 #include "motor.h"
 #include "state.h"
 #include "turn.h"
+#include "height.h"
 #include "attitude.h"
 #include "debug_log.h"
 #include <stdio.h>
@@ -48,6 +49,7 @@ static volatile pid_param_t *pid_get(pid_id_t id)
     case PID_ID_ROLL_GYRO:   return balance_get_roll_gyro_pid();
     case PID_ID_TURN_ANGLE:  return turn_get_angle_pid();
     case PID_ID_TURN_GYRO:   return turn_get_gyro_pid();
+    case PID_ID_HEIGHT:      return height_get_height_pid();
     default:                 return NULL;
     }
 }
@@ -63,6 +65,7 @@ static const char *pid_name(pid_id_t id)
     case PID_ID_ROLL_GYRO:   return "roll_gyro";
     case PID_ID_TURN_ANGLE:  return "turn_angle";
     case PID_ID_TURN_GYRO:   return "turn_gyro";
+    case PID_ID_HEIGHT:      return "height";
     default:                 return "unknown";
     }
 }
@@ -146,6 +149,22 @@ bool dispatcher_set_attitude_bias(const attitude_bias_cmd_t *cmd)
            cmd->roll_bias,
            cmd->pitch_bias,
            cmd->yaw_bias);
+#endif
+
+    return true;
+}
+
+bool dispatcher_set_height(const height_cmd_t *cmd)
+{
+    if (cmd == NULL)
+    {
+        return false;
+    }
+
+    height_set_target(cmd->target_height);
+
+#if RECEIVER_DEBUG_LOG
+    printf("[HEIGHT SET] target=%.1f mm\r\n", cmd->target_height);
 #endif
 
     return true;

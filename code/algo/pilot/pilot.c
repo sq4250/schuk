@@ -1,6 +1,7 @@
 #include "pilot.h"
 #include "balance.h"
 #include "turn.h"
+#include "height.h"
 #include "device_manager.h"
 #include "state.h"
 #include "utils.h"
@@ -14,7 +15,7 @@ static motor_obj_t *motor_rb_obj = NULL;
 static uint8 pilot_on = 0U;
 static float pilot_adjust_limit = 0.0f;
 
-static void pilot_apply_control(float pitch_out, float roll_out, float turn_out, float base_vel);
+static void pilot_apply_control(float pitch_out, float roll_out, float turn_out, float base_vel, float height_out);
 
 static float pilot_get_redundancy(const motor_obj_t *motor)
 {
@@ -67,7 +68,7 @@ static void pilot_update_adjust_limit(void)
     }
 }
 
-static void pilot_apply_control(float pitch_out, float roll_out, float turn_out, float base_vel)
+static void pilot_apply_control(float pitch_out, float roll_out, float turn_out, float base_vel, float height_out)
 {
     int32 lf_duty;
     int32 lb_duty;
@@ -75,10 +76,10 @@ static void pilot_apply_control(float pitch_out, float roll_out, float turn_out,
     int32 rb_duty;
 
     // 在此基础上加高度环，要保留base_vel，这是飞机自重基油门。
-    lf_duty = (int32)(base_vel - pitch_out + roll_out + turn_out);
-    lb_duty = (int32)(base_vel + pitch_out + roll_out - turn_out);
-    rf_duty = (int32)(base_vel - pitch_out - roll_out - turn_out);
-    rb_duty = (int32)(base_vel + pitch_out - roll_out + turn_out);
+    lf_duty = (int32)(base_vel + height_out - pitch_out + roll_out + turn_out);
+    lb_duty = (int32)(base_vel + height_out + pitch_out + roll_out - turn_out);
+    rf_duty = (int32)(base_vel + height_out - pitch_out - roll_out - turn_out);
+    rb_duty = (int32)(base_vel + height_out + pitch_out - roll_out + turn_out);
 
     if (motor_lf_obj != NULL)
     {
@@ -105,6 +106,7 @@ void pilot_init(void)
 {
     balance_init();
     turn_init();
+    height_init();
 
     {
         device_handle_t *handle;
@@ -132,6 +134,7 @@ void pilot_control_loop(void)
     float pitch_out;
     float roll_out;
     float turn_out;
+    float height_out;
     float remaining_limit;
 
     pilot_enabled = state_get_flag();
@@ -141,10 +144,11 @@ void pilot_control_loop(void)
         {
             balance_reset();
             turn_reset();
+            height_reset();
             pilot_on = 0U;
         }
 
-        pilot_apply_control(0.0f, 0.0f, 0.0f, 500);
+        pilot_apply_control(0.0f, 0.0f, 0.0f, 500, 0.0f);
         return;
     }
 
@@ -152,15 +156,18 @@ void pilot_control_loop(void)
     {
         balance_reset();
         turn_reset();
+        height_reset();
         pilot_on = 1U;
     }
 
     balance_control_loop();
     turn_control_loop();
+    height_control_loop();
 
     pitch_out = balance_get_pitch_output();
     roll_out = balance_get_roll_output();
     turn_out = turn_get_output();
+    height_out = height_get_throttle_output();
 
     normalize_2f(&pitch_out, &roll_out, pilot_adjust_limit);
     remaining_limit = pilot_adjust_limit - (ABS(pitch_out) + ABS(roll_out));
@@ -178,5 +185,5 @@ void pilot_control_loop(void)
         turn_out = 0.0f;
     }
 
-    pilot_apply_control(pitch_out, roll_out, turn_out, PILOT_BASE_DUTY);
+    pilot_apply_control(pitch_out, roll_out, turn_out, PILOT_BASE_DUTY, height_out);
 }

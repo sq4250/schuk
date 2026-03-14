@@ -415,6 +415,7 @@
                     <state>$PROJ_DIR$\..\..\code\system\test</state>
                     <state>$PROJ_DIR$\..\..\code\utils</state>
                     <state>$PROJ_DIR$\..\..\code\device\vl53l0x</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\pilot\height</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -2202,6 +2203,15 @@
                     </file>
                     <file>
                         <name>$PROJ_DIR$\..\..\code\algo\pilot\turn\turn.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>height</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\height\height.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\height\height.h</name>
                     </file>
                 </group>
             </group>
