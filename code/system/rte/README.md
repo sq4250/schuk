@@ -1,151 +1,156 @@
 # RTE (Run-Time Environment) 数据总线模块
 
-RTE 模块是本项目专门为了实现**数据彻底解耦**、**多核/中断并发的数据同步安全**以及**无感通讯**而设计的核心微型总线系统。如果你需要在不同模块之间（例如：串口与底盘、菜单与云台、传感器与滤波器）传递数据，请务必使用本模块，告别混乱的全局变量和复杂的外部函数直接调用！
+`RTE` 是本项目在模块间、ISR 间、双核间传递结构化数据的统一总线。
+
+当前这版重点服务于 `CYT4BB7` 双核通信：
+
+- `CM7_1` 发布姿态、TOF、Z 轴速度等感知数据
+- `CM7_0` 读取快照并执行控制
 
 ---
 
-## 为什么要使用 RTE？
+## 当前实现特点
 
-在传统的嵌入式代码中，如果串口收到了目标速度指令要传给底盘，往往会存在两种糟糕的设计：
+### 1. 使用快照而不是“更新标志消费”
 
-1. **强耦合**: 串口解析文件里直接 `#include "chassis.h"`，然后调用 `Chassis_SetSpeed(...)`。这导致了模块间的网状依赖，日后若替换底盘模块，串口模块会跟着报错。
-2. **全局变量满天飞**: 定义一个 `extern float g_target_vx;`。这会导致：谁都可以改这个变量，而且底盘在定时器中断里**不知道这个变量是谁在什么时候改的，也不知道它是不是刚刚收到的新数据**。在多任务、多中断或多核（如 TC264）环境下，直接读写浮点全局变量甚至会导致数据截断（读写撕裂，导致飞车）。
-
-**RTE 模式完美解决了这些痛点。**
-它通过极轻量的宏定义实现了一个“发布-订阅（Pub/Sub）”机制。
-
----
-
-## 核心原理与优势
-
-RTE 使用宏 `RTE_DECLARE_SIGNAL`，在**零运行时开销**（所有函数均通过 `static inline` 内联处理）的前提下，自动为每一种“数据流（Topic/Signal）”生成专属的数据类型、内部变量、**脏数据标记（Updated Flag）**以及类型安全的读写函数。
-
-- **生产者（Write）**：只负责将数据塞进总线对应的槽位，不关心谁会去处理（如 UI 层、串口层）。
-- **消费者（Read）**：在自己觉得合适的时间去总线上“拉取”数据，不关心数据是从哪来的（如 算法层、控制层）。
-- **更新检测**：消费者在 `read` 时，函数会返回 `bool`，明确告知这笔数据**是不是刚被写入的新数据**，避免重复处理。
-
----
-
-## 快速上手教程
-
-### 1. 新建一种数据通讯 (操作 `rte.h` 和 `rte.c`)
-
-如果你想在系统里增加一个“**云台目标角度**”的数据流：
-
-**第一步**：在 `rte.h` 中定义数据的结构体。
+当前 `RTE_DECLARE_SIGNAL` 生成的信号结构为：
 
 ```c
-// rte.h
+typedef struct {
+    volatile uint32_t sequence;
+    volatile bool valid;
+    volatile type data;
+} rte_xxx_signal_t;
+```
+
+写入时流程：
+
+1. `sequence++`
+2. 写入整份 `data`
+3. `valid = true`
+4. `sequence++`
+
+读取时流程：
+
+1. 检查 `valid`
+2. 读取 `sequence`
+3. 拷贝 `data`
+4. 再读一次 `sequence`
+5. 如果前后不一致或处于奇数写入中，则重试
+
+这样可以保证读取到的是一份一致快照，避免旧版 `updated flag` 在多个 getter 连续读取时丢数据。
+
+### 2. RTE 信号放在共享 RAM
+
+`rte.c` 中的全局信号通过：
+
+```c
+#pragma location = ".global_ram_data"
+```
+
+放入链接脚本预留的共享 RAM 段，供 `CM7_0 / CM7_1` 同时访问。
+
+### 3. 配合关闭 DCache 使用
+
+在 `CYT4BB7` 双核场景下，共享 RAM 若不处理缓存一致性，另一核可能一直读到旧值。
+
+当前工程按官方 IPC 例程做法，在两核 `main` 启动时都调用了：
+
+```c
+SCB_DisableDCache();
+```
+
+---
+
+## 当前信号
+
+定义位于 `rte.h`：
+
+- `imu_raw`
+- `attitude`
+- `z_velocity`
+- `tof`
+
+其中当前双核主链路主要使用：
+
+- `attitude`：姿态解算结果，`CM7_1 -> CM7_0`
+- `z_velocity`：Z 轴速度滤波结果，`CM7_1 -> CM7_0`
+- `tof`：TOF 缓存数据，`CM7_1 -> CM7_0`
+
+`timestamp_ms` 字段目前仅作为调试/诊断辅助字段，不参与一致性判断。
+
+---
+
+## 使用方法
+
+### 1. 声明一种信号
+
+在 `rte.h` 中定义数据类型：
+
+```c
 typedef struct {
     float pitch;
     float yaw;
 } rte_gimbal_target_t;
 ```
 
-**第二步**：在 `rte.h` 里使用宏声明信号及其衍生函数。
+声明信号：
 
 ```c
-// rte.h
-// 格式：RTE_DECLARE_SIGNAL(结构体类型, 信号名)
 RTE_DECLARE_SIGNAL(rte_gimbal_target_t, gimbal_target)
 ```
 
-**第三步**：在 `rte.c` 里实例化全局内存。
+在 `rte.c` 中定义存储：
 
 ```c
-// rte.c
-// 格式必须与 rte.h 里的声明完全一致
 RTE_DEFINE_SIGNAL(rte_gimbal_target_t, gimbal_target)
 ```
 
-搞定！这个时候，系统里已经自动为你生成了以下两个极其好用的函数：
-
-- `void rte_write_gimbal_target(const rte_gimbal_target_t *data);`
-- `bool rte_read_gimbal_target(rte_gimbal_target_t *out_data);`
-
-### 2. 作为发送方（如：串口接收任务、菜单按键等）写入数据
-
-发送方通常位于后台业务任务中。它完全不需要知道云台模块的底层怎么运作，只要往对应的总线通道写数据即可：
+### 2. 写入数据
 
 ```c
-#include "rte.h"
+rte_gimbal_target_t target = {
+    .pitch = 3.0f,
+    .yaw = -2.0f,
+};
 
-// 假设这里是串口解析完成的回调函数
-void on_uart_received(float p_val, float y_val) {
-    rte_gimbal_target_t target = {
-        .pitch = p_val,
-        .yaw = y_val
-    };
-
-    // 把解析好的数据发往总线，RTE内部会自动置位“已更新”标志，完事！
-    rte_write_gimbal_target(&target);
-}
+rte_write_gimbal_target(&target);
 ```
 
-### 3. 作为接收方（如：前后台桥接任务、控制任务）读取数据
-
-**最佳实践：前后台分离架构（Foreground / Background）**
-如果底层算法（如底盘 PID、姿态计算）运行在极高频的硬实时中断（如 `1ms` 的 `pilot_control_loop`）中，我们**强烈建议**不要在 1ms 中断里直接调用 `rte_read`（虽说开销很小，但在架构上污染了硬实时计算）。
-
-**推荐的做法是**：借助于后台独立任务或桥接层来“搬运”数据；如果某条链路天然就是命令型直达，也可以直接调用对应模块的 `set` 接口。
+### 3. 读取数据
 
 ```c
-#include "rte.h"
+rte_gimbal_target_t target;
 
-// 这个函数放在 main.c 的 while(1) 后台死循环中执行
-void app_task(void) {
-    rte_gimbal_target_t target;
-
-    if (rte_read_gimbal_target(&target)) {
-        gimbal_set_target(target.pitch, target.yaw);
-    }
-}
-```
-
-而在你真正的硬实时底层（如 `gimbal.c`）：
-
-```c
-// gimbal.c 不包含任何 rte.h 的信息，做到彻底解耦！
-
-static float s_target_pitch;
-static float s_target_yaw;
-
-// 提供外部修改的 Setter (给后台循环调用)
-void gimbal_set_target(float pitch, float yaw) {
-    s_target_pitch = pitch;
-    s_target_yaw = yaw;
-}
-
-// 1ms 中断
-void gimbal_control_loop(void) {
-    // 纯血数学计算，没有任何系统调度的污染
-    float err = s_target_pitch - get_current_pitch();
-    // pid_compute(...)
+if (rte_read_gimbal_target(&target)) {
+    gimbal_set_target(target.pitch, target.yaw);
 }
 ```
 
 ---
 
-## TC264 多核与多中断使用注意事项（并发安全）
+## 在本项目中的推荐用法
 
-如果出现以下情况：
+### 推荐
 
-1. **多核通信**：发送方在 CPU0 运行，接收方在 CPU1 运行。
-2. **高低频互斥**：发送方在很低频率的大循环中，接收方在 1ms 的中断中直接读取。
+- 外设核写 `RTE`
+- 控制核读 `RTE`
+- 算法模块对外暴露更高层 getter，例如：
+  - `attitude_get_sample()`
+  - `z_velocity_filter_read()`
+  - `height` 内部读取 `tof`
 
-因为 TC264 架构或浮点数机制，可能无法保证一个 12 Bytes 或更长的浮点结构体能在一瞬间原子性写入完成。为了防止“写了一半被中途读走”的严重“读写撕裂”问题（导致读取杂乱异常的数据引起飞车）：
+### 不推荐
 
-**请务必打开 `rte.h` 里宏定义中的关中断或自旋锁保护注释！**
+- 业务代码直接跨核共享裸全局变量
+- 在多个 getter 之间依赖“读一次就清空”的旧语义
+- 控制核直接访问 1 核设备对象
 
-```c
-// rte.h 内部宏实现参考：
-static inline void rte_write_##name(const type *data) { \
-    uint32_t ctx = IfxCpu_DisableInterrupts();  // <-- 解开这行保护写入原子性 \
-    _rte_##name##_data = *data; \
-    _rte_##name##_updated = true; \
-    IfxCpu_RestoreInterrupts(ctx);              // <-- 解开这行 \
-}
-```
+---
 
-对于不需要多核或纯属相同优先级的中断之间通讯，可以保持注释状态以提升纳秒级的性能。
+## 注意事项
+
+1. `rte_read_xxx()` 返回 `false` 说明当前还没有有效数据，调用方需要准备默认行为。
+2. `RTE` 只负责传输快照，不负责超时判断。若需要链路健康检查，请在上层根据时间戳或序号自行扩展。
+3. 若后续恢复 DCache，则必须重新引入显式 cache maintenance 或其他一致性方案，不能直接沿用当前配置。
 

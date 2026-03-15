@@ -1,6 +1,6 @@
-# Pilot 
+# Pilot
 
-本目录负责业务代码与跨平台适配，当前支持 `TC264` 和 `CYT4BB7`。
+本目录负责业务代码与跨平台适配，当前主要维护 `CYT4BB7` 双核版本，同时保留 `TC264` 入口结构。
 
 底层库说明见 `../libraries/README.md`。
 
@@ -8,25 +8,33 @@
 
 ## 架构概览
 
+当前 `CYT4BB7` 采用双核分工：
+
+- `CM7_0`：控制环、接收机解析、主控逻辑、电机输出
+- `CM7_1`：IMU、TOF、姿态解算、Z 轴速度滤波等外设与感知任务
+
+两核之间通过 `RTE` 共享数据，`RTE` 信号统一放在共享 RAM 段中，控制侧只读取快照，不直接碰 1 核外设对象。
+
 ```text
-[串口数据包]
-     |
- (Receiver 解析) <-----------------------------------+
-     |                                               |
- (RTE 消息总线) (暂时弃用)                                (调参指令写入)
-     |
- (balance.c 等姿态算法，结算力矩)
-     |
- (device_manager -> 电机句柄 -> 输出 PWM)
+CM7_1:
+  IMU / TOF -> attitude / z_velocity_filter -> RTE(shared RAM)
+
+CM7_0:
+  receiver -> pilot / balance / turn / height -> motor
+                        ^
+                        |
+                     RTE read
 ```
 
 ### 核心分层
 
 | 层级 | 目录 | 说明 |
 |---|---|---|
-| 设备层 | `code/device/` | IMU、电机、通信驱动，统一由 `device_manager` 管理 |
-| 系统层 | `code/system/` | Receiver 协议解析、RTE 消息总线、初始化流程 |
-| 算法层 | `code/algo/` | 姿态估计（EKF）、平衡/转向 PID 控制 |
+| 设备层 | `code/device/` | IMU、电机、TOF、串口链路等设备封装，由 `device_manager` 统一管理 |
+| 系统层 | `code/system/` | 初始化流程、RTE、Receiver、调试与状态管理 |
+| 算法层 | `code/algo/` | 姿态估计、速度滤波、平衡/转向/高度控制 |
+| 平台入口 | `user_cyt4bb7/` | 双核 `main`、ISR、平台入口代码 |
+| 工程配置 | `iar/` | IAR 工程与链接配置 |
 
 ---
 
@@ -35,51 +43,69 @@
 ```text
 project/
   code/
-    algo/      # 控制算法与滤波
-    device/    # 设备抽象与业务侧设备封装
-    system/    # 初始化、消息总线、状态与调试
-    utils/     # 通用工具
-  user_tc264/  # TC264 入口与中断配置
-  user_cyt4bb7/# CYT4BB7 入口与中断配置
-  iar/         # IAR 工程文件与配置
+    algo/          # 控制算法与滤波
+    device/        # 设备抽象与业务侧设备封装
+    system/        # 初始化、RTE、状态与调试
+    utils/         # 通用工具
+  user_tc264/      # TC264 入口与中断配置
+  user_cyt4bb7/    # CYT4BB7 双核入口与 ISR
+  iar/             # IAR 工程文件与配置
 ```
+
+---
+
+## CYT4BB7 双核约定
+
+### 初始化入口
+
+当前不再使用单一 `system_init()`，而是拆分为：
+
+- `system_init_cm7_0()`：初始化 0 核所需电机、接收机、控制算法与控制 PIT
+- `system_init_cm7_1()`：初始化 1 核所需 IMU、TOF、姿态解算、速度滤波与采样 PIT
+
+对应实现位于：
+
+- `code/system/initial/init_cm7_0.c`
+- `code/system/initial/init_cm7_1.c`
+
+### 双核通信
+
+- `CM7_1` 周期性写入 `attitude` / `tof` / `z_velocity`
+- `CM7_0` 通过 `attitude_get_sample()`、`z_velocity_filter_read*()`、`height` 读 TOF 快照
+- `RTE` 采用 `sequence + valid + snapshot` 机制，避免旧版 `updated flag` 在多次读取时“吃掉更新”
+
+### 缓存说明
+
+为了让共享 RAM 中的 `RTE` 数据在两核之间立即可见，`CM7_0` 与 `CM7_1` 启动时都按官方 IPC 例程关闭了 `DCache`。
 
 ---
 
 ## 使用方式
 
-1. 在工作区根目录创建 `libraries/` 并放入所需的底层库。支持TC264和CYT4BB7平台。
-2. 根据底层库需求，放置业务代码，避免编译时路径问题。
-3. 根据目标平台选择入口（`user_tc264/` 或 `user_cyt4bb7/`），修改 `system/platform.h`中的`ZF_PLATFORM_SELECT`宏定义。如：
-```cpp
-// 支持 CYT4BB7
-#ifndef ZF_PLATFORM_SELECT
-    #define ZF_PLATFORM_SELECT ZF_PLATFORM_SELECT_CYT4BB7
-#endif
-
-或
-// 支持 TC264
-#ifndef ZF_PLATFORM_SELECT
-    #define ZF_PLATFORM_SELECT ZF_PLATFORM_SELECT_TC264
-#endif
-```
+1. 在工作区根目录准备 `libraries/`，放入当前工程依赖的底层库。
+2. 根据目标平台修改 `code/system/platform.h` 中的 `ZF_PLATFORM_SELECT`。
+3. `CYT4BB7` 下分别编译两个 IAR 工程：
+   - `iar/project_config/cyt4bb7_cm_7_0.ewp`
+   - `iar/project_config/cyt4bb7_cm_7_1.ewp`
+4. 下载两核程序后联调，优先确认 `CM7_1` 采样任务是否在运行，再看 `CM7_0` 控制输出。
 
 ---
 
-## 代码规范（类型与易变性）
+## 代码规范
 
 1. 类型统一使用 `zf_common_typedef`：优先 `uint8/uint16/uint32`、`int8/int16/int32`。
-2. `vuint/vint` 仅用于 ISR 共享、DMA/硬件异步更新、寄存器访问。
-3. 函数参数/返回值、普通局部变量、单上下文状态变量不要使用 `vuint/vint`。
-4. `volatile` 不保证原子性，多字节共享读改写仍需临界区保护。
+2. `volatile` 只用于 ISR 共享、DMA/硬件异步更新、寄存器访问。
+3. 普通局部变量、函数参数、单上下文状态变量不要滥用 `volatile`。
+4. 多字节共享数据不要依赖裸全局变量，优先走 `RTE` 快照接口。
 
 ---
 
-## 开发计划
+## 当前状态
 
-- [ ] 适配 CYT4BB7（需加入双核通信）
+- [x] 适配 `CYT4BB7` 双核分工
+- [x] 拆分 `CM7_0 / CM7_1` 初始化流程
+- [x] 修复 `RTE` 共享 RAM 与双核读取逻辑
 - [ ] 引入系统故障保护（Failsafe）：软看门狗、链路心跳检测、IMU 离线急停
 - [ ] 扩展控制环：定高环 + 定点环，集成视觉处理模块
-- [ ] 修改 stp23l 驱动，适配新串口通信逻辑
-- [ ] 加入系统状态检测和日志采集。目前state没用的
-- [ ] 目前上位机传参逻辑和mcu端可能对不上。需要更改。原因是正在修改高度环控制逻辑。
+- [ ] 完善系统状态检测与日志采集
+
