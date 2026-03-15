@@ -181,6 +181,29 @@ static uint8 receiver_handle_attitude_bias_cmd(const uint8 *payload, uint8 len)
     return RECEIVER_ACK_SUCCESS;
 }
 
+static uint8 receiver_handle_height_cmd(const uint8 *payload, uint8 len)
+{
+    height_cmd_t cmd;
+
+    if (len != RECEIVER_HEIGHT_PAYLOAD_LEN)
+    {
+        return RECEIVER_ACK_ERROR;
+    }
+
+    cmd.target_height = receiver_decode_float_le(&payload[0]);
+
+    if (!dispatcher_set_height(&cmd))
+    {
+        return RECEIVER_ACK_ERROR;
+    }
+
+#if RECEIVER_DEBUG_LOG
+    printf("[HEIGHT CMD] target: %.3f\r\n", cmd.target_height);
+#endif
+
+    return RECEIVER_ACK_SUCCESS;
+}
+
 static uint8 receiver_apply_frame(receiver_t *receiver)
 {
     uint8 cmd = receiver->buffer[2];
@@ -194,6 +217,8 @@ static uint8 receiver_apply_frame(receiver_t *receiver)
         return receiver_handle_pid_tune_cmd(payload, len);
     case RECEIVER_CMD_ATTITUDE_BIAS:
         return receiver_handle_attitude_bias_cmd(payload, len);
+    case RECEIVER_CMD_HEIGHT:
+        return receiver_handle_height_cmd(payload, len);
     default:
         return RECEIVER_ACK_ERROR;
     }
