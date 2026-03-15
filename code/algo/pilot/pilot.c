@@ -13,11 +13,10 @@ static motor_obj_t *motor_lb_obj = NULL;
 static motor_obj_t *motor_rf_obj = NULL;
 static motor_obj_t *motor_rb_obj = NULL;
 static uint8 pilot_on = 0U;
-static float pilot_adjust_limit = 0.0f;
 
 static void pilot_apply_control(float pitch_out, float roll_out, float turn_out, float base_vel, float height_out);
 
-static float pilot_get_redundancy(const motor_obj_t *motor)
+static float pilot_get_redundancy(const motor_obj_t *motor, float common_duty)
 {
     float down_room;
     float up_room;
@@ -28,8 +27,8 @@ static float pilot_get_redundancy(const motor_obj_t *motor)
         return -1.0f;
     }
 
-    down_room = PILOT_BASE_DUTY - (float)motor->min_duty;
-    up_room = (float)motor->max_duty - PILOT_BASE_DUTY;
+    down_room = common_duty - (float)motor->min_duty;
+    up_room = (float)motor->max_duty - common_duty;
     motor_limit = (down_room < up_room) ? down_room : up_room;
 
     if (motor_limit < 0.0f)
@@ -40,32 +39,35 @@ static float pilot_get_redundancy(const motor_obj_t *motor)
     return motor_limit;
 }
 
-static void pilot_update_adjust_limit(void)
+static float pilot_get_adjust_limit(float common_duty)
 {
     motor_obj_t *motors[4];
     uint8 i;
     float motor_limit;
+    float adjust_limit;
 
     motors[0] = motor_lf_obj;
     motors[1] = motor_lb_obj;
     motors[2] = motor_rf_obj;
     motors[3] = motor_rb_obj;
 
-    pilot_adjust_limit = 0.0f;
+    adjust_limit = 0.0f;
     for (i = 0U; i < 4U; ++i)
     {
-        motor_limit = pilot_get_redundancy(motors[i]);
+        motor_limit = pilot_get_redundancy(motors[i], common_duty);
 
         if (motor_limit < 0.0f)
         {
             continue;
         }
 
-        if ((pilot_adjust_limit == 0.0f) || (motor_limit < pilot_adjust_limit))
+        if ((adjust_limit == 0.0f) || (motor_limit < adjust_limit))
         {
-            pilot_adjust_limit = motor_limit;
+            adjust_limit = motor_limit;
         }
     }
+
+    return adjust_limit;
 }
 
 static void pilot_apply_control(float pitch_out, float roll_out, float turn_out, float base_vel, float height_out)
@@ -123,8 +125,6 @@ void pilot_init(void)
         handle = device_get(DEVICE_MOTOR_RB);
         motor_rb_obj = ((handle != NULL) && (handle->type == DEVICE_MOTOR_RB)) ? (motor_obj_t *)handle->device : NULL;
     }
-
-    pilot_update_adjust_limit();
     pilot_on = state_get_flag();
 }
 
@@ -135,6 +135,8 @@ void pilot_control_loop(void)
     float roll_out;
     float turn_out;
     float height_out;
+    float common_duty;
+    float adjust_limit;
     float remaining_limit;
 
     pilot_enabled = state_get_flag();
@@ -168,11 +170,22 @@ void pilot_control_loop(void)
     roll_out = balance_get_roll_output();
     turn_out = turn_get_output();
     height_out = height_get_throttle_output();
+    common_duty = PILOT_BASE_DUTY + height_out;
+    adjust_limit = pilot_get_adjust_limit(common_duty);
 
-    normalize_2f(&pitch_out, &roll_out, pilot_adjust_limit);
-    remaining_limit = pilot_adjust_limit - (ABS(pitch_out) + ABS(roll_out));
-    if (remaining_limit < 0.0f)
+    if (adjust_limit > 0.0f)
     {
+        normalize_2f(&pitch_out, &roll_out, adjust_limit);
+        remaining_limit = adjust_limit - (ABS(pitch_out) + ABS(roll_out));
+        if (remaining_limit < 0.0f)
+        {
+            remaining_limit = 0.0f;
+        }
+    }
+    else
+    {
+        pitch_out = 0.0f;
+        roll_out = 0.0f;
         remaining_limit = 0.0f;
     }
 

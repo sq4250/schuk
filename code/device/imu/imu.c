@@ -40,8 +40,6 @@ imu_obj_t imu_init(const imu_ops_t *ops, spi_index_enum spi, spi_sck_pin_enum sc
         imu_obj.status = 0;
     }
 
-    // 这里您可以插入向后兼容的代码，如果不调用 imu_set_orientation 则使用单位阵
-
     return imu_obj;
 }
 
