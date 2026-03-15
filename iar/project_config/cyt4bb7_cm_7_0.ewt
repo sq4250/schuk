@@ -1751,10 +1751,13 @@
             <group>
                 <name>initial</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\system\initial\init.c</name>
+                    <name>$PROJ_DIR$\..\..\code\system\initial\init.h</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\system\initial\init.h</name>
+                    <name>$PROJ_DIR$\..\..\code\system\initial\init_cm7_0.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\initial\init_cm7_1.c</name>
                 </file>
             </group>
             <group>

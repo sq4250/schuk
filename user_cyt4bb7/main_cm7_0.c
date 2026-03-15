@@ -47,6 +47,15 @@
 #include "init.h"
 #include "vl53l0x.h"
 #include "z_velocity_filter.h"
+#include "rte.h"
+#include "zf_driver_ipc.h"
+
+// IPC回调函数（接收CM7_1的通知）
+void cm7_0_ipc_callback(uint32 ipc_data)
+{
+    // 可以根据ipc_data做不同处理，暂时不用
+    (void)ipc_data;
+}
 // 打开新的工程或者工程移动了位置务必执行以下操作
 // 第一步 关闭上面所有打开的文件
 // 第二步 project->clean  等待下方进度条走完
@@ -61,32 +70,31 @@ int main(void)
 {
     clock_init(SYSTEM_CLOCK_250M); // 时钟配置及系统初始化<务必保留>
     debug_init();                  // 调试串口信息初始化
+    SCB_DisableDCache();           // 共享 RAM 参照 IPC 例程关闭 DCache
 
-    system_init(); // 系统初始化 例如设备初始化等<务必保留>
+    // 初始化IPC通信（CM7_0使用IPC_PORT_1）
+    ipc_communicate_init(IPC_PORT_1, cm7_0_ipc_callback);
+
+    system_init_cm7_0(); // 系统初始化 例如设备初始化等<务必保留>
+
     // test_system(); // 系统测试 例如设备功能测试等<可选>
 
     while (true)
     {
+        static uint8 print_divider = 0U;
         receiver_service_all();
 
-        // 读取并打印垂直速度（加速度估计、TOF估计、融合结果、零偏）
-        float accel_vel = z_velocity_filter_read_accel();
-        float tof_vel = z_velocity_filter_read_tof();
-        float fused_vel = z_velocity_filter_read();
-        float bias = z_velocity_filter_read_bias();
-        printf("%.2f, %.2f, %.2f, %.2f\n", accel_vel, tof_vel, fused_vel, bias);
+        if (++print_divider >= 10U)
+        {
+            print_divider = 0U;
+            printf("%.2f, %.2f, %.2f, %.2f\n",
+                   z_velocity_filter_read_accel(),
+                   z_velocity_filter_read_tof(),
+                   z_velocity_filter_read(),
+                   z_velocity_filter_read_bias());
+        }
 
         system_delay_ms(10);
-        // printf("%f,%f,%f\n", attitude_get_roll(), attitude_get_pitch(), attitude_get_yaw());
-        // printf("%f,%f,%f\n", attitude_get_imu_data().gyro_x, attitude_get_imu_data().gyro_y, attitude_get_imu_data().gyro_z);
-        // 输出陀螺仪数据
-        // device_handle_t *imu_dev = device_get(DEVICE_IMU);
-        // if (imu_dev) {
-        //     imu_data_t imu_data;
-        //     imu_data = imu_get_data(imu_dev);
-        //     printf("IMU Gyro: x=%f, y=%f, z=%f\n", imu_data.gyro_x, imu_data.gyro_y, imu_data.gyro_z);
-        // }
-        // system_delay_ms(100);
     }
 }
 

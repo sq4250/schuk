@@ -5,12 +5,8 @@
 #include <math.h>
 
 static turn_controller_t turn_controller;
-static device_handle_t *imu_dev = NULL;
 
 void turn_init(void) {
-    // 预留的初始化函数
-    imu_dev = device_get(DEVICE_IMU);
-
     // 初始化滤波器
     filter_lp1_init(&turn_controller.turn_gyro_lpf, 0.3f);
     filter_lp1_init(&turn_controller.turn_gyro_d_err_lpf, 0.2f);
@@ -37,18 +33,19 @@ void turn_control_loop(void) {
     // 1 ms中断运行
     static uint16 tick_angle = 0;
     static uint16 tick_gyro = 0;
+    attitude_sample_t sample;
 
-    if (!imu_dev) return;
+    if (!attitude_get_sample(&sample)) return;
 
     if (++tick_angle >= turn_controller.turn_angle_controller.param.period
         || turn_controller.turn_angle_controller.param.period == 0) {
         tick_angle = 0;
 
-        turn_controller.actual_angle = attitude_get_yaw();
+        turn_controller.actual_angle = sample.angle.yaw;
         float err_angle = turn_controller.target_angle - turn_controller.actual_angle;
 
         // 使用滤波后的真实角速度作为微分项
-        float raw_gyro = attitude_get_imu_data().gyro_z;
+        float raw_gyro = sample.imu_data.gyro_z;
         float d_err_angle = filter_lp1_calc(&turn_controller.turn_angle_d_lpf, raw_gyro);
 
         turn_controller.target_gyro = pid_calculate(&turn_controller.turn_angle_controller, err_angle, d_err_angle);
@@ -59,7 +56,7 @@ void turn_control_loop(void) {
         tick_gyro = 0;
 
         // 角速度滤波
-        float raw_gyro = attitude_get_imu_data().gyro_z;
+        float raw_gyro = sample.imu_data.gyro_z;
         turn_controller.actual_gyro = filter_lp1_calc(&turn_controller.turn_gyro_lpf, raw_gyro);
 
         float err_gyro = turn_controller.target_gyro - turn_controller.actual_gyro;

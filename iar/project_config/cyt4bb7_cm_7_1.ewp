@@ -371,9 +371,50 @@
                     <state>$PROJ_DIR$\..\..\..\libraries\zf_common</state>
                     <state>$PROJ_DIR$\..\..\..\libraries\zf_driver</state>
                     <state>$PROJ_DIR$\..\..\..\libraries\zf_device</state>
-                    <state>$PROJ_DIR$\..\..\..\libraries\zf_components</state>
-                    <state>$PROJ_DIR$\..\..\user</state>
                     <state>$PROJ_DIR$\..\..\code</state>
+                    <state>$PROJ_DIR$\..\..\code\system\debug</state>
+                    <state>$PROJ_DIR$\..\..\user_cyt4bb7</state>
+                    <state>$PROJ_DIR$\..\..\code\system</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\attitude</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\attitude\EKF</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\attitude\Madgwick</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\attitude\Mahony</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\attitude\SFLP</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\filter</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\pid</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\pilot</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\pilot\balance</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\pilot\turn</state>
+                    <state>$PROJ_DIR$\..\..\code\device\beep</state>
+                    <state>$PROJ_DIR$\..\..\code\device\data_link</state>
+                    <state>$PROJ_DIR$\..\..\code\device\data_link\bluetooth_ch9141</state>
+                    <state>$PROJ_DIR$\..\..\code\device\data_link\uart_link</state>
+                    <state>$PROJ_DIR$\..\..\code\device\data_link\wifi_spi</state>
+                    <state>$PROJ_DIR$\..\..\code\device\data_link\wifi_uart</state>
+                    <state>$PROJ_DIR$\..\..\code\device\data_link\wireless_uart</state>
+                    <state>$PROJ_DIR$\..\..\code\device\imu</state>
+                    <state>$PROJ_DIR$\..\..\code\device\imu\icm20602</state>
+                    <state>$PROJ_DIR$\..\..\code\device\imu\icm42688</state>
+                    <state>$PROJ_DIR$\..\..\code\device\imu\imu660ra</state>
+                    <state>$PROJ_DIR$\..\..\code\device\imu\imu660rb</state>
+                    <state>$PROJ_DIR$\..\..\code\device\imu\imu660rc</state>
+                    <state>$PROJ_DIR$\..\..\code\device\imu\imu963ra</state>
+                    <state>$PROJ_DIR$\..\..\code\device\key</state>
+                    <state>$PROJ_DIR$\..\..\code\device\motor</state>
+                    <state>$PROJ_DIR$\..\..\code\device\sd_card</state>
+                    <state>$PROJ_DIR$\..\..\code\device\stp23l</state>
+                    <state>$PROJ_DIR$\..\..\code\device\tft180</state>
+                    <state>$PROJ_DIR$\..\..\code\system\dispatcher</state>
+                    <state>$PROJ_DIR$\..\..\code\system\initial</state>
+                    <state>$PROJ_DIR$\..\..\code\system\manager</state>
+                    <state>$PROJ_DIR$\..\..\code\system\printf_redirect</state>
+                    <state>$PROJ_DIR$\..\..\code\system\receiver</state>
+                    <state>$PROJ_DIR$\..\..\code\system\rte</state>
+                    <state>$PROJ_DIR$\..\..\code\system\state</state>
+                    <state>$PROJ_DIR$\..\..\code\system\test</state>
+                    <state>$PROJ_DIR$\..\..\code\utils</state>
+                    <state>$PROJ_DIR$\..\..\code\device\vl53l0x</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\pilot\height</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -1115,9 +1156,156 @@
     </configuration>
     <group>
         <name>code</name>
-        <file>
-            <name>$PROJ_DIR$\..\..\code\本文件夹作用.txt</name>
-        </file>
+        <group>
+            <name>algo</name>
+            <group>
+                <name>attitude</name>
+                <group>
+                    <name>EKF</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\kalman_filter.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\kalman_filter.h</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\matrix.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\matrix.h</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\QuaternionEKF.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\QuaternionEKF.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>Madgwick</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\Madgwick\Madgwick.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\Madgwick\Madgwick.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>Mahony</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\Mahony\Mahony.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\Mahony\Mahony.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>SFLP</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\SFLP\SFLP.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\SFLP\SFLP.h</name>
+                    </file>
+                </group>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\attitude\attitude.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\attitude\attitude.h</name>
+                </file>
+            </group>
+            <group>
+                <name>filter</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\filter\z_velocity_filter.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\filter\z_velocity_filter.h</name>
+                </file>
+            </group>
+        </group>
+        <group>
+            <name>device</name>
+            <group>
+                <name>data_link</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\data_link\data_link.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\data_link\data_link.h</name>
+                </file>
+            </group>
+            <group>
+                <name>imu</name>
+                <group>
+                    <name>imu660ra</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660ra\imu660ra.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660ra\imu660ra.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>imu660rc</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660rc\imu660rc.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660rc\imu660rc.h</name>
+                    </file>
+                </group>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\imu\imu.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\imu\imu.h</name>
+                </file>
+            </group>
+            <group>
+                <name>vl53l0x</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\vl53l0x\vl53l0x.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\vl53l0x\vl53l0x.h</name>
+                </file>
+            </group>
+        </group>
+        <group>
+            <name>system</name>
+            <group>
+                <name>initial</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\initial\init.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\initial\init_cm7_1.c</name>
+                </file>
+            </group>
+            <group>
+                <name>manager</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\manager\device_manager.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\manager\device_manager.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\manager\device_types.h</name>
+                </file>
+            </group>
+            <group>
+                <name>rte</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\rte\rte.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\rte\rte.h</name>
+                </file>
+            </group>
+        </group>
     </group>
     <group>
         <name>doc</name>
@@ -1722,7 +1910,7 @@
                         <name>$PROJ_DIR$\..\..\..\libraries\sdk\tviibh4m\src\interrupts\cy_interrupt_map.c</name>
                     </file>
                     <file>
-                        <name>$PROJ_DIR$\..\..\..\libraries\sdk\tviibh4m\src\interrupts\cy_interrupt_map_cm7_0.h</name>
+                        <name>$PROJ_DIR$\..\..\..\libraries\sdk\tviibh4m\src\interrupts\cy_interrupt_map_cm7_1.h</name>
                     </file>
                 </group>
             </group>
@@ -1845,10 +2033,10 @@
     <group>
         <name>user</name>
         <file>
-            <name>$PROJ_DIR$\..\..\user\cm7_1_isr.c</name>
+            <name>$PROJ_DIR$\..\..\user_cyt4bb7\cm7_1_isr.c</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\..\..\user\main_cm7_1.c</name>
+            <name>$PROJ_DIR$\..\..\user_cyt4bb7\main_cm7_1.c</name>
         </file>
     </group>
     <group>
@@ -1897,25 +2085,7 @@
         </file>
     </group>
     <group>
-        <name>zf_components</name>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_components\seekfree_assistant.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_components\seekfree_assistant.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_components\seekfree_assistant_interface.c</name>
-        </file>
-    </group>
-    <group>
         <name>zf_device</name>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_ble6a20.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_ble6a20.h</name>
-        </file>
         <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_config.h</name>
         </file>
@@ -1932,54 +2102,6 @@
             <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_dl1b.h</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_gnss.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_gnss.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_icm20602.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_icm20602.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_imu660ra.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_imu660ra.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_imu660rb.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_imu660rb.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_imu963ra.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_imu963ra.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_ips114.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_ips114.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_ips200.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_ips200.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_ips200pro.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_ips200pro.h</name>
-        </file>
-        <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_key.c</name>
         </file>
         <file>
@@ -1992,18 +2114,6 @@
             <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_mt9v03x.h</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_oled.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_oled.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_tft180.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_tft180.h</name>
-        </file>
-        <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_tsl1401.c</name>
         </file>
         <file>
@@ -2014,24 +2124,6 @@
         </file>
         <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_type.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_wifi_spi.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_wifi_spi.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_wifi_uart.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_wifi_uart.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_wireless_uart.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_wireless_uart.h</name>
         </file>
         <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_device\外设文件说明.txt</name>

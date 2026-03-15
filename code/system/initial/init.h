@@ -3,6 +3,7 @@
 
 #include "zf_common_typedef.h"
 
-void system_init(void);
+void system_init_cm7_0(void);
+void system_init_cm7_1(void);
 
 #endif

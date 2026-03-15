@@ -29,3 +29,5 @@ float z_velocity_filter_read();
 float z_velocity_filter_read_accel();
 float z_velocity_filter_read_tof();
 float z_velocity_filter_read_bias();
+// 设置多核模式（CM7_0调用，启用从RTE读取）
+void z_velocity_filter_set_multicore_mode(bool enable);

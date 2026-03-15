@@ -7,12 +7,8 @@
 #include <math.h>
 
 static volatile balance_controller_t balance_controller;
-static device_handle_t *imu_dev = NULL;
 
 void balance_init(void) {
-    // 预留的初始化函数
-    imu_dev = device_get(DEVICE_IMU);
-
     // 初始化滤波器
     filter_lp1_init(&balance_controller.pitch_gyro_lpf, 0.1f);
     filter_lp1_init(&balance_controller.roll_gyro_lpf, 0.9f);
@@ -56,8 +52,9 @@ void balance_control_loop(void) {
     static uint16 tick_roll_gyro = 0;
     static uint16 tick_pitch_angle = 0;
     static uint16 tick_roll_angle = 0;
-    
-    if (!imu_dev) return; // 安全防护
+    attitude_sample_t sample;
+
+    if (!attitude_get_sample(&sample)) return;
     
     // pitch 角度环
     if (++tick_pitch_angle >= balance_controller.pitch_angle_controller.param.period
@@ -65,11 +62,11 @@ void balance_control_loop(void) {
         // 周期为 0 时当成 1ms 处理
         tick_pitch_angle = 0;
 
-        balance_controller.actual_pitch_angle = attitude_get_pitch();
+        balance_controller.actual_pitch_angle = sample.angle.pitch;
         float err_angle = balance_controller.target_pitch_angle - balance_controller.actual_pitch_angle;
 
         // 使用滤波后的真实角速度作为微分项
-        float raw_gyro = attitude_get_imu_data().gyro_y;
+        float raw_gyro = sample.imu_data.gyro_y;
         float d_err_angle = filter_lp1_calc(&balance_controller.pitch_angle_d_lpf, raw_gyro);
 
         balance_controller.target_pitch_gyro = pid_calculate(&balance_controller.pitch_angle_controller, err_angle, d_err_angle);
@@ -82,7 +79,7 @@ void balance_control_loop(void) {
         tick_pitch_gyro = 0;
 
         // 角速度滤波
-        float raw_gyro = attitude_get_imu_data().gyro_y;
+        float raw_gyro = sample.imu_data.gyro_y;
         balance_controller.actual_pitch_gyro = filter_lp1_calc(&balance_controller.pitch_gyro_lpf, raw_gyro);
 
         float err_gyro = balance_controller.target_pitch_gyro - balance_controller.actual_pitch_gyro;
@@ -107,11 +104,11 @@ void balance_control_loop(void) {
         // 周期为 0 时当成 1ms 处理
         tick_roll_angle = 0;
 
-        balance_controller.actual_roll_angle = attitude_get_roll();
+        balance_controller.actual_roll_angle = sample.angle.roll;
         float err_angle = balance_controller.target_roll_angle - balance_controller.actual_roll_angle;
 
         // 使用滤波后的真实角速度作为微分项
-        float raw_gyro = attitude_get_imu_data().gyro_x;
+        float raw_gyro = sample.imu_data.gyro_x;
         float d_err_angle = filter_lp1_calc(&balance_controller.roll_angle_d_lpf, raw_gyro);
 
         balance_controller.target_roll_gyro = pid_calculate(&balance_controller.roll_angle_controller, err_angle, d_err_angle);
@@ -124,7 +121,7 @@ void balance_control_loop(void) {
         tick_roll_gyro = 0;
 
         // 角速度滤波
-        float raw_gyro = attitude_get_imu_data().gyro_x;
+        float raw_gyro = sample.imu_data.gyro_x;
         balance_controller.actual_roll_gyro = filter_lp1_calc(&balance_controller.roll_gyro_lpf, raw_gyro);
 
         float err_gyro = balance_controller.target_roll_gyro - balance_controller.actual_roll_gyro;

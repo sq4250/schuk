@@ -2,10 +2,32 @@
 #include "device_manager.h"
 #include "attitude.h"
 #include "vl53l0x.h"
+#include "rte.h"
 
 #include <math.h>
 
 static z_velocity_filter_t filter;
+static bool multicore_mode = false;
+static rte_z_velocity_t remote_z_velocity = {0};
+static bool remote_z_velocity_valid = false;
+
+static bool z_velocity_refresh_remote_cache(void)
+{
+    rte_z_velocity_t zvel;
+
+    if (!multicore_mode)
+    {
+        return false;
+    }
+
+    if (rte_read_z_velocity(&zvel))
+    {
+        remote_z_velocity = zvel;
+        remote_z_velocity_valid = true;
+    }
+
+    return remote_z_velocity_valid;
+}
 
 void z_velocity_filter_init(float process_noise_vel, float process_noise_bias, float measure_noise_tof, float accel_dt, float tof_dt)
 {
@@ -129,23 +151,47 @@ void z_velocity_filter_update()
     if (filter.accel_bias > 500.0f) filter.accel_bias = 500.0f;
     if (filter.accel_bias < -500.0f) filter.accel_bias = -500.0f;
 }
-
 float z_velocity_filter_read()
 {
+    if (multicore_mode) {
+        if (z_velocity_refresh_remote_cache()) {
+            return remote_z_velocity.velocity;
+        }
+    }
     return filter.velocity;
 }
 
 float z_velocity_filter_read_accel()
 {
+    if (multicore_mode) {
+        if (z_velocity_refresh_remote_cache()) {
+            return remote_z_velocity.velocity_accel;
+        }
+    }
     return filter.accel_vel;
 }
 
 float z_velocity_filter_read_tof()
 {
+    if (multicore_mode) {
+        if (z_velocity_refresh_remote_cache()) {
+            return remote_z_velocity.velocity_tof;
+        }
+    }
     return filter.tof_vel;
 }
 
 float z_velocity_filter_read_bias()
 {
+    if (multicore_mode) {
+        if (z_velocity_refresh_remote_cache()) {
+            return remote_z_velocity.bias;
+        }
+    }
     return filter.accel_bias;
+}
+
+void z_velocity_filter_set_multicore_mode(bool enable)
+{
+    multicore_mode = enable;
 }
