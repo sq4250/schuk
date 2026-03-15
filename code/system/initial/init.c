@@ -86,7 +86,7 @@ static void system_algo_init() {
     pilot_init();
     z_velocity_filter_init(
         1.0f,      // process_noise_vel: 速度过程噪声
-        0.01f,     // process_noise_bias: 零偏过程噪声（很小）
+        0.03f,     // process_noise_bias: 零偏过程噪声（很小）
         2500.0f,   // measure_noise_tof: TOF速度测量噪声 (1.5mm/0.02s)^2
         0.01f,     // accel_dt: 10ms
         0.02f      // tof_dt: 20ms
