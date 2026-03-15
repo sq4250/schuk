@@ -18,6 +18,7 @@
 #include "zf_common_headfile.h"
 #include "zf_driver_uart.h"
 #include "pilot.h"
+#include "z_velocity_filter.h"
 
 device_manager_t manager;
 static receiver_t s_debug_receiver;
@@ -83,10 +84,18 @@ static void system_device_init() {
 static void system_algo_init() {
     attitude_init(ATTITUDE_EKF);
     pilot_init();
+    z_velocity_filter_init(
+        1.0f,      // process_noise_vel: 速度过程噪声
+        0.01f,     // process_noise_bias: 零偏过程噪声（很小）
+        2500.0f,   // measure_noise_tof: TOF速度测量噪声 (1.5mm/0.02s)^2
+        0.01f,     // accel_dt: 10ms
+        0.02f      // tof_dt: 20ms
+    );
 }
 
 static void system_pit_init() {
-    // pit_ms_init(PIT_CH0, 1);
-    pit_ms_init(PIT_CH1, 20);
+    pit_ms_init(PIT_CH0, 1);
+    // pit_ms_init(PIT_CH1, 1);
     pit_ms_init(PIT_CH2, 20);
+    pit_ms_init(PIT_CH10, 10);
 }

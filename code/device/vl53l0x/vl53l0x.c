@@ -463,6 +463,7 @@ static uint8 vl53l0x_update_measurement(vl53l0x_obj_t *sensor)
         vl53l0x_read_registers(VL53L0X_RESULT_RANGE_STATUS + 10, reg_databuffer, 2);
         sensor->dis = ((uint16)reg_databuffer[0] << 8) | reg_databuffer[1];
         sensor->status = VL53L0X_STATUS_VALID;
+        sensor->updated = 1U;  // 标记数据已更新
         vl53l0x_write_register(VL53L0X_SYSTEM_INTERRUPT_CLEAR, 0x01);
         return sensor->status;
     }
@@ -705,6 +706,7 @@ vl53l0x_obj_t vl53l0x_init(gpio_pin_enum scl_pin,
 
     sensor.dis = 0U;
     sensor.status = (0U == return_state) ? VL53L0X_STATUS_NOT_READY : VL53L0X_STATUS_HW_ERROR;
+    sensor.updated = 0U;
     return sensor;
 }
 
@@ -727,15 +729,15 @@ void vl53l0x_update(device_handle_t *handle)
     (void)vl53l0x_update_measurement(sensor);
 }
 
-uint16 vl53l0x_read(device_handle_t *handle, uint8 *range_status)
+uint16 vl53l0x_read(device_handle_t *handle, uint8 *updated)
 {
     vl53l0x_obj_t *sensor = NULL;
 
     if ((NULL == handle) || (NULL == handle->device) || (handle->type != DEVICE_VL53L0X))
     {
-        if (NULL != range_status)
+        if (NULL != updated)
         {
-            *range_status = VL53L0X_STATUS_HW_ERROR;
+            *updated = 0U;
         }
         return 0U;
     }
@@ -743,9 +745,10 @@ uint16 vl53l0x_read(device_handle_t *handle, uint8 *range_status)
     sensor = (vl53l0x_obj_t *)handle->device;
     s_vl53l0x_active = handle;
 
-    if (NULL != range_status)
+    if (NULL != updated)
     {
-        *range_status = sensor->status;
+        *updated = sensor->updated;
+        sensor->updated = 0U;  // 读取后清除标志
     }
 
     return sensor->dis;

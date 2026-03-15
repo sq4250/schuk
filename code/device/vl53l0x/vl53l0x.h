@@ -146,9 +146,10 @@ typedef struct
     gpio_pin_enum scl_pin;
     gpio_pin_enum sda_pin;
     gpio_pin_enum xshut_pin;
-    
+
     volatile uint16 dis;
     volatile uint8 status;
+    volatile uint8 updated;  // 数据更新标志
 } vl53l0x_obj_t;
 
 #ifdef __cplusplus
@@ -161,7 +162,7 @@ vl53l0x_obj_t vl53l0x_init(gpio_pin_enum scl_pin,
                            gpio_pin_enum xshut_pin);
 
 void vl53l0x_update(device_handle_t *handle);
-uint16 vl53l0x_read(device_handle_t *handle, uint8 *range_status);
+uint16 vl53l0x_read(device_handle_t *handle, uint8 *updated);
 void vl53l0x_int_handler(void);
 
 #ifdef __cplusplus

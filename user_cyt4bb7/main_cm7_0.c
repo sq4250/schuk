@@ -46,6 +46,7 @@
 #include "imu.h"
 #include "init.h"
 #include "vl53l0x.h"
+#include "z_velocity_filter.h"
 // 打开新的工程或者工程移动了位置务必执行以下操作
 // 第一步 关闭上面所有打开的文件
 // 第二步 project->clean  等待下方进度条走完
@@ -63,23 +64,19 @@ int main(void)
 
     system_init(); // 系统初始化 例如设备初始化等<务必保留>
     // test_system(); // 系统测试 例如设备功能测试等<可选>
-    
+
     while (true)
     {
         receiver_service_all();
-        // motor_obj_t *motor_lf = (motor_obj_t *)device_get(DEVICE_MOTOR_LF)->device;
-        // motor_obj_t *motor_lb = (motor_obj_t *)device_get(DEVICE_MOTOR_LB)->device;
-        // motor_obj_t *motor_rf = (motor_obj_t *)device_get(DEVICE_MOTOR_RF)->device;
-        // motor_obj_t *motor_rb = (motor_obj_t *)device_get(DEVICE_MOTOR_RB)->device;
 
-        // printf("duty lf=%ld lb=%ld rf=%ld rb=%ld\n",
-        //        motor_get_duty(motor_lf),
-        //        motor_get_duty(motor_lb),
-        //        motor_get_duty(motor_rf),
-        //        motor_get_duty(motor_rb));
-        // printf("main: %f\n", balance_get_roll_gyro_pid()->kp);
+        // 读取并打印垂直速度（加速度估计、TOF估计、融合结果、零偏）
+        float accel_vel = z_velocity_filter_read_accel();
+        float tof_vel = z_velocity_filter_read_tof();
+        float fused_vel = z_velocity_filter_read();
+        float bias = z_velocity_filter_read_bias();
+        printf("%.2f, %.2f, %.2f, %.2f\n", accel_vel, tof_vel, fused_vel, bias);
 
-        system_delay_ms(1);
+        system_delay_ms(10);
         // printf("%f,%f,%f\n", attitude_get_roll(), attitude_get_pitch(), attitude_get_yaw());
         // printf("%f,%f,%f\n", attitude_get_imu_data().gyro_x, attitude_get_imu_data().gyro_y, attitude_get_imu_data().gyro_z);
         // 输出陀螺仪数据

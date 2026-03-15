@@ -25,6 +25,31 @@ void filter_lp1_init(volatile filter_lp1_t *filter, float alpha);
  */
 float filter_lp1_calc(volatile filter_lp1_t *filter, float input);
 
+typedef struct {
+    float alpha;
+    float last_out;
+} filter_cf1_t;
+
+/******************************************************************************
+ * 一阶互补滤波器 (First-Order Complementary Filter)
+ * 用于融合“预测值”和“测量值”，常见于 IMU 积分量与外部传感器校正量的融合
+ ******************************************************************************/
+/**
+ * @brief 初始化一阶互补滤波器
+ * @param filter 滤波器对象
+ * @param alpha  预测分支权重 (0~1)，越接近1越信任预测值
+ */
+void filter_cf1_init(volatile filter_cf1_t *filter, float alpha);
+
+/**
+ * @brief 一阶互补滤波计算
+ * @param filter        滤波器对象
+ * @param predict_input 预测值，通常来自积分或模型
+ * @param measure_input 测量值，通常来自低频但稳定的传感器
+ * @return 融合后的输出值
+ */
+float filter_cf1_calc(volatile filter_cf1_t *filter, float predict_input, float measure_input);
+
 
 /******************************************************************************
  * 巴特沃斯低通滤波器 (Butterworth Low Pass Filter - 2阶)

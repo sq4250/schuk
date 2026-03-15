@@ -6,6 +6,21 @@
 #define M_PI 3.14159265358979323846f
 #endif
 
+static float filter_clamp_unit(float value)
+{
+    if (value < 0.0f)
+    {
+        return 0.0f;
+    }
+
+    if (value > 1.0f)
+    {
+        return 1.0f;
+    }
+
+    return value;
+}
+
 /******************************************************************************
  * 一阶低通滤波器
  ******************************************************************************/
@@ -24,6 +39,28 @@ float filter_lp1_calc(volatile filter_lp1_t *filter, float input)
 
     // 公式: y(n) = a * x(n) + (1 - a) * y(n-1)
     filter->last_out = filter->alpha * input + (1.0f - filter->alpha) * filter->last_out;
+
+    return filter->last_out;
+}
+
+/******************************************************************************
+ * 一阶互补滤波器
+ ******************************************************************************/
+void filter_cf1_init(volatile filter_cf1_t *filter, float alpha)
+{
+    if (filter)
+    {
+        filter->alpha = filter_clamp_unit(alpha);
+        filter->last_out = 0.0f;
+    }
+}
+
+float filter_cf1_calc(volatile filter_cf1_t *filter, float predict_input, float measure_input)
+{
+    if (!filter) return measure_input;
+
+    // 公式: y(n) = a * predict(n) + (1 - a) * measure(n)
+    filter->last_out = filter->alpha * predict_input + (1.0f - filter->alpha) * measure_input;
 
     return filter->last_out;
 }

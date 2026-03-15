@@ -44,8 +44,9 @@
 #include "data_link.h"
 #include "pilot.h"
 #include "attitude.h"
-#include "balance.h"
-
+#include "device_manager.h"
+#include "vl53l0x.h"
+#include "z_velocity_filter.h"
 
 // **************************** PIT中断函数 ****************************
 void pit0_ch0_isr()                     // 定时器通道 0 周期中断服务函数      
@@ -63,12 +64,13 @@ void pit0_ch1_isr()                     // 定时器通道 1 周期中断服务�
 void pit0_ch2_isr()                     // 定时器通道 2 周期中断服务函数      
 {
     pit_isr_flag_clear(PIT_CH2);
+    vl53l0x_update(device_get(DEVICE_VL53L0X));
 }
 
 void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数      
 {
     pit_isr_flag_clear(PIT_CH10);
-    
+    z_velocity_filter_update();
 }
 
 void pit0_ch11_isr()                    // 定时器通道 11 周期中断服务函数      
