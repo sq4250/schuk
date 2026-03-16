@@ -37,12 +37,16 @@ static void system_algo_init_cm7_1(void)
     attitude_init(ATTITUDE_EKF);
     attitude_cal();
     vl53l0x_update(device_get(DEVICE_VL53L0X));
-    z_velocity_filter_init(1.0f, 0.03f, 2500.0f, 0.01f, 0.02f);
+    // Three-state position-velocity-bias model with TOF position update.
+    // z_velocity_filter_init(6.0f, 0.08f, 16.0f, 0.005f, 0.02f);
+    z_velocity_filter_init(7.0f, 0.10f, 12.0f, 0.005f, 0.02f);
+    // z_velocity_filter_init(8.0f, 0.12f, 9.0f, 0.005f, 0.02f);
+
 }
 
 static void system_pit_init_cm7_1(void)
 {
     pit_ms_init(PIT_CH0, 1);
     pit_ms_init(PIT_CH2, 20);
-    pit_ms_init(PIT_CH10, 10);
+    pit_ms_init(PIT_CH10, 5);
 }

@@ -4,10 +4,11 @@
 // 使用简化的卡尔曼滤波：只估计速度和零偏
 
 typedef struct {
-    // 卡尔曼滤波器状态 [velocity, accel_bias]
+    // 卡尔曼滤波器状态 [position, velocity, accel_bias]
+    float position;     // 估计的高度位置 (mm)
     float velocity;     // 估计的速度 (mm/s)
     float accel_bias;   // 加速度零偏 (mm/s^2)
-    float P[2][2];      // 协方差矩阵
+    float P[3][3];      // 协方差矩阵
 
     // 调试输出
     float accel_vel;    // 加速度积分速度
@@ -16,7 +17,7 @@ typedef struct {
     // 参数
     float process_noise_vel;    // 速度过程噪声
     float process_noise_bias;   // 零偏过程噪声
-    float measure_noise_tof;    // TOF速度测量噪声
+    float measure_noise_tof;    // TOF位置测量噪声
     float init_gravity;         // 初始重力加速度值(mm/s^2)
     float accel_dt;             // 加速度积分周期(s)
     float tof_dt;               // TOF更新周期(s)
