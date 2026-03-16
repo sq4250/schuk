@@ -5,7 +5,7 @@
 #include <stdio.h>
 
 #ifndef RECEIVER_DEBUG_LOG
-#define RECEIVER_DEBUG_LOG (1)
+#define RECEIVER_DEBUG_LOG (0)
 #endif
 
 static inline void debug_log_emit(const char *stage, const char *fmt, ...)
@@ -31,8 +31,14 @@ static inline void debug_log_emit(const char *stage, const char *fmt, ...)
 #endif
 }
 
+#if RECEIVER_DEBUG_LOG
 #define DEBUG_LOG_RX(...)      debug_log_emit("RX", __VA_ARGS__)
 #define DEBUG_LOG_RX_ERR(...)  debug_log_emit("RX_ERR", __VA_ARGS__)
 #define DEBUG_LOG_APPLY(...)   debug_log_emit("APPLY", __VA_ARGS__)
+#else
+#define DEBUG_LOG_RX(...)      ((void)0)
+#define DEBUG_LOG_RX_ERR(...)  ((void)0)
+#define DEBUG_LOG_APPLY(...)   ((void)0)
+#endif
 
 #endif
