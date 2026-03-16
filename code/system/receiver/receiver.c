@@ -184,6 +184,27 @@ static uint8 receiver_handle_height_cmd(const uint8 *payload, uint8 len)
     return RECEIVER_ACK_SUCCESS;
 }
 
+static uint8 receiver_handle_pilot_cmd(const uint8 *payload, uint8 len)
+{
+    pilot_cmd_t cmd;
+
+    if (len != RECEIVER_PILOT_PAYLOAD_LEN)
+    {
+        return RECEIVER_ACK_ERROR;
+    }
+
+    cmd.hover_duty = receiver_decode_float_le(&payload[0]);
+
+    if (!dispatcher_set_pilot(&cmd))
+    {
+        return RECEIVER_ACK_ERROR;
+    }
+
+    DEBUG_LOG_RX("pilot hover_duty=%.3f", cmd.hover_duty);
+
+    return RECEIVER_ACK_SUCCESS;
+}
+
 static uint8 receiver_apply_frame(receiver_t *receiver)
 {
     uint8 cmd = receiver->buffer[2];
@@ -199,6 +220,8 @@ static uint8 receiver_apply_frame(receiver_t *receiver)
         return receiver_handle_attitude_bias_cmd(payload, len);
     case RECEIVER_CMD_HEIGHT:
         return receiver_handle_height_cmd(payload, len);
+    case RECEIVER_CMD_PILOT:
+        return receiver_handle_pilot_cmd(payload, len);
     default:
         return RECEIVER_ACK_ERROR;
     }

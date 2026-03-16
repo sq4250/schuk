@@ -5,6 +5,7 @@
 #include "state.h"
 #include "turn.h"
 #include "height.h"
+#include "pilot.h"
 #include "attitude.h"
 #include "debug_log.h"
 static void motors_set(int32 duty)
@@ -167,6 +168,19 @@ bool dispatcher_set_height(const height_cmd_t *cmd)
     height_set_target(cmd->target_height);
 
     DEBUG_LOG_APPLY("height target=%.1f mm", cmd->target_height);
+
+    return true;
+}
+
+bool dispatcher_set_pilot(const pilot_cmd_t *cmd)
+{
+    if ((cmd == NULL) || (cmd->hover_duty < 0.0f))
+    {
+        return false;
+    }
+
+    pilot_set_hover_duty(cmd->hover_duty);
+    DEBUG_LOG_APPLY("pilot hover_duty=%.1f", pilot_get_hover_duty());
 
     return true;
 }

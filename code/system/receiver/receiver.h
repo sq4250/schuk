@@ -34,7 +34,8 @@ typedef enum
     RECEIVER_CMD_SYS_CTRL = 0x01, // payload: [motor_enable]
     RECEIVER_CMD_PID_TUNE = 0x10, // payload: [id, p, i, d, out_max, int_max, sep_err, err_max, 4x flags, loop_enabled, polarity, period] (42 bytes)
     RECEIVER_CMD_ATTITUDE_BIAS = 0x11, // payload: [roll_bias, pitch_bias, yaw_bias] (12 bytes)
-    RECEIVER_CMD_HEIGHT = 0x12 // payload: [target_height] (4 bytes)
+    RECEIVER_CMD_HEIGHT = 0x12, // payload: [target_height] (4 bytes)
+    RECEIVER_CMD_PILOT = 0x13 // payload: [hover_duty] (4 bytes)
 } receiver_cmd_enum;
 
 #define RECEIVER_PID_PAYLOAD_LEN     (42)
@@ -42,6 +43,7 @@ typedef enum
 #define RECEIVER_SYS_PAYLOAD_LEN     (1)
 #define RECEIVER_ATTITUDE_BIAS_PAYLOAD_LEN (12)
 #define RECEIVER_HEIGHT_PAYLOAD_LEN  (4)
+#define RECEIVER_PILOT_PAYLOAD_LEN   (4)
 #define RECEIVER_PID_COUNT           (8)
 
 // 应答状态定义
