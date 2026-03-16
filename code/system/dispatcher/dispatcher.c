@@ -7,8 +7,6 @@
 #include "height.h"
 #include "attitude.h"
 #include "debug_log.h"
-#include <stdio.h>
-
 static void motors_set(int32 duty)
 {
     const device_id_t motor_ids[] = {
@@ -103,19 +101,22 @@ bool dispatcher_set_pid(const pid_cmd_t *pid)
     cfg->polarity = pid->polarity;
     cfg->period = pid->period;
 
-#if RECEIVER_DEBUG_LOG
-    printf("[PID SET] %s kp=%.3f ki=%.3f kd=%.3f period=%ld\r\n",
-           pid_name(pid->id), cfg->kp, cfg->ki, cfg->kd, (long)cfg->period);
-    printf("          out=%.3f int=%.3f sep=%.3f err=%.3f\r\n",
-           cfg->output_max, cfg->integrate_max, cfg->integrate_separation_err, cfg->err_max);
-    printf("          flags[o:%u i:%u s:%u e:%u en:%u] pol=%.1f\r\n",
-           (unsigned int)cfg->output_limit_flag,
-           (unsigned int)cfg->integrate_limit_flag,
-           (unsigned int)cfg->integrate_separation_flag,
-           (unsigned int)cfg->err_limit_flag,
-           (unsigned int)cfg->loop_enabled,
-           cfg->polarity);
-#endif
+    DEBUG_LOG_APPLY("pid %s kp=%.3f ki=%.3f kd=%.3f out=%.3f int=%.3f sep=%.3f err=%.3f flags=[%u,%u,%u,%u] en=%u pol=%.1f period=%ld",
+                    pid_name(pid->id),
+                    cfg->kp,
+                    cfg->ki,
+                    cfg->kd,
+                    cfg->output_max,
+                    cfg->integrate_max,
+                    cfg->integrate_separation_err,
+                    cfg->err_max,
+                    (unsigned int)cfg->output_limit_flag,
+                    (unsigned int)cfg->integrate_limit_flag,
+                    (unsigned int)cfg->integrate_separation_flag,
+                    (unsigned int)cfg->err_limit_flag,
+                    (unsigned int)cfg->loop_enabled,
+                    cfg->polarity,
+                    (long)cfg->period);
 
     return true;
 }
@@ -134,6 +135,8 @@ bool dispatcher_set_sys_cmd(const sys_cmd_t *cmd)
         motors_set(0);
     }
 
+    DEBUG_LOG_APPLY("sys motor_enabled=%u", (unsigned int)cmd->motor_enabled);
+
     return true;
 }
 
@@ -146,12 +149,10 @@ bool dispatcher_set_attitude_bias(const attitude_bias_cmd_t *cmd)
 
     attitude_set_angle_bias(cmd->roll_bias, cmd->pitch_bias, cmd->yaw_bias);
 
-#if RECEIVER_DEBUG_LOG
-    printf("[ATT BIAS SET] roll=%.3f pitch=%.3f yaw=%.3f\r\n",
-           cmd->roll_bias,
-           cmd->pitch_bias,
-           cmd->yaw_bias);
-#endif
+    DEBUG_LOG_APPLY("att_bias roll=%.3f pitch=%.3f yaw=%.3f",
+                    cmd->roll_bias,
+                    cmd->pitch_bias,
+                    cmd->yaw_bias);
 
     return true;
 }
@@ -165,9 +166,7 @@ bool dispatcher_set_height(const height_cmd_t *cmd)
 
     height_set_target(cmd->target_height);
 
-#if RECEIVER_DEBUG_LOG
-    printf("[HEIGHT SET] target=%.1f mm\r\n", cmd->target_height);
-#endif
+    DEBUG_LOG_APPLY("height target=%.1f mm", cmd->target_height);
 
     return true;
 }

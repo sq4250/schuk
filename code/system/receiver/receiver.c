@@ -4,7 +4,6 @@
  ********************************************************************************************************************/
 
 #include "receiver.h"
-#include <stdio.h>
 #include <string.h>
 #include "dispatcher.h"
 
@@ -24,24 +23,6 @@ static uint8 receiver_calculate_checksum(const uint8 *data, uint32 len)
     return checksum;
 }
 
-#if RECEIVER_DEBUG_LOG
-static void receiver_debug_dump_bytes(const char *tag, const uint8 *data, uint32 len)
-{
-    uint32 i;
-    if ((NULL == tag) || (NULL == data))
-    {
-        return;
-    }
-
-    printf("[Receiver][%s] len=%u data:", tag, (unsigned int)len);
-    for (i = 0; i < len; i++)
-    {
-        printf(" %02X", data[i]);
-    }
-    printf("\r\n");
-}
-#endif
-
 static void receiver_send_ack(receiver_t *receiver, uint8 cmd, uint8 status)
 {
     uint8 ack_packet[RECEIVER_ACK_PACKET_SIZE];
@@ -54,9 +35,6 @@ static void receiver_send_ack(receiver_t *receiver, uint8 cmd, uint8 status)
 
     if ((NULL != receiver) && (NULL != receiver->link))
     {
-#if RECEIVER_DEBUG_LOG
-        receiver_debug_dump_bytes("ACK_TX", ack_packet, RECEIVER_ACK_PACKET_SIZE);
-#endif
         data_link_send(receiver->link, ack_packet, RECEIVER_ACK_PACKET_SIZE);
     }
 }
@@ -83,9 +61,7 @@ static uint8 receiver_handle_sys_ctrl_cmd(const uint8 *payload, uint8 len)
         return RECEIVER_ACK_ERROR;
     }
 
-#if RECEIVER_DEBUG_LOG
-    printf("[SYS CMD] motor_enabled: %d\r\n", cmd.motor_enabled);
-#endif
+    DEBUG_LOG_RX("sys motor_enabled=%u", (unsigned int)cmd.motor_enabled);
     return RECEIVER_ACK_SUCCESS;
 }
 
@@ -141,14 +117,22 @@ static uint8 receiver_handle_pid_tune_cmd(const uint8 *payload, uint8 len)
         return RECEIVER_ACK_ERROR;
     }
 
-#if RECEIVER_DEBUG_LOG
-    printf("[PID CMD] id: %d, p: %.3f, i: %.3f, d: %.3f\r\n", cmd.id, cmd.p, cmd.i, cmd.d);
-    printf("          out_max: %.3f, int_max: %.3f, sep_err: %.3f, err_max: %.3f\r\n",
-           cmd.output_max, cmd.integrate_max, cmd.integrate_separation_err, cmd.err_max);
-    printf("          flags:[out:%d, int:%d, sep:%d, err:%d], en:%d, pol: %.3f\r\n",
-           cmd.output_limit_flag, cmd.integrate_limit_flag, cmd.integrate_separation_flag,
-           cmd.err_limit_flag, cmd.loop_enabled, cmd.polarity);
-#endif
+    DEBUG_LOG_RX("pid id=%d kp=%.3f ki=%.3f kd=%.3f out=%.3f int=%.3f sep=%.3f err=%.3f flags=[%u,%u,%u,%u] en=%u pol=%.3f period=%ld",
+                 cmd.id,
+                 cmd.p,
+                 cmd.i,
+                 cmd.d,
+                 cmd.output_max,
+                 cmd.integrate_max,
+                 cmd.integrate_separation_err,
+                 cmd.err_max,
+                 (unsigned int)cmd.output_limit_flag,
+                 (unsigned int)cmd.integrate_limit_flag,
+                 (unsigned int)cmd.integrate_separation_flag,
+                 (unsigned int)cmd.err_limit_flag,
+                 (unsigned int)cmd.loop_enabled,
+                 cmd.polarity,
+                 (long)cmd.period);
 
     return RECEIVER_ACK_SUCCESS;
 }
@@ -171,12 +155,10 @@ static uint8 receiver_handle_attitude_bias_cmd(const uint8 *payload, uint8 len)
         return RECEIVER_ACK_ERROR;
     }
 
-#if RECEIVER_DEBUG_LOG
-    printf("[ATT BIAS CMD] roll: %.3f, pitch: %.3f, yaw: %.3f\r\n",
-           cmd.roll_bias,
-           cmd.pitch_bias,
-           cmd.yaw_bias);
-#endif
+    DEBUG_LOG_RX("att_bias roll=%.3f pitch=%.3f yaw=%.3f",
+                 cmd.roll_bias,
+                 cmd.pitch_bias,
+                 cmd.yaw_bias);
 
     return RECEIVER_ACK_SUCCESS;
 }
@@ -197,9 +179,7 @@ static uint8 receiver_handle_height_cmd(const uint8 *payload, uint8 len)
         return RECEIVER_ACK_ERROR;
     }
 
-#if RECEIVER_DEBUG_LOG
-    printf("[HEIGHT CMD] target: %.3f\r\n", cmd.target_height);
-#endif
+    DEBUG_LOG_RX("height target=%.3f", cmd.target_height);
 
     return RECEIVER_ACK_SUCCESS;
 }
@@ -236,9 +216,6 @@ static void receiver_consume_byte(receiver_t *recv, uint8 byte)
     case RECEIVER_STATE_IDLE:
         if (byte == RECEIVER_PACKET_HEADER_0)
         {
-#if RECEIVER_DEBUG_LOG
-            printf("[Receiver][SYNC] header0=0x%02X\r\n", byte);
-#endif
             recv->buffer[0] = byte;
             recv->buffer_index = 1;
             recv->expected_len = 0;
@@ -261,11 +238,9 @@ static void receiver_consume_byte(receiver_t *recv, uint8 byte)
         {
             if (recv->buffer[1] != RECEIVER_PACKET_HEADER_1)
             {
-#if RECEIVER_DEBUG_LOG
-                printf("[Receiver][SYNC_ERR] header1=0x%02X expected=0x%02X\r\n",
-                       recv->buffer[1],
-                       RECEIVER_PACKET_HEADER_1);
-#endif
+                DEBUG_LOG_RX_ERR("sync header1=0x%02X expected=0x%02X",
+                                 recv->buffer[1],
+                                 RECEIVER_PACKET_HEADER_1);
                 recv->buffer_index = 0;
                 recv->expected_len = 0;
                 recv->state = RECEIVER_STATE_IDLE;
@@ -278,12 +253,10 @@ static void receiver_consume_byte(receiver_t *recv, uint8 byte)
             recv->expected_len = recv->buffer[3];
             if (recv->expected_len > RECEIVER_MAX_PAYLOAD_LEN)
             {
-#if RECEIVER_DEBUG_LOG
-                printf("[Receiver][LEN_ERR] cmd=0x%02X len=%u status=0x%02X\r\n",
-                       recv->buffer[2],
-                       recv->buffer[3],
-                       RECEIVER_ACK_ERROR);
-#endif
+                DEBUG_LOG_RX_ERR("len cmd=0x%02X len=%u status=0x%02X",
+                                 recv->buffer[2],
+                                 recv->buffer[3],
+                                 RECEIVER_ACK_ERROR);
                 receiver_send_ack(recv, recv->buffer[2], RECEIVER_ACK_ERROR);
                 recv->buffer_index = 0;
                 recv->expected_len = 0;
@@ -300,13 +273,13 @@ static void receiver_consume_byte(receiver_t *recv, uint8 byte)
             if (frame_checksum == calc_checksum)
             {
                 uint8 status = receiver_apply_frame(recv);
-#if RECEIVER_DEBUG_LOG
-                printf("[Receiver][%s] cmd=0x%02X len=%u status=0x%02X\r\n",
-                       (status == RECEIVER_ACK_SUCCESS) ? "OK" : "CMD_ERR",
-                       cmd,
-                       recv->buffer[3],
-                       status);
-#endif
+                if (status != RECEIVER_ACK_SUCCESS)
+                {
+                    DEBUG_LOG_RX_ERR("apply cmd=0x%02X len=%u status=0x%02X",
+                                     cmd,
+                                     recv->buffer[3],
+                                     status);
+                }
                 receiver_send_ack(recv, cmd, status);
 
                 if (status == RECEIVER_ACK_SUCCESS)
@@ -320,13 +293,11 @@ static void receiver_consume_byte(receiver_t *recv, uint8 byte)
             }
             else
             {
-#if RECEIVER_DEBUG_LOG
-                printf("[Receiver][CHECKSUM_ERR] cmd=0x%02X len=%u recv=0x%02X calc=0x%02X\r\n",
-                       cmd,
-                       recv->buffer[3],
-                       frame_checksum,
-                       calc_checksum);
-#endif
+                DEBUG_LOG_RX_ERR("checksum cmd=0x%02X len=%u recv=0x%02X calc=0x%02X",
+                                 cmd,
+                                 recv->buffer[3],
+                                 frame_checksum,
+                                 calc_checksum);
                 receiver_send_ack(recv, cmd, RECEIVER_ACK_ERROR);
                 recv->state = RECEIVER_STATE_IDLE;
             }
@@ -391,17 +362,6 @@ void receiver_service(receiver_t *receiver)
     do
     {
         read_len = data_link_read(receiver->link, buffer, sizeof(buffer));
-
-#if RECEIVER_DEBUG_LOG
-        if (read_len > 0)
-        {
-            receiver_debug_dump_bytes("RX_RAW", buffer, read_len);
-            if (read_len == sizeof(buffer))
-            {
-                printf("[Receiver][WARN] rx chunk full(%u), possible pending bytes\r\n", (unsigned int)read_len);
-            }
-        }
-#endif
 
         for (i = 0; i < read_len; i++)
         {

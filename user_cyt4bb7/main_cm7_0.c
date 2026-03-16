@@ -81,18 +81,7 @@ int main(void)
 
     while (true)
     {
-        static uint8 print_divider = 0U;
         receiver_service_all();
-
-        if (++print_divider >= 10U)
-        {
-            print_divider = 0U;
-            printf("%.2f, %.2f, %.2f, %.2f\n",
-                   z_velocity_filter_read_accel(),
-                   z_velocity_filter_read_tof(),
-                   z_velocity_filter_read(),
-                   z_velocity_filter_read_bias());
-        }
 
         system_delay_ms(10);
     }
