@@ -7,41 +7,52 @@
 #include <math.h>
 
 #define HEIGHT_GRAVITY_MSS          (9.7936f)
-#define HEIGHT_ACCEL_SCALE_MMSS     (1000.0f)
-#define HEIGHT_ACCEL_NORM_MIN_MSS   (1.0f)
 #define DEG_TO_RAD_F                (0.01745329252f)
-#define HEIGHT_TOF_MAX_RANGE_MM     (1200.0f)
-#define HEIGHT_TARGET_LIMIT_MM      (800.0f)
-#define HEIGHT_ASCEND_BLOCK_MM      (820.0f)
-#define HEIGHT_SENSOR_LOST_GUARD_MM (700.0f)
+#define HEIGHT_LIMIT_MM             (800.0f)
+#define HEIGHT_LOST_GUARD_MM        (700.0f)
 
 static volatile height_controller_t height_controller;
 static device_handle_t *vl53l0x_dev = NULL;
 static bool height_multicore_mode = false;
 
-static float height_clamp_target(float target_height)
+static void height_update_integrate_flag(volatile pid_t *controller)
+{
+    float output_abs;
+    float limit;
+
+    if ((controller == NULL) || (!controller->param.output_limit_flag))
+    {
+        return;
+    }
+
+    output_abs = fabsf(controller->output);
+    limit = controller->param.output_max;
+    controller->param.integrate_flag = (output_abs < limit * 0.99f) ? 1U : 0U;
+}
+
+static float height_limit_target(float target_height)
 {
     if (target_height < 0.0f)
     {
         return 0.0f;
     }
 
-    if (target_height > HEIGHT_TARGET_LIMIT_MM)
+    if (target_height > HEIGHT_LIMIT_MM)
     {
-        return HEIGHT_TARGET_LIMIT_MM;
+        return HEIGHT_LIMIT_MM;
     }
 
     return target_height;
 }
 
-static bool height_should_block_ascending(void)
+static bool height_block_up(void)
 {
     if (height_controller.sensor_valid)
     {
-        return (height_controller.actual_height >= HEIGHT_ASCEND_BLOCK_MM);
+        return (height_controller.actual_height >= HEIGHT_LIMIT_MM);
     }
 
-    return (height_controller.actual_height >= HEIGHT_SENSOR_LOST_GUARD_MM);
+    return (height_controller.actual_height >= HEIGHT_LOST_GUARD_MM);
 }
 
 static bool height_read_vertical_acceleration(float *acceleration_mmss)
@@ -66,7 +77,8 @@ static bool height_read_vertical_acceleration(float *acceleration_mmss)
                   + imu_data.accel_y * imu_data.accel_y
                   + imu_data.accel_z * imu_data.accel_z;
 
-    if (accel_norm_sq < (HEIGHT_ACCEL_NORM_MIN_MSS * HEIGHT_ACCEL_NORM_MIN_MSS))
+    // 加速度模长过小，认为IMU数据异常
+    if (accel_norm_sq < 1.0f)
     {
         return false;
     }
@@ -82,7 +94,7 @@ static bool height_read_vertical_acceleration(float *acceleration_mmss)
                   + sin_roll * cos_pitch * imu_data.accel_y
                   + cos_roll * cos_pitch * imu_data.accel_z;
 
-    *acceleration_mmss = (accel_z_world - HEIGHT_GRAVITY_MSS) * HEIGHT_ACCEL_SCALE_MMSS;
+    *acceleration_mmss = (accel_z_world - HEIGHT_GRAVITY_MSS) * 1000.0f;
     return true;
 }
 
@@ -183,6 +195,7 @@ void height_control_loop(void)
             height_controller.sensor_valid = sensor_valid;
             if (height_controller.sensor_valid)
             {
+                // TOF有效时更新高度
                 height_controller.actual_height = filter_lp1_calc(&height_controller.height_lpf, measured_height);
             }
         }
@@ -198,17 +211,12 @@ void height_control_loop(void)
                                             err_height,
                                             -height_controller.actual_velocity);
 
-        if ((height_controller.target_velocity > 0.0f) && height_should_block_ascending())
+        if ((height_controller.target_velocity > 0.0f) && height_block_up())
         {
             height_controller.target_velocity = 0.0f;
         }
 
-        if (height_controller.height_controller.param.output_limit_flag)
-        {
-            float output_abs = fabsf(height_controller.height_controller.output);
-            float limit = height_controller.height_controller.param.output_max;
-            height_controller.height_controller.param.integrate_flag = (output_abs < limit * 0.99f) ? 1U : 0U;
-        }
+        height_update_integrate_flag(&height_controller.height_controller);
     }
 
     if (++tick_velocity >= height_controller.velocity_controller.param.period
@@ -226,17 +234,12 @@ void height_control_loop(void)
         height_controller.output_throttle =
             pid_calculate(&height_controller.velocity_controller, err_velocity, d_err_velocity);
 
-        if ((height_controller.output_throttle > 0.0f) && height_should_block_ascending())
+        if ((height_controller.output_throttle > 0.0f) && height_block_up())
         {
             height_controller.output_throttle = 0.0f;
         }
 
-        if (height_controller.velocity_controller.param.output_limit_flag)
-        {
-            float output_abs = fabsf(height_controller.velocity_controller.output);
-            float limit = height_controller.velocity_controller.param.output_max;
-            height_controller.velocity_controller.param.integrate_flag = (output_abs < limit * 0.99f) ? 1U : 0U;
-        }
+        height_update_integrate_flag(&height_controller.velocity_controller);
     }
 }
 
@@ -262,7 +265,7 @@ uint8 height_get_sensor_valid(void)
 
 void height_set_target(float target_height)
 {
-    height_controller.target_height = height_clamp_target(target_height);
+    height_controller.target_height = height_limit_target(target_height);
 }
 
 float height_get_target(void)
