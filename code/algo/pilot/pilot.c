@@ -6,7 +6,6 @@
 #include "state.h"
 #include "utils.h"
 
-#define PILOT_DEFAULT_HOVER_DUTY (680.0f)
 #define PILOT_DEFAULT_DISARM_DUTY (500.0f)
 
 typedef struct
@@ -25,7 +24,7 @@ static pilot_controller_t pilot_controller = {
     .motor_rf_obj = NULL,
     .motor_rb_obj = NULL,
     .config = {
-        .hover_duty = PILOT_DEFAULT_HOVER_DUTY,
+        .hover_duty = PILOT_DEFAULT_DISARM_DUTY,
         .disarm_duty = PILOT_DEFAULT_DISARM_DUTY,
     },
     .pilot_on = 0U,

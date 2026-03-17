@@ -82,17 +82,15 @@ int main(void)
 
     while (true)
     {
-        static uint8 print_divider = 0U;
-
         receiver_service_all();
-
-        if (++print_divider >= 5U)
-        {
-            print_divider = 0U;
-            printf("%.2f,%.2f\n",
-                   z_velocity_filter_read(),
-                   height_get_throttle_output());
-        }
+        // static uint8 print_divider = 0U;
+        // if (++print_divider >= 5U)
+        // {
+        //     print_divider = 0U;
+        //     printf("%.2f,%.2f\n",
+        //            z_velocity_filter_read(),
+        //            height_get_throttle_output());
+        // }
 
         system_delay_ms(10);
     }

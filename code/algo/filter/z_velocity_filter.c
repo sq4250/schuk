@@ -6,6 +6,8 @@
 
 #include <math.h>
 
+#define DEG_TO_RAD_F (0.01745329252f)
+
 static z_velocity_filter_t filter;
 static bool multicore_mode = false;
 static rte_z_velocity_t remote_z_velocity = {0};
@@ -94,12 +96,12 @@ void z_velocity_filter_update()
     float dt = filter.accel_dt;
     float dt2 = dt * dt;
     imu_data_t imu_data = attitude_get_imu_data();
-    float roll = attitude_get_roll();
-    float pitch = attitude_get_pitch();
-    float cos_roll = cosf(roll);
-    float sin_roll = sinf(roll);
-    float cos_pitch = cosf(pitch);
-    float sin_pitch = sinf(pitch);
+    float roll_rad = attitude_get_roll() * DEG_TO_RAD_F;
+    float pitch_rad = attitude_get_pitch() * DEG_TO_RAD_F;
+    float cos_roll = cosf(roll_rad);
+    float sin_roll = sinf(roll_rad);
+    float cos_pitch = cosf(pitch_rad);
+    float sin_pitch = sinf(pitch_rad);
     float accel_z_world = -sin_pitch * imu_data.accel_x
                         + sin_roll * cos_pitch * imu_data.accel_y
                         + cos_roll * cos_pitch * imu_data.accel_z;

@@ -2,12 +2,41 @@
 #include "device_manager.h"
 #include "vl53l0x.h"
 #include "z_velocity_filter.h"
+#include "attitude.h"
 #include "rte.h"
 #include <math.h>
+
+#define HEIGHT_GRAVITY_MSS          (9.7936f)
+#define HEIGHT_ACCEL_SCALE_MMSS     (1000.0f)
+#define HEIGHT_ACCEL_NORM_MIN_MSS   (1.0f)
 
 static volatile height_controller_t height_controller;
 static device_handle_t *vl53l0x_dev = NULL;
 static bool height_multicore_mode = false;
+
+static bool height_read_vertical_acceleration(float *acceleration_mmss)
+{
+    imu_data_t imu_data;
+    float accel_norm_sq;
+
+    if (acceleration_mmss == NULL)
+    {
+        return false;
+    }
+
+    imu_data = attitude_get_imu_data();
+    accel_norm_sq = imu_data.accel_x * imu_data.accel_x
+                  + imu_data.accel_y * imu_data.accel_y
+                  + imu_data.accel_z * imu_data.accel_z;
+
+    if (accel_norm_sq < (HEIGHT_ACCEL_NORM_MIN_MSS * HEIGHT_ACCEL_NORM_MIN_MSS))
+    {
+        return false;
+    }
+
+    *acceleration_mmss = (imu_data.accel_z - HEIGHT_GRAVITY_MSS) * HEIGHT_ACCEL_SCALE_MMSS;
+    return true;
+}
 
 static bool height_read_measurement(float *distance_mm, uint8 *sensor_valid)
 {
@@ -49,7 +78,8 @@ void height_init(void)
     vl53l0x_dev = device_get(DEVICE_VL53L0X);
 
     filter_lp1_init(&height_controller.height_lpf, 0.1f);
-    filter_lp1_init(&height_controller.velocity_d_err_lpf, 0.1f);
+    filter_lp1_init(&height_controller.velocity_lpf, 1.0f);
+    filter_lp1_init(&height_controller.acceleration_lpf, 0.12f);
 
     height_controller.sensor_valid = 0U;
 }
@@ -62,11 +92,13 @@ void height_reset(void)
     height_controller.actual_height = 0.0f;
     height_controller.target_velocity = 0.0f;
     height_controller.actual_velocity = 0.0f;
+    height_controller.actual_acceleration = 0.0f;
     height_controller.output_throttle = 0.0f;
     height_controller.err_height = 0.0f;
     height_controller.err_velocity = 0.0f;
     height_controller.height_lpf.last_out = 0.0f;
-    height_controller.velocity_d_err_lpf.last_out = 0.0f;
+    height_controller.velocity_lpf.last_out = 0.0f;
+    height_controller.acceleration_lpf.last_out = 0.0f;
     height_controller.sensor_valid = 0U;
 }
 
@@ -74,13 +106,21 @@ void height_control_loop(void)
 {
     static uint16 tick_height = 0;
     static uint16 tick_velocity = 0;
+    float measured_acceleration = 0.0f;
 
     if ((!height_multicore_mode) && (!vl53l0x_dev))
     {
         return;
     }
 
-    height_controller.actual_velocity = z_velocity_filter_read();
+    height_controller.actual_velocity =
+        filter_lp1_calc(&height_controller.velocity_lpf, z_velocity_filter_read());
+
+    if (height_read_vertical_acceleration(&measured_acceleration))
+    {
+        height_controller.actual_acceleration =
+            filter_lp1_calc(&height_controller.acceleration_lpf, measured_acceleration);
+    }
 
     if (++tick_height >= height_controller.height_controller.param.period
         || height_controller.height_controller.param.period == 0)
@@ -122,15 +162,13 @@ void height_control_loop(void)
         || height_controller.velocity_controller.param.period == 0)
     {
         float err_velocity;
-        float raw_d_err_velocity;
         float d_err_velocity;
 
         tick_velocity = 0;
         err_velocity = height_controller.target_velocity - height_controller.actual_velocity;
         height_controller.err_velocity = err_velocity;
 
-        raw_d_err_velocity = err_velocity - height_controller.velocity_controller.last_error;
-        d_err_velocity = filter_lp1_calc(&height_controller.velocity_d_err_lpf, raw_d_err_velocity);
+        d_err_velocity = -height_controller.actual_acceleration;
 
         height_controller.output_throttle =
             pid_calculate(&height_controller.velocity_controller, err_velocity, d_err_velocity);
