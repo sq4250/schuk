@@ -1,4 +1,5 @@
 #include "Madgwick.h"
+#include "phys_const.h"
 #include <math.h>
 
 static MadgwickAHRS_INFO s_madgwickAHRS_info;
@@ -91,17 +92,17 @@ void MadgwickAHRS_update(imu_data_t imu_data)
 
 float MadgwickAHRS_get_roll()
 {
-    return s_madgwickAHRS_info.roll * 57.29578f; // Convert to degrees
+    return s_madgwickAHRS_info.roll * RAD_TO_DEG_F; // Convert to degrees
 }
 
 float MadgwickAHRS_get_pitch()
 {
-    return s_madgwickAHRS_info.pitch * 57.29578f; // Convert to degrees
+    return s_madgwickAHRS_info.pitch * RAD_TO_DEG_F; // Convert to degrees
 }
 
 float MadgwickAHRS_get_yaw()
 {
-    return s_madgwickAHRS_info.yaw * 57.29578f + 180.0f; // Convert to degrees and adjust yaw
+    return s_madgwickAHRS_info.yaw * RAD_TO_DEG_F + 180.0f; // Convert to degrees and adjust yaw
 }
 
 static float Madgwick_invSqrt(float x)

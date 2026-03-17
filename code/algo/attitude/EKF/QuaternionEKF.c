@@ -14,6 +14,7 @@
  ******************************************************************************
  */
 #include "QuaternionEKF.h"
+#include "phys_const.h"
 #include "math.h"
 
 static QEKF_INS_t QEKF_INS = {0};
@@ -197,7 +198,7 @@ void IMU_QuaternionEKF_Update(imu_data_t imu_data)
 
     // 如果角速度小于阈值且加速度处于设定范围内,认为运动稳定,加速度可以用于修正角速度
     // 稍后在最后的姿态更新部分会利用StableFlag来确定
-    if (QEKF_INS.gyro_norm < 0.3f && QEKF_INS.accl_norm > 9.8f - 0.5f && QEKF_INS.accl_norm < 9.8f + 0.5f)
+    if (QEKF_INS.gyro_norm < 0.3f && QEKF_INS.accl_norm > GRAVITY_MSS - 0.5f && QEKF_INS.accl_norm < GRAVITY_MSS + 0.5f)
     {
         QEKF_INS.StableFlag = 1;
     }
@@ -226,9 +227,9 @@ void IMU_QuaternionEKF_Update(imu_data_t imu_data)
     QEKF_INS.q[2] = QEKF_INS.IMU_QuaternionEKF.FilteredValue[2];
     QEKF_INS.q[3] = QEKF_INS.IMU_QuaternionEKF.FilteredValue[3];
 
-    QEKF_INS.Roll = 57.29578f * atan2f(QEKF_INS.q[0] * QEKF_INS.q[1] + QEKF_INS.q[2] * QEKF_INS.q[3], 0.5f - QEKF_INS.q[1] * QEKF_INS.q[1] - QEKF_INS.q[2] * QEKF_INS.q[2]);
-    QEKF_INS.Pitch = 57.29578f * asinf(-2.0f * (QEKF_INS.q[1] * QEKF_INS.q[3] - QEKF_INS.q[0] * QEKF_INS.q[2]));
-    QEKF_INS.Yaw = 57.29578f * atan2f(QEKF_INS.q[1] * QEKF_INS.q[2] + QEKF_INS.q[0] * QEKF_INS.q[3], 0.5f - QEKF_INS.q[2] * QEKF_INS.q[2] - QEKF_INS.q[3] * QEKF_INS.q[3]);
+    QEKF_INS.Roll = RAD_TO_DEG_F * atan2f(QEKF_INS.q[0] * QEKF_INS.q[1] + QEKF_INS.q[2] * QEKF_INS.q[3], 0.5f - QEKF_INS.q[1] * QEKF_INS.q[1] - QEKF_INS.q[2] * QEKF_INS.q[2]);
+    QEKF_INS.Pitch = RAD_TO_DEG_F * asinf(-2.0f * (QEKF_INS.q[1] * QEKF_INS.q[3] - QEKF_INS.q[0] * QEKF_INS.q[2]));
+    QEKF_INS.Yaw = RAD_TO_DEG_F * atan2f(QEKF_INS.q[1] * QEKF_INS.q[2] + QEKF_INS.q[0] * QEKF_INS.q[3], 0.5f - QEKF_INS.q[2] * QEKF_INS.q[2] - QEKF_INS.q[3] * QEKF_INS.q[3]);
     QEKF_INS.GyroBias[0] = QEKF_INS.IMU_QuaternionEKF.FilteredValue[4];
     QEKF_INS.GyroBias[1] = QEKF_INS.IMU_QuaternionEKF.FilteredValue[5];
     QEKF_INS.GyroBias[2] = 0; // 大部分时候z轴通天,无法观测yaw的漂移

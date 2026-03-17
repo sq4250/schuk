@@ -4,6 +4,7 @@
 #include "zf_driver_delay.h"
 #include "zf_driver_spi.h"
 #include "zf_driver_gpio.h"
+#include "phys_const.h"
 #include <string.h>
 
 static void imu660rb_cs_control(const imu660rb_obj_t *imu, vuint8 level)
@@ -211,12 +212,12 @@ static void imu660rb_get_data_op(void *obj, float *acc, float *gyro) {
     imu660rb_obj_t *sensor = (imu660rb_obj_t *)obj;
     imu_imu660rb_get_acc(sensor);
     imu_imu660rb_get_gyro(sensor);
-    acc[0] = imu_imu660rb_acc_transition(sensor, sensor->acc_x) * 9.7936f;
-    acc[1] = imu_imu660rb_acc_transition(sensor, sensor->acc_y) * 9.7936f;
-    acc[2] = imu_imu660rb_acc_transition(sensor, sensor->acc_z) * 9.7936f;
-    gyro[0] = imu_imu660rb_gyro_transition(sensor, sensor->gyro_x) * 0.0174533f;
-    gyro[1] = imu_imu660rb_gyro_transition(sensor, sensor->gyro_y) * 0.0174533f;
-    gyro[2] = imu_imu660rb_gyro_transition(sensor, sensor->gyro_z) * 0.0174533f;
+    acc[0] = imu_imu660rb_acc_transition(sensor, sensor->acc_x) * GRAVITY_MSS;
+    acc[1] = imu_imu660rb_acc_transition(sensor, sensor->acc_y) * GRAVITY_MSS;
+    acc[2] = imu_imu660rb_acc_transition(sensor, sensor->acc_z) * GRAVITY_MSS;
+    gyro[0] = imu_imu660rb_gyro_transition(sensor, sensor->gyro_x) * DEG_TO_RAD_F;
+    gyro[1] = imu_imu660rb_gyro_transition(sensor, sensor->gyro_y) * DEG_TO_RAD_F;
+    gyro[2] = imu_imu660rb_gyro_transition(sensor, sensor->gyro_z) * DEG_TO_RAD_F;
 }
 static vuint8 imu660rb_get_status_op(void *obj) {
     return ((imu660rb_obj_t *)obj)->status;

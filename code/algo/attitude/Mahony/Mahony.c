@@ -1,5 +1,6 @@
 #include "Mahony.h"
 #include "device_manager.h"
+#include "phys_const.h"
 #include <math.h>
 
 // static variables
@@ -65,9 +66,9 @@ void MahonyAHRS_update(imu_data_t imu_data)
     float halfex, halfey, halfez;
     float qa, qb, qc;
 
-    // imu_data.gyro.x *= 0.0174533f;
-    // imu_data.gyro.y *= 0.0174533f;
-    // imu_data.gyro.z *= 0.0174533f;
+    // imu_data.gyro.x *= DEG_TO_RAD_F;
+    // imu_data.gyro.y *= DEG_TO_RAD_F;
+    // imu_data.gyro.z *= DEG_TO_RAD_F;
 
     // Compute feedback only if accelerometer measurement valid (avoids NaN in accelerometer normalisation)
     if (!((imu_data.accel_x == 0.0f) && (imu_data.accel_y == 0.0f) && (imu_data.accel_z == 0.0f)))
@@ -137,17 +138,17 @@ void MahonyAHRS_update(imu_data_t imu_data)
 
 float MahonyAHRS_get_roll()
 {
-    return s_mahonyAHRS_info.roll * 57.29578f;
+    return s_mahonyAHRS_info.roll * RAD_TO_DEG_F;
 }
 
 float MahonyAHRS_get_pitch()
 {
-    return s_mahonyAHRS_info.pitch * 57.29578f;
+    return s_mahonyAHRS_info.pitch * RAD_TO_DEG_F;
 }
 
 float MahonyAHRS_get_yaw()
 {
-    return s_mahonyAHRS_info.yaw * 57.29578f;
+    return s_mahonyAHRS_info.yaw * RAD_TO_DEG_F;
 }
 
 static float Mahony_invSqrt(float x)

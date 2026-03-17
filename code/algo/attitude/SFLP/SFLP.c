@@ -1,6 +1,7 @@
 #include "SFLP.h"
 #include "imu660rc.h"
 #include "device_manager.h"
+#include "phys_const.h"
 #include <math.h>
 
 // SFLP 欧拉角输出（度）
@@ -50,17 +51,17 @@ void SFLP_update(imu_data_t imu_data)
 
 float SFLP_get_roll(void)
 {
-    return sflp_roll * 57.29578f;  // rad → deg
+    return sflp_roll * RAD_TO_DEG_F;  // rad → deg
 }
 
 float SFLP_get_pitch(void)
 {
-    return sflp_pitch * 57.29578f;
+    return sflp_pitch * RAD_TO_DEG_F;
 }
 
 float SFLP_get_yaw(void)
 {
-    return sflp_yaw * 57.29578f;
+    return sflp_yaw * RAD_TO_DEG_F;
 }
 
 // ============================================================================

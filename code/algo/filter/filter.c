@@ -1,10 +1,7 @@
 #include "filter.h"
+#include "phys_const.h"
 #include <math.h>
 #include <stddef.h>
-
-#ifndef M_PI
-#define M_PI 3.14159265358979323846f
-#endif
 
 static float filter_clamp_unit(float value)
 {
@@ -89,7 +86,7 @@ void filter_bw2_init(filter_bw2_t *filter, float sample_freq_hz, float cutoff_fr
     }
 
     // 计算预变形截止频率系数
-    float omega = 2.0f * M_PI * cutoff_freq_hz / sample_freq_hz;
+    float omega = 2.0f * PI_F * cutoff_freq_hz / sample_freq_hz;
     float sn = sinf(omega);
     float cs = cosf(omega);
     
