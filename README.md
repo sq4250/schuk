@@ -17,7 +17,7 @@
 
 ```text
 CM7_1:
-  IMU / TOF -> attitude / z_velocity_filter -> RTE(shared RAM)
+  IMU / TOF -> attitude / zvel_esti -> RTE(shared RAM)
 
 CM7_0:
   receiver -> pilot / balance / turn / height -> motor
@@ -70,8 +70,8 @@ project/
 
 ### 双核通信
 
-- `CM7_1` 周期性写入 `attitude` / `tof` / `z_velocity`
-- `CM7_0` 通过 `attitude_get_sample()`、`z_velocity_filter_read*()`、`height` 读 TOF 快照
+- `CM7_1` 周期性写入 `attitude` / `tof` / `zvel_esti`
+- `CM7_0` 通过 `attitude_get_sample()`、`zvel_esti_read*()`、`height` 读 TOF 快照
 - `RTE` 采用 `sequence + valid + snapshot` 机制，避免旧版 `updated flag` 在多次读取时“吃掉更新”
 
 ### 缓存说明
@@ -108,4 +108,3 @@ project/
 - [ ] 引入系统故障保护（Failsafe）：软看门狗、链路心跳检测、IMU 离线急停
 - [ ] 扩展控制环：定高环 + 定点环，集成视觉处理模块
 - [ ] 完善系统状态检测与日志采集
-

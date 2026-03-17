@@ -95,7 +95,7 @@ typedef struct {
     float velocity_tof;     // TOF估计
     float bias;             // 零偏
     uint32_t timestamp_ms;
-} rte_z_velocity_t;
+} rte_zvel_esti_t;
 
 // TOF传感器数据（CM7_0 -> CM7_1）
 typedef struct {
@@ -114,7 +114,7 @@ typedef struct {
 // 多核通信信号
 RTE_DECLARE_SIGNAL(rte_imu_raw_t, imu_raw)
 RTE_DECLARE_SIGNAL(rte_attitude_t, attitude)
-RTE_DECLARE_SIGNAL(rte_z_velocity_t, z_velocity)
+RTE_DECLARE_SIGNAL(rte_zvel_esti_t, zvel_esti)
 RTE_DECLARE_SIGNAL(rte_tof_t, tof)
 
 #endif // _SYS_RTE_H_

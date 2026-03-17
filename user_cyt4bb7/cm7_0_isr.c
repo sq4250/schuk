@@ -46,7 +46,7 @@
 #include "attitude.h"
 #include "device_manager.h"
 #include "vl53l0x.h"
-#include "z_velocity_filter.h"
+#include "algo/zvel_esti/zvel_esti.h"
 #include "rte.h"
 #include "imu.h"
 
@@ -72,7 +72,7 @@ void pit0_ch2_isr()                     // 定时器通道 2 周期中断服务�
 void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数 - 不再使用（CM7_1负责）
 {
     pit_isr_flag_clear(PIT_CH10);
-    // z_velocity_filter_update已移至CM7_1执行
+    // zvel_esti_update已移至CM7_1执行
 }
 
 void pit0_ch11_isr()                    // 定时器通道 11 周期中断服务函数      

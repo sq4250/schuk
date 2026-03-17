@@ -5,7 +5,7 @@
 #include "imu660ra.h"
 #include "vl53l0x.h"
 #include "zf_driver_pit.h"
-#include "z_velocity_filter.h"
+#include "algo/zvel_esti/zvel_esti.h"
 
 static device_manager_t g_cm7_1_manager;
 
@@ -39,11 +39,11 @@ static void system_algo_init_cm7_1(void)
     vl53l0x_update(device_get(DEVICE_VL53L0X));
     // Three-state position-velocity-bias model with TOF position update.
     // Previous 5 ms trial params with stronger TOF velocity correction:
-    // z_velocity_filter_init(8.0f, 0.10f, 10.0f, 0.005f, 0.02f);
+    // zvel_esti_init(8.0f, 0.10f, 10.0f, 0.005f, 0.02f);
     // 2 ms prediction trial params: keep the feel responsive, but soften jitter.
-    z_velocity_filter_init(4.0f, 0.05f, 10.0f, 0.002f, 0.02f);
+    zvel_esti_init(4.0f, 0.05f, 10.0f, 0.002f, 0.02f);
     // More aggressive 2 ms alternative:
-    // z_velocity_filter_init(5.0f, 0.06f, 9.0f, 0.002f, 0.02f);
+    // zvel_esti_init(5.0f, 0.06f, 9.0f, 0.002f, 0.02f);
 
 }
 

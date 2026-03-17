@@ -43,7 +43,7 @@
 #include "zf_common_headfile.h"
 #include "data_link.h"
 #include "attitude.h"
-#include "z_velocity_filter.h"
+#include "algo/zvel_esti/zvel_esti.h"
 #include "rte.h"
 #include "device_manager.h"
 #include "vl53l0x.h"
@@ -116,18 +116,18 @@ void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务
     pit_isr_flag_clear(PIT_CH10);
 
     // 执行速度滤波更新（内部会读取TOF）
-    z_velocity_filter_update();
+    zvel_esti_update();
 
     // 将结果写入RTE供CM7_0使用
-    rte_z_velocity_t zvel;
-    zvel.velocity = z_velocity_filter_read();
-    zvel.velocity_accel = z_velocity_filter_read_accel();
-    zvel.velocity_tof = z_velocity_filter_read_tof();
-    zvel.bias = z_velocity_filter_read_bias();
+    rte_zvel_esti_t zvel_esti;
+    zvel_esti.velocity = zvel_esti_read();
+    zvel_esti.velocity_accel = zvel_esti_read_accel();
+    zvel_esti.velocity_tof = zvel_esti_read_tof();
+    zvel_esti.bias = zvel_esti_read_bias();
     s_zvel_publish_ms += 2U;
-    zvel.timestamp_ms = s_zvel_publish_ms;
+    zvel_esti.timestamp_ms = s_zvel_publish_ms;
 
-    rte_write_z_velocity(&zvel);
+    rte_write_zvel_esti(&zvel_esti);
 }
 
 void pit0_ch11_isr()                    // 定时器通道 11 周期中断服务函数      

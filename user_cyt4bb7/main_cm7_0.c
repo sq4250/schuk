@@ -46,7 +46,7 @@
 #include "imu.h"
 #include "init.h"
 #include "vl53l0x.h"
-#include "z_velocity_filter.h"
+#include "algo/zvel_esti/zvel_esti.h"
 #include "height.h"
 #include "rte.h"
 #include "zf_driver_ipc.h"
@@ -88,7 +88,7 @@ int main(void)
         // {
         //     print_divider = 0U;
         //     printf("%.2f,%.2f\n",
-        //            z_velocity_filter_read(),
+        //            zvel_esti_read(),
         //            height_get_throttle_output());
         // }
 

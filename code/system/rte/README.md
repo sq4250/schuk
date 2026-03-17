@@ -68,13 +68,13 @@ SCB_DisableDCache();
 
 - `imu_raw`
 - `attitude`
-- `z_velocity`
+- `zvel_esti`
 - `tof`
 
 其中当前双核主链路主要使用：
 
 - `attitude`：姿态解算结果，`CM7_1 -> CM7_0`
-- `z_velocity`：Z 轴速度滤波结果，`CM7_1 -> CM7_0`
+- `zvel_esti`：Z 轴速度估计结果，`CM7_1 -> CM7_0`
 - `tof`：TOF 缓存数据，`CM7_1 -> CM7_0`
 
 `timestamp_ms` 字段目前仅作为调试/诊断辅助字段，不参与一致性判断。
@@ -137,7 +137,7 @@ if (rte_read_gimbal_target(&target)) {
 - 控制核读 `RTE`
 - 算法模块对外暴露更高层 getter，例如：
   - `attitude_get_sample()`
-  - `z_velocity_filter_read()`
+  - `zvel_esti_read()`
   - `height` 内部读取 `tof`
 
 ### 不推荐
@@ -153,4 +153,3 @@ if (rte_read_gimbal_target(&target)) {
 1. `rte_read_xxx()` 返回 `false` 说明当前还没有有效数据，调用方需要准备默认行为。
 2. `RTE` 只负责传输快照，不负责超时判断。若需要链路健康检查，请在上层根据时间戳或序号自行扩展。
 3. 若后续恢复 DCache，则必须重新引入显式 cache maintenance 或其他一致性方案，不能直接沿用当前配置。
-

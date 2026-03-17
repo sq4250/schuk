@@ -416,6 +416,7 @@
                     <state>$PROJ_DIR$\..\..\code\utils</state>
                     <state>$PROJ_DIR$\..\..\code\device\vl53l0x</state>
                     <state>$PROJ_DIR$\..\..\code\algo\pilot\height</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\zvel_esti</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -1231,10 +1232,10 @@
                     <name>$PROJ_DIR$\..\..\code\algo\filter\filter.h</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\filter\z_velocity_filter.c</name>
+                    <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\filter\z_velocity_filter.h</name>
+                    <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.h</name>
                 </file>
             </group>
             <group>
@@ -1281,6 +1282,9 @@
                 <file>
                     <name>$PROJ_DIR$\..\..\code\algo\pilot\pilot.h</name>
                 </file>
+            </group>
+            <group>
+                <name>zvel_esti</name>
             </group>
         </group>
         <group>
@@ -1549,6 +1553,9 @@
         </group>
         <group>
             <name>utils</name>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\utils\phys_const.h</name>
+            </file>
             <file>
                 <name>$PROJ_DIR$\..\..\code\utils\utils.h</name>
             </file>

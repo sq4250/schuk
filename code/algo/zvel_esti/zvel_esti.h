@@ -22,13 +22,13 @@ typedef struct {
     float accel_dt;             // 加速度积分周期(s)
     float tof_dt;               // TOF更新周期(s)
     float tof_last_pos;         // 上次TOF位置
-} z_velocity_filter_t;
+} zvel_esti_t;
 
-void z_velocity_filter_init(float process_noise_vel, float process_noise_bias, float measure_noise_tof, float accel_dt, float tof_dt);
-void z_velocity_filter_update();
-float z_velocity_filter_read();
-float z_velocity_filter_read_accel();
-float z_velocity_filter_read_tof();
-float z_velocity_filter_read_bias();
+void zvel_esti_init(float process_noise_vel, float process_noise_bias, float measure_noise_tof, float accel_dt, float tof_dt);
+void zvel_esti_update(void);
+float zvel_esti_read(void);
+float zvel_esti_read_accel(void);
+float zvel_esti_read_tof(void);
+float zvel_esti_read_bias(void);
 // 设置多核模式（CM7_0调用，启用从RTE读取）
-void z_velocity_filter_set_multicore_mode(bool enable);
+void zvel_esti_set_multicore_mode(bool enable);

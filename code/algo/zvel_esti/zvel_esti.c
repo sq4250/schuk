@@ -1,39 +1,39 @@
-#include "z_velocity_filter.h"
+#include "zvel_esti.h"
 #include "device_manager.h"
 #include "attitude.h"
 #include "vl53l0x.h"
 #include "rte.h"
+#include "phys_const.h"
 
 #include <math.h>
 
-#define DEG_TO_RAD_F (0.01745329252f)
 #define TOF_VEL_MEASURE_NOISE_SCALE_F (45.0f)
 #define TOF_VEL_MEASURE_NOISE_MIN_F   (240.0f)
 
-static z_velocity_filter_t filter;
+static zvel_esti_t filter;
 static bool multicore_mode = false;
-static rte_z_velocity_t remote_z_velocity = {0};
-static bool remote_z_velocity_valid = false;
+static rte_zvel_esti_t remote_zvel_esti = {0};
+static bool remote_zvel_esti_valid = false;
 
-static bool z_velocity_refresh_remote_cache(void)
+static bool zvel_esti_refresh_remote_cache(void)
 {
-    rte_z_velocity_t zvel;
+    rte_zvel_esti_t zvel;
 
     if (!multicore_mode)
     {
         return false;
     }
 
-    if (rte_read_z_velocity(&zvel))
+    if (rte_read_zvel_esti(&zvel))
     {
-        remote_z_velocity = zvel;
-        remote_z_velocity_valid = true;
+        remote_zvel_esti = zvel;
+        remote_zvel_esti_valid = true;
     }
 
-    return remote_z_velocity_valid;
+    return remote_zvel_esti_valid;
 }
 
-static void z_velocity_filter_symmetrize_covariance(void)
+static void zvel_esti_symmetrize_covariance(void)
 {
     filter.P[1][0] = 0.5f * (filter.P[1][0] + filter.P[0][1]);
     filter.P[0][1] = filter.P[1][0];
@@ -58,7 +58,7 @@ static void z_velocity_filter_symmetrize_covariance(void)
     }
 }
 
-static void z_velocity_filter_correct_with_tof_velocity(float measured_velocity)
+static void zvel_esti_correct_with_tof_velocity(float measured_velocity)
 {
     float measure_noise_velocity;
     float innovation;
@@ -118,7 +118,7 @@ static void z_velocity_filter_correct_with_tof_velocity(float measured_velocity)
     filter.P[2][2] = P22 - K2 * P12;
 }
 
-void z_velocity_filter_init(float process_noise_vel, float process_noise_bias, float measure_noise_tof, float accel_dt, float tof_dt)
+void zvel_esti_init(float process_noise_vel, float process_noise_bias, float measure_noise_tof, float accel_dt, float tof_dt)
 {
     imu_data_t imu_data = attitude_get_imu_data();
 
@@ -153,7 +153,7 @@ void z_velocity_filter_init(float process_noise_vel, float process_noise_bias, f
     filter.position = filter.tof_last_pos;
 }
 
-void z_velocity_filter_update()
+void zvel_esti_update(void)
 {
     float dt = filter.accel_dt;
     float dt2 = dt * dt;
@@ -249,7 +249,7 @@ void z_velocity_filter_update()
 
         // Add a low-weight TOF differentiated velocity correction so the
         // velocity state gains damping faster in the control loop.
-        z_velocity_filter_correct_with_tof_velocity(filter.tof_vel);
+        zvel_esti_correct_with_tof_velocity(filter.tof_vel);
     }
     else
     {
@@ -268,7 +268,7 @@ void z_velocity_filter_update()
         filter.P[2][2] = P22_pred;
     }
 
-    z_velocity_filter_symmetrize_covariance();
+    zvel_esti_symmetrize_covariance();
 
     if (filter.accel_bias > 500.0f)
     {
@@ -280,55 +280,55 @@ void z_velocity_filter_update()
     }
 }
 
-float z_velocity_filter_read()
+float zvel_esti_read(void)
 {
     if (multicore_mode)
     {
-        if (z_velocity_refresh_remote_cache())
+        if (zvel_esti_refresh_remote_cache())
         {
-            return remote_z_velocity.velocity;
+            return remote_zvel_esti.velocity;
         }
     }
     return filter.velocity;
 }
 
-float z_velocity_filter_read_accel()
+float zvel_esti_read_accel(void)
 {
     if (multicore_mode)
     {
-        if (z_velocity_refresh_remote_cache())
+        if (zvel_esti_refresh_remote_cache())
         {
-            return remote_z_velocity.velocity_accel;
+            return remote_zvel_esti.velocity_accel;
         }
     }
     return filter.accel_vel;
 }
 
-float z_velocity_filter_read_tof()
+float zvel_esti_read_tof(void)
 {
     if (multicore_mode)
     {
-        if (z_velocity_refresh_remote_cache())
+        if (zvel_esti_refresh_remote_cache())
         {
-            return remote_z_velocity.velocity_tof;
+            return remote_zvel_esti.velocity_tof;
         }
     }
     return filter.tof_vel;
 }
 
-float z_velocity_filter_read_bias()
+float zvel_esti_read_bias(void)
 {
     if (multicore_mode)
     {
-        if (z_velocity_refresh_remote_cache())
+        if (zvel_esti_refresh_remote_cache())
         {
-            return remote_z_velocity.bias;
+            return remote_zvel_esti.bias;
         }
     }
     return filter.accel_bias;
 }
 
-void z_velocity_filter_set_multicore_mode(bool enable)
+void zvel_esti_set_multicore_mode(bool enable)
 {
     multicore_mode = enable;
 }

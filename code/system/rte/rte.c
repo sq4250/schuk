@@ -13,7 +13,7 @@ rte_imu_raw_signal_t _rte_imu_raw_signal = {0u, false, {0}};
 rte_attitude_signal_t _rte_attitude_signal = {0u, false, {0}};
 
 #pragma location = ".global_ram_data"
-rte_z_velocity_signal_t _rte_z_velocity_signal = {0u, false, {0}};
+rte_zvel_esti_signal_t _rte_zvel_esti_signal = {0u, false, {0}};
 
 #pragma location = ".global_ram_data"
 rte_tof_signal_t _rte_tof_signal = {0u, false, {0}};

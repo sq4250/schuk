@@ -336,8 +336,8 @@ TOF 本来测的是距离，也就是位置。直接拿位置更新，比先差�
 
 当前实现位于：
 
-- `project/code/algo/filter/z_velocity_filter.c`
-- `project/code/algo/filter/z_velocity_filter.h`
+- `project/code/algo/zvel_esti/zvel_esti.c`
+- `project/code/algo/zvel_esti/zvel_esti.h`
 
 ### 1. 初始化
 
@@ -398,7 +398,7 @@ TOF 本来测的是距离，也就是位置。直接拿位置更新，比先差�
 当前默认初始化参数为：
 
 ```c
-z_velocity_filter_init(7.0f, 0.10f, 12.0f, 0.005f, 0.02f);
+zvel_esti_init(7.0f, 0.10f, 12.0f, 0.005f, 0.02f);
 ```
 
 含义分别是：
@@ -427,7 +427,7 @@ z_velocity_filter_init(7.0f, 0.10f, 12.0f, 0.005f, 0.02f);
 接口保持不变：
 
 ```c
-z_velocity_filter_init(
+zvel_esti_init(
     7.0f,   // process_noise_vel
     0.10f,  // process_noise_bias
     12.0f,  // measure_noise_tof
@@ -441,7 +441,7 @@ z_velocity_filter_init(
 ```c
 void pit0_ch10_isr(void)
 {
-    z_velocity_filter_update();
+    zvel_esti_update();
 }
 ```
 
@@ -457,10 +457,10 @@ void pit0_ch2_isr(void)
 ### 4. 读取结果
 
 ```c
-float velocity = z_velocity_filter_read();
-float accel_velocity = z_velocity_filter_read_accel();
-float tof_velocity = z_velocity_filter_read_tof();
-float bias = z_velocity_filter_read_bias();
+float velocity = zvel_esti_read();
+float accel_velocity = zvel_esti_read_accel();
+float tof_velocity = zvel_esti_read_tof();
+float bias = zvel_esti_read_bias();
 ```
 
 其中：

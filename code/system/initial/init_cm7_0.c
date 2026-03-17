@@ -9,7 +9,7 @@
 #include "receiver.h"
 #include "zf_common_debug.h"
 #include "pilot.h"
-#include "z_velocity_filter.h"
+#include "algo/zvel_esti/zvel_esti.h"
 #include "height.h"
 
 static device_manager_t g_cm7_0_manager;
@@ -67,7 +67,7 @@ static void system_device_init_cm7_0(void)
 static void system_algo_init_cm7_0(void)
 {
     attitude_set_multicore_mode(true);
-    z_velocity_filter_set_multicore_mode(true);
+    zvel_esti_set_multicore_mode(true);
     height_set_multicore_mode(true);
     pilot_init();
 }

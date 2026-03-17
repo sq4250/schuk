@@ -1,13 +1,12 @@
 #include "height.h"
 #include "device_manager.h"
 #include "vl53l0x.h"
-#include "z_velocity_filter.h"
+#include "algo/zvel_esti/zvel_esti.h"
 #include "attitude.h"
 #include "rte.h"
+#include "phys_const.h"
 #include <math.h>
 
-#define HEIGHT_GRAVITY_MSS          (9.7936f)
-#define DEG_TO_RAD_F                (0.01745329252f)
 #define HEIGHT_LIMIT_MM             (800.0f)
 #define HEIGHT_LOST_GUARD_MM        (700.0f)
 
@@ -94,7 +93,7 @@ static bool height_read_vertical_acceleration(float *acceleration_mmss)
                   + sin_roll * cos_pitch * imu_data.accel_y
                   + cos_roll * cos_pitch * imu_data.accel_z;
 
-    *acceleration_mmss = (accel_z_world - HEIGHT_GRAVITY_MSS) * 1000.0f;
+    *acceleration_mmss = (accel_z_world - GRAVITY_MSS) * 1000.0f;
     return true;
 }
 
@@ -174,7 +173,7 @@ void height_control_loop(void)
     }
 
     height_controller.actual_velocity =
-        filter_lp1_calc(&height_controller.velocity_lpf, z_velocity_filter_read());
+        filter_lp1_calc(&height_controller.velocity_lpf, zvel_esti_read());
 
     if (height_read_vertical_acceleration(&measured_acceleration))
     {
