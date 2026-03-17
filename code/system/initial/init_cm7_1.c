@@ -38,9 +38,12 @@ static void system_algo_init_cm7_1(void)
     attitude_cal();
     vl53l0x_update(device_get(DEVICE_VL53L0X));
     // Three-state position-velocity-bias model with TOF position update.
-    // z_velocity_filter_init(6.0f, 0.08f, 16.0f, 0.005f, 0.02f);
-    z_velocity_filter_init(7.0f, 0.10f, 12.0f, 0.005f, 0.02f);
-    // z_velocity_filter_init(8.0f, 0.12f, 9.0f, 0.005f, 0.02f);
+    // Previous 5 ms trial params with stronger TOF velocity correction:
+    // z_velocity_filter_init(8.0f, 0.10f, 10.0f, 0.005f, 0.02f);
+    // 2 ms prediction trial params: keep the feel responsive, but soften jitter.
+    z_velocity_filter_init(4.0f, 0.05f, 10.0f, 0.002f, 0.02f);
+    // More aggressive 2 ms alternative:
+    // z_velocity_filter_init(5.0f, 0.06f, 9.0f, 0.002f, 0.02f);
 
 }
 
@@ -48,5 +51,5 @@ static void system_pit_init_cm7_1(void)
 {
     pit_ms_init(PIT_CH0, 1);
     pit_ms_init(PIT_CH2, 20);
-    pit_ms_init(PIT_CH10, 5);
+    pit_ms_init(PIT_CH10, 2);
 }

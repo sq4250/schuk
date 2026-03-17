@@ -111,7 +111,7 @@ void pit0_ch2_isr()                     // 定时器通道 2 周期中断服务�
     }
 }
 
-void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数 - 5ms速度滤波
+void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数 - 2ms速度滤波
 {
     pit_isr_flag_clear(PIT_CH10);
 
@@ -124,7 +124,7 @@ void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务
     zvel.velocity_accel = z_velocity_filter_read_accel();
     zvel.velocity_tof = z_velocity_filter_read_tof();
     zvel.bias = z_velocity_filter_read_bias();
-    s_zvel_publish_ms += 5U;
+    s_zvel_publish_ms += 2U;
     zvel.timestamp_ms = s_zvel_publish_ms;
 
     rte_write_z_velocity(&zvel);

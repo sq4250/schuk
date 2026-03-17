@@ -9,15 +9,52 @@
 #define HEIGHT_GRAVITY_MSS          (9.7936f)
 #define HEIGHT_ACCEL_SCALE_MMSS     (1000.0f)
 #define HEIGHT_ACCEL_NORM_MIN_MSS   (1.0f)
+#define DEG_TO_RAD_F                (0.01745329252f)
+#define HEIGHT_TOF_MAX_RANGE_MM     (1200.0f)
+#define HEIGHT_TARGET_LIMIT_MM      (800.0f)
+#define HEIGHT_ASCEND_BLOCK_MM      (820.0f)
+#define HEIGHT_SENSOR_LOST_GUARD_MM (700.0f)
 
 static volatile height_controller_t height_controller;
 static device_handle_t *vl53l0x_dev = NULL;
 static bool height_multicore_mode = false;
 
+static float height_clamp_target(float target_height)
+{
+    if (target_height < 0.0f)
+    {
+        return 0.0f;
+    }
+
+    if (target_height > HEIGHT_TARGET_LIMIT_MM)
+    {
+        return HEIGHT_TARGET_LIMIT_MM;
+    }
+
+    return target_height;
+}
+
+static bool height_should_block_ascending(void)
+{
+    if (height_controller.sensor_valid)
+    {
+        return (height_controller.actual_height >= HEIGHT_ASCEND_BLOCK_MM);
+    }
+
+    return (height_controller.actual_height >= HEIGHT_SENSOR_LOST_GUARD_MM);
+}
+
 static bool height_read_vertical_acceleration(float *acceleration_mmss)
 {
     imu_data_t imu_data;
     float accel_norm_sq;
+    float roll_rad;
+    float pitch_rad;
+    float cos_roll;
+    float sin_roll;
+    float cos_pitch;
+    float sin_pitch;
+    float accel_z_world;
 
     if (acceleration_mmss == NULL)
     {
@@ -34,7 +71,18 @@ static bool height_read_vertical_acceleration(float *acceleration_mmss)
         return false;
     }
 
-    *acceleration_mmss = (imu_data.accel_z - HEIGHT_GRAVITY_MSS) * HEIGHT_ACCEL_SCALE_MMSS;
+    roll_rad = attitude_get_roll() * DEG_TO_RAD_F;
+    pitch_rad = attitude_get_pitch() * DEG_TO_RAD_F;
+    cos_roll = cosf(roll_rad);
+    sin_roll = sinf(roll_rad);
+    cos_pitch = cosf(pitch_rad);
+    sin_pitch = sinf(pitch_rad);
+
+    accel_z_world = -sin_pitch * imu_data.accel_x
+                  + sin_roll * cos_pitch * imu_data.accel_y
+                  + cos_roll * cos_pitch * imu_data.accel_z;
+
+    *acceleration_mmss = (accel_z_world - HEIGHT_GRAVITY_MSS) * HEIGHT_ACCEL_SCALE_MMSS;
     return true;
 }
 
@@ -78,7 +126,7 @@ void height_init(void)
     vl53l0x_dev = device_get(DEVICE_VL53L0X);
 
     filter_lp1_init(&height_controller.height_lpf, 0.1f);
-    filter_lp1_init(&height_controller.velocity_lpf, 1.0f);
+    filter_lp1_init(&height_controller.velocity_lpf, 0.2f);
     filter_lp1_init(&height_controller.acceleration_lpf, 0.12f);
 
     height_controller.sensor_valid = 0U;
@@ -150,6 +198,11 @@ void height_control_loop(void)
                                             err_height,
                                             -height_controller.actual_velocity);
 
+        if ((height_controller.target_velocity > 0.0f) && height_should_block_ascending())
+        {
+            height_controller.target_velocity = 0.0f;
+        }
+
         if (height_controller.height_controller.param.output_limit_flag)
         {
             float output_abs = fabsf(height_controller.height_controller.output);
@@ -172,6 +225,11 @@ void height_control_loop(void)
 
         height_controller.output_throttle =
             pid_calculate(&height_controller.velocity_controller, err_velocity, d_err_velocity);
+
+        if ((height_controller.output_throttle > 0.0f) && height_should_block_ascending())
+        {
+            height_controller.output_throttle = 0.0f;
+        }
 
         if (height_controller.velocity_controller.param.output_limit_flag)
         {
@@ -204,7 +262,7 @@ uint8 height_get_sensor_valid(void)
 
 void height_set_target(float target_height)
 {
-    height_controller.target_height = target_height;
+    height_controller.target_height = height_clamp_target(target_height);
 }
 
 float height_get_target(void)

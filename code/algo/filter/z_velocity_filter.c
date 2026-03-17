@@ -7,6 +7,8 @@
 #include <math.h>
 
 #define DEG_TO_RAD_F (0.01745329252f)
+#define TOF_VEL_MEASURE_NOISE_SCALE_F (45.0f)
+#define TOF_VEL_MEASURE_NOISE_MIN_F   (240.0f)
 
 static z_velocity_filter_t filter;
 static bool multicore_mode = false;
@@ -54,6 +56,66 @@ static void z_velocity_filter_symmetrize_covariance(void)
     {
         filter.P[2][2] = 0.001f;
     }
+}
+
+static void z_velocity_filter_correct_with_tof_velocity(float measured_velocity)
+{
+    float measure_noise_velocity;
+    float innovation;
+    float S;
+    float K0;
+    float K1;
+    float K2;
+    float P00;
+    float P01;
+    float P02;
+    float P10;
+    float P11;
+    float P12;
+    float P20;
+    float P21;
+    float P22;
+
+    measure_noise_velocity = filter.measure_noise_tof * TOF_VEL_MEASURE_NOISE_SCALE_F;
+    if (measure_noise_velocity < TOF_VEL_MEASURE_NOISE_MIN_F)
+    {
+        measure_noise_velocity = TOF_VEL_MEASURE_NOISE_MIN_F;
+    }
+
+    P00 = filter.P[0][0];
+    P01 = filter.P[0][1];
+    P02 = filter.P[0][2];
+    P10 = filter.P[1][0];
+    P11 = filter.P[1][1];
+    P12 = filter.P[1][2];
+    P20 = filter.P[2][0];
+    P21 = filter.P[2][1];
+    P22 = filter.P[2][2];
+
+    innovation = measured_velocity - filter.velocity;
+    S = P11 + measure_noise_velocity;
+    if (S < 1.0f)
+    {
+        S = 1.0f;
+    }
+
+    K0 = P01 / S;
+    K1 = P11 / S;
+    K2 = P21 / S;
+
+    filter.position = filter.position + K0 * innovation;
+    filter.velocity = filter.velocity + K1 * innovation;
+    filter.accel_bias = filter.accel_bias + K2 * innovation;
+
+    filter.P[0][0] = P00 - K0 * P10;
+    filter.P[0][1] = P01 - K0 * P11;
+    filter.P[0][2] = P02 - K0 * P12;
+    filter.P[1][0] = P10 - K1 * P10;
+    filter.P[1][1] = P11 - K1 * P11;
+    filter.P[1][2] = P12 - K1 * P12;
+    filter.P[2][0] = P20 - K2 * P10;
+    filter.P[2][1] = P21 - K2 * P11;
+    filter.P[2][2] = P22 - K2 * P12;
 }
 
 void z_velocity_filter_init(float process_noise_vel, float process_noise_bias, float measure_noise_tof, float accel_dt, float tof_dt)
@@ -184,6 +246,10 @@ void z_velocity_filter_update()
         filter.P[2][0] = P20_pred - K2 * P00_pred;
         filter.P[2][1] = P21_pred - K2 * P01_pred;
         filter.P[2][2] = P22_pred - K2 * P02_pred;
+
+        // Add a low-weight TOF differentiated velocity correction so the
+        // velocity state gains damping faster in the control loop.
+        z_velocity_filter_correct_with_tof_velocity(filter.tof_vel);
     }
     else
     {
