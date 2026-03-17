@@ -1,7 +1,7 @@
 #include "zf_common_debug.h"
 #include "filter.h"
 
-// 使用简化的卡尔曼滤波：只估计速度和零偏
+// 使用简化的三状态卡尔曼滤波：估计位置、速度和加速度零偏
 
 typedef struct {
     // 卡尔曼滤波器状态 [position, velocity, accel_bias]
@@ -12,7 +12,7 @@ typedef struct {
 
     // 调试输出
     float accel_vel;    // 加速度积分速度
-    float tof_vel;      // TOF差分速度
+    float tof_vel;      // TOF差分速度，仅用于调试观察
 
     // 参数
     float process_noise_vel;    // 速度过程噪声
