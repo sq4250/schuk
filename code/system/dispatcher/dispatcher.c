@@ -46,6 +46,8 @@ static volatile pid_param_t *pid_get(pid_id_t id)
     case PID_ID_PITCH_GYRO:  return balance_get_pitch_gyro_pid();
     case PID_ID_ROLL_ANGLE:  return balance_get_roll_angle_pid();
     case PID_ID_ROLL_GYRO:   return balance_get_roll_gyro_pid();
+    case PID_ID_PITCH_SPEED: return balance_get_pitch_speed_pid();
+    case PID_ID_ROLL_SPEED: return balance_get_roll_speed_pid();
     case PID_ID_TURN_ANGLE:  return turn_get_angle_pid();
     case PID_ID_TURN_GYRO:   return turn_get_gyro_pid();
     case PID_ID_HEIGHT:      return height_get_height_pid();
@@ -63,6 +65,8 @@ static const char *pid_name(pid_id_t id)
     case PID_ID_PITCH_GYRO:  return "pitch_gyro";
     case PID_ID_ROLL_ANGLE:  return "roll_angle";
     case PID_ID_ROLL_GYRO:   return "roll_gyro";
+    case PID_ID_PITCH_SPEED: return "pitch_speed";
+    case PID_ID_ROLL_SPEED: return "roll_speed";
     case PID_ID_TURN_ANGLE:  return "turn_angle";
     case PID_ID_TURN_GYRO:   return "turn_gyro";
     case PID_ID_HEIGHT:      return "height";

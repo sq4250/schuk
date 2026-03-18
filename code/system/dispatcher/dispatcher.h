@@ -14,6 +14,8 @@ typedef enum
     PID_ID_TURN_GYRO,
     PID_ID_HEIGHT,
     PID_ID_HEIGHT_VELOCITY,
+    PID_ID_PITCH_SPEED,
+    PID_ID_ROLL_SPEED,
 } pid_id_t;
 
 typedef struct
