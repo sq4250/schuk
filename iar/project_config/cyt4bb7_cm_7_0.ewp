@@ -385,7 +385,9 @@
                     <state>$PROJ_DIR$\..\..\code\algo\pid</state>
                     <state>$PROJ_DIR$\..\..\code\algo\pilot</state>
                     <state>$PROJ_DIR$\..\..\code\algo\pilot\balance</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\pilot\height</state>
                     <state>$PROJ_DIR$\..\..\code\algo\pilot\turn</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\zvel_esti</state>
                     <state>$PROJ_DIR$\..\..\code\device\beep</state>
                     <state>$PROJ_DIR$\..\..\code\device\data_link</state>
                     <state>$PROJ_DIR$\..\..\code\device\data_link\bluetooth_ch9141</state>
@@ -405,18 +407,18 @@
                     <state>$PROJ_DIR$\..\..\code\device\sd_card</state>
                     <state>$PROJ_DIR$\..\..\code\device\stp23l</state>
                     <state>$PROJ_DIR$\..\..\code\device\tft180</state>
+                    <state>$PROJ_DIR$\..\..\code\device\vl53l0x</state>
                     <state>$PROJ_DIR$\..\..\code\system\dispatcher</state>
                     <state>$PROJ_DIR$\..\..\code\system\initial</state>
+                    <state>$PROJ_DIR$\..\..\code\system\log</state>
                     <state>$PROJ_DIR$\..\..\code\system\manager</state>
                     <state>$PROJ_DIR$\..\..\code\system\printf_redirect</state>
                     <state>$PROJ_DIR$\..\..\code\system\receiver</state>
                     <state>$PROJ_DIR$\..\..\code\system\rte</state>
+                    <state>$PROJ_DIR$\..\..\code\system\shared_memory</state>
                     <state>$PROJ_DIR$\..\..\code\system\state</state>
                     <state>$PROJ_DIR$\..\..\code\system\test</state>
                     <state>$PROJ_DIR$\..\..\code\utils</state>
-                    <state>$PROJ_DIR$\..\..\code\device\vl53l0x</state>
-                    <state>$PROJ_DIR$\..\..\code\algo\pilot\height</state>
-                    <state>$PROJ_DIR$\..\..\code\algo\zvel_esti</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -1231,12 +1233,6 @@
                 <file>
                     <name>$PROJ_DIR$\..\..\code\algo\filter\filter.h</name>
                 </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.h</name>
-                </file>
             </group>
             <group>
                 <name>pid</name>
@@ -1285,6 +1281,12 @@
             </group>
             <group>
                 <name>zvel_esti</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.h</name>
+                </file>
             </group>
         </group>
         <group>
@@ -1434,6 +1436,9 @@
                 </file>
             </group>
             <group>
+                <name>pwm3901</name>
+            </group>
+            <group>
                 <name>sd_card</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\device\sd_card\sd_card.c</name>
@@ -1473,6 +1478,12 @@
         <group>
             <name>system</name>
             <group>
+                <name>debug</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\debug\debug_log.h</name>
+                </file>
+            </group>
+            <group>
                 <name>dispatcher</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\system\dispatcher\dispatcher.c</name>
@@ -1491,6 +1502,15 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\system\initial\init_cm7_1.c</name>
+                </file>
+            </group>
+            <group>
+                <name>log</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\log\system_log.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\log\system_log.h</name>
                 </file>
             </group>
             <group>
@@ -1530,6 +1550,24 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\system\rte\rte.h</name>
+                </file>
+            </group>
+            <group>
+                <name>shared_memory</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_memory.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_memory.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_var.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_vars.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_vars.h</name>
                 </file>
             </group>
             <group>
@@ -2324,12 +2362,6 @@
         </file>
         <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_common\zf_common_clock.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_common\zf_common_debug.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_common\zf_common_debug.h</name>
         </file>
         <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_common\zf_common_fifo.c</name>

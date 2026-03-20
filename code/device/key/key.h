@@ -9,7 +9,7 @@
 #ifndef _DEVICE_KEY_H_
 #define _DEVICE_KEY_H_
 
-#include "zf_common_debug.h"
+#include "system/log/system_log.h"
 #include "zf_driver_gpio.h"
 
 //==================================================定义 按键 基本配置================================================

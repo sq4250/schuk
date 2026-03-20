@@ -2,7 +2,7 @@
 #include "device_manager.h"
 #include "zf_driver_delay.h"
 #include "zf_device_config.h"
-#include "zf_common_debug.h"
+#include "system/log/system_log.h"
 #include <string.h>
 #include <math.h>
 #include <stdio.h>

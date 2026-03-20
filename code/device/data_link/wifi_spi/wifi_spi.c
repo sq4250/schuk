@@ -2,7 +2,7 @@
 #include "stdio.h"
 #include "string.h"
 #include "zf_common_clock.h"
-#include "zf_common_debug.h"
+#include "system/log/system_log.h"
 #include "zf_common_fifo.h"
 #include "zf_driver_delay.h"
 #include "zf_driver_gpio.h"

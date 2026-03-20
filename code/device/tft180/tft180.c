@@ -1,4 +1,4 @@
-#include "zf_common_debug.h"
+#include "system/log/system_log.h"
 #include "zf_common_font.h"
 #include "zf_common_function.h"
 #include "zf_driver_delay.h"
@@ -151,15 +151,14 @@ static void tft180_set_region(uint16 x1, uint16 y1, uint16 x2, uint16 y2)
 // 函数简介     TFT180 显示DEBUG信息初始化
 // 参数说明     void
 // 返回参数     void
-// 使用示例     tft180_debug_init();
+// 使用示例     tft180_log_sink_init();
 // 备注信息     内部使用
 //-------------------------------------------------------------------------------------------------------------------
-static void tft180_debug_init(void)
+static void tft180_log_sink_init(void)
 {
-    debug_output_struct info;
-    debug_output_struct_init(&info);
+    system_log_sink_t info;
+    system_log_sink_init(&info);
 
-    info.type_index = 1;
     info.display_x_max = tft180_width_max;
     info.display_y_max = tft180_height_max;
 
@@ -183,10 +182,10 @@ static void tft180_debug_init(void)
     }
     break;
     }
-    info.output_screen = tft180_show_string;
-    info.output_screen_clear = tft180_clear;
+    info.write_screen = tft180_show_string;
+    info.clear_screen = tft180_clear;
 
-    debug_output_init(&info);
+    system_log_set_sink(&info);
 }
 
 //-------------------------------------------------------------------------------------------------------------------
@@ -1206,7 +1205,7 @@ tft180_obj_t tft180_init(spi_index_enum spi, spi_sck_pin_enum sck, spi_mosi_pin_
     TFT180_CS(1);
 
     tft180_clear();
-    tft180_debug_init();
+    tft180_log_sink_init();
 
     tft180_obj.status = 1;
     return tft180_obj;

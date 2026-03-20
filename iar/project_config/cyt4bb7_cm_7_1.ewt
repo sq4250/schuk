@@ -1704,6 +1704,9 @@
                 </file>
             </group>
             <group>
+                <name>pwm3901</name>
+            </group>
+            <group>
                 <name>sd_card</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\device\sd_card\sd_card.c</name>
@@ -1770,6 +1773,15 @@
                 </file>
             </group>
             <group>
+                <name>log</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\log\system_log.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\log\system_log.h</name>
+                </file>
+            </group>
+            <group>
                 <name>manager</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\system\manager\device_manager.c</name>
@@ -1806,6 +1818,24 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\system\rte\rte.h</name>
+                </file>
+            </group>
+            <group>
+                <name>shared_memory</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_memory.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_memory.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_var.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_vars.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_vars.h</name>
                 </file>
             </group>
             <group>
@@ -2579,12 +2609,6 @@
         </file>
         <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_common\zf_common_clock.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_common\zf_common_debug.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\..\libraries\zf_common\zf_common_debug.h</name>
         </file>
         <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_common\zf_common_fifo.c</name>

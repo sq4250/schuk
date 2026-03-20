@@ -14,6 +14,7 @@
 - `CM7_1`：IMU、TOF、姿态解算、Z 轴速度滤波等外设与感知任务
 
 两核之间通过 `RTE` 共享数据，`RTE` 信号统一放在共享 RAM 段中，控制侧只读取快照，不直接碰 1 核外设对象。
+日志链路单独通过 `printf_redirect` 的 `.system_log_shared_data` 共享段转发，和后续传感器共享内存分开管理。
 
 ```text
 CM7_1:
@@ -73,6 +74,7 @@ project/
 - `CM7_1` 周期性写入 `attitude` / `tof` / `zvel_esti`
 - `CM7_0` 通过 `attitude_get_sample()`、`zvel_esti_read*()`、`height` 读 TOF 快照
 - `RTE` 采用 `sequence + valid + snapshot` 机制，避免旧版 `updated flag` 在多次读取时“吃掉更新”
+- `printf/system_log` 采用单 owner 核发送模型：owner 核初始化真实链路，另一核只写 log 共享环形缓冲
 
 ### 缓存说明
 

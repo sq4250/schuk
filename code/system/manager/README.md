@@ -31,7 +31,7 @@ struct device_handle_t {
 - `DEVICE_MOTOR_RB`
 - `DEVICE_IMU`
 - `DEVICE_COMM`
-- `DEVICE_DEBUG_UART`
+- `DEVICE_LOG_LINK`
 - `DEVICE_DISPLAY`
 - `DEVICE_VL53L0X`
 
@@ -125,4 +125,3 @@ uint16 distance = vl53l0x_read(tof_dev, NULL);
 2. 业务层只保留 `device_handle_t *`，不要到处传具体底层对象类型。
 3. 双核工程中，跨核访问一律走 `RTE`，不要把 `device_get()` 当作跨核通信工具。
 4. 若设备未注册，`device_get()` 返回的句柄虽然存在，但上层仍应在使用前检查 `handle`、`handle->device` 以及 `handle->type`。
-

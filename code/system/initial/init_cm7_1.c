@@ -16,18 +16,18 @@ static void system_pit_init_cm7_1(void);
 void system_init_cm7_1(void)
 {
     system_device_init_cm7_1();
-    system_algo_init_cm7_1();
-    system_pit_init_cm7_1();
+    // system_algo_init_cm7_1();
+    // system_pit_init_cm7_1();
 }
 
 static void system_device_init_cm7_1(void)
 {
-    g_cm7_1_manager.imu = imu_init(imu660ra_get_ops(), SPI_1,
-                                   SPI1_CLK_P12_2, SPI1_MOSI_P12_1,
-                                   SPI1_MISO_P12_0, P12_3);
-    imu_set_orientation(&g_cm7_1_manager.imu, IMU_AXIS_Y_POS, IMU_AXIS_Z_POS);
+    // g_cm7_1_manager.imu = imu_init(imu660ra_get_ops(), SPI_1,
+    //                                SPI1_CLK_P12_2, SPI1_MOSI_P12_1,
+    //                                SPI1_MISO_P12_0, P12_3);
+    // imu_set_orientation(&g_cm7_1_manager.imu, IMU_AXIS_Y_POS, IMU_AXIS_Z_POS);
 
-    g_cm7_1_manager.vl53l0x = vl53l0x_init(P19_0, P19_1, P19_2);
+    // g_cm7_1_manager.vl53l0x = vl53l0x_init(P19_0, P19_1, P19_2);
 
     device_init(&g_cm7_1_manager);
 }

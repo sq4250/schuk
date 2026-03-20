@@ -35,8 +35,8 @@ void device_init(device_manager_t *manager_ptr)
     handles[DEVICE_COMM].device = &s_manager->comm;
     handles[DEVICE_COMM].type = DEVICE_COMM;
 
-    handles[DEVICE_DEBUG_UART].device = &s_manager->debug_uart;
-    handles[DEVICE_DEBUG_UART].type = DEVICE_DEBUG_UART;
+    handles[DEVICE_LOG_LINK].device = &s_manager->log_link;
+    handles[DEVICE_LOG_LINK].type = DEVICE_LOG_LINK;
 
     handles[DEVICE_DISPLAY].device = &s_manager->display;
     handles[DEVICE_DISPLAY].type = DEVICE_DISPLAY;
@@ -45,7 +45,7 @@ void device_init(device_manager_t *manager_ptr)
     handles[DEVICE_VL53L0X].type = DEVICE_VL53L0X;
 
     data_link_attach(&s_manager->comm);
-    data_link_attach(&s_manager->debug_uart);
+    data_link_attach(&s_manager->log_link);
 }
 
 // 获取设备句柄（统一类型，无需知道具体设备类型）

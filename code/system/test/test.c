@@ -1,43 +1,21 @@
 #include "test.h"
-#include "attitude.h"
-#include "device_manager.h"
-#include "imu.h"
-#include "init.h"
-#include "zf_driver_delay.h"
 
-void test_system()
+void test_system(void)
 {
-    device_handle_t *lf = device_get(DEVICE_MOTOR_LF);
-    device_handle_t *lb = device_get(DEVICE_MOTOR_LB);
-    device_handle_t *rf = device_get(DEVICE_MOTOR_RF);
-    device_handle_t *rb = device_get(DEVICE_MOTOR_RB);
+    // 预留测试接口
+}
 
-    motor_obj_t *motor_lf =
-        (lf && lf->type == DEVICE_MOTOR_LF) ? (motor_obj_t *)lf->device : NULL;
-    motor_obj_t *motor_lb =
-        (lb && lb->type == DEVICE_MOTOR_LB) ? (motor_obj_t *)lb->device : NULL;
-    motor_obj_t *motor_rf =
-        (rf && rf->type == DEVICE_MOTOR_RF) ? (motor_obj_t *)rf->device : NULL;
-    motor_obj_t *motor_rb =
-        (rb && rb->type == DEVICE_MOTOR_RB) ? (motor_obj_t *)rb->device : NULL;
+void test_system_cm7_1_response(void)
+{
+    // 预留测试接口
+}
 
-    if (motor_lf)
-        motor_set_duty(motor_lf, 500);
-    if (motor_lb)
-        motor_set_duty(motor_lb, 500);
-    if (motor_rf)
-        motor_set_duty(motor_rf, 500);
-    if (motor_rb)
-        motor_set_duty(motor_rb, 500);
+void test_shared_memory_cm7_0(void)
+{
+    // 预留测试接口
+}
 
-    system_delay_ms(3000);
-
-    if (motor_lf)
-        motor_set_duty(motor_lf, 550);
-    if (motor_lb)
-        motor_set_duty(motor_lb, 550);
-    if (motor_rf)
-        motor_set_duty(motor_rf, 550);
-    if (motor_rb)
-        motor_set_duty(motor_rb, 550);
+void test_shared_memory_cm7_1(void)
+{
+    // 预留测试接口
 }
