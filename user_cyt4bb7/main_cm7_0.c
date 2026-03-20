@@ -50,52 +50,30 @@
 #include "height.h"
 #include "rte.h"
 #include "zf_driver_ipc.h"
+#include "printf_redirect.h"
+#include "test.h"
 
-// IPC回调函数（接收CM7_1的通知）
+// IPC回调函数
 void cm7_0_ipc_callback(uint32 ipc_data)
 {
-    // 可以根据ipc_data做不同处理，暂时不用
     (void)ipc_data;
 }
-// 打开新的工程或者工程移动了位置务必执行以下操作
-// 第一步 关闭上面所有打开的文件
-// 第二步 project->clean  等待下方进度条走完
-
-// 本例程是开源库空工程 可用作移植或者测试各类内外设
-// 本例程是开源库空工程 可用作移植或者测试各类内外设
-// 本例程是开源库空工程 可用作移植或者测试各类内外设
-
-// **************************** 代码区域 ****************************
 
 int main(void)
 {
-    clock_init(SYSTEM_CLOCK_250M); // 时钟配置及系统初始化<务必保留>
-    debug_init();                  // 调试串口信息初始化
-    SCB_DisableDCache();           // 共享 RAM 参照 IPC 例程关闭 DCache
+    clock_init(SYSTEM_CLOCK_250M);
+    system_log_init();
 
-    // 初始化IPC通信（CM7_0使用IPC_PORT_1）
     ipc_communicate_init(IPC_PORT_1, cm7_0_ipc_callback);
+    system_init_cm7_0();
 
-    system_init_cm7_0(); // 系统初始化 例如设备初始化等<务必保留>
-
-    // test_system(); // 系统测试 例如设备功能测试等<可选>
+    SYS_LOGI("CM7_0", "init done");
 
     while (true)
     {
         receiver_service_all();
-        // static uint8 print_divider = 0U;
-        // if (++print_divider >= 5U)
-        // {
-        //     print_divider = 0U;
-        //     printf("%.2f,%.2f\n",
-        //            zvel_esti_read(),
-        //            height_get_throttle_output());
-        // }
-
         system_delay_ms(10);
     }
 }
-
-// **************************** 代码区域 ****************************
 
 #endif

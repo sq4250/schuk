@@ -7,15 +7,14 @@
 #include "printf_redirect.h"
 #include "uart_link.h"
 #include "receiver.h"
-#include "zf_common_debug.h"
 #include "pilot.h"
 #include "algo/zvel_esti/zvel_esti.h"
 #include "height.h"
 
 static device_manager_t g_cm7_0_manager;
-static receiver_t s_debug_receiver;
+static receiver_t s_console_receiver;
 
-static uart_link_config_t dbg_cfg = {
+static uart_link_config_t s_log_link_cfg = {
     .uart_index = UART_0,
     .baud_rate = 115200,
     .tx_pin = UART0_TX_P00_1,
@@ -31,20 +30,19 @@ void system_init_cm7_0(void)
 {
     system_msg_init_cm7_0();
     system_device_init_cm7_0();
-    system_algo_init_cm7_0();
-    system_pit_init_cm7_0();
+    // system_algo_init_cm7_0();
+    // system_pit_init_cm7_0();
 }
 
 static void system_msg_init_cm7_0(void)
 {
     receiver_manager_clear();
 
-    g_cm7_0_manager.debug_uart = data_link_init(uart_link_get_ops(), &dbg_cfg);
-    printf_redirect_bind(&g_cm7_0_manager.debug_uart);
-    debug_info_init();
+    g_cm7_0_manager.log_link = data_link_init(uart_link_get_ops(), &s_log_link_cfg);
+    printf_redirect_bind(&g_cm7_0_manager.log_link, s_log_link_cfg.uart_index);
 
-    receiver_init(&s_debug_receiver, &g_cm7_0_manager.debug_uart);
-    receiver_manager_register(&s_debug_receiver);
+    receiver_init(&s_console_receiver, &g_cm7_0_manager.log_link);
+    receiver_manager_register(&s_console_receiver);
 }
 
 static void system_device_init_cm7_0(void)

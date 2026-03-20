@@ -38,49 +38,30 @@
 #if defined(ZF_PLATFORM_CYT4BB7) && defined(CY_CORE_CM7_1)
 
 #include "zf_common_headfile.h"
-#include "init.h"
-
-// 打开新的工程或者工程移动了位置务必执行以下操作
-// 第一步 关闭上面所有打开的文件
-// 第二步 project->clean  等待下方进度条走完
-
-// 本例程是开源库空工程 可用作移植或者测试各类内外设
-// 本例程是开源库空工程 可用作移植或者测试各类内外设
-// 本例程是开源库空工程 可用作移植或者测试各类内外设
-
-// **************************** 代码区域 ****************************
-
 #include "zf_driver_ipc.h"
+#include "init.h"
+#include "test.h"
 
-// IPC回调函数（接收CM7_0的通知）
+// IPC回调函数
 void cm7_1_ipc_callback(uint32 ipc_data)
 {
-    // 可以根据ipc_data做不同处理，暂时不用
     (void)ipc_data;
 }
 
 int main(void)
 {
-    clock_init(SYSTEM_CLOCK_250M); 	// 时钟配置及系统初始化<务必保留>
-    debug_info_init();                  // 调试串口信息初始化
-    SCB_DisableDCache();                // 共享 RAM 参照 IPC 例程关闭 DCache
+    clock_init(SYSTEM_CLOCK_250M);
+    system_log_init();
 
-    // 初始化IPC通信（CM7_1使用IPC_PORT_2）
     ipc_communicate_init(IPC_PORT_2, cm7_1_ipc_callback);
-
     system_init_cm7_1();
 
-    // 等待CM7_0初始化完成
-    system_delay_ms(100);
+    SYS_LOGI("CM7_1", "init done");
 
-    while(true)
+    while (true)
     {
-        // 后台任务：可以添加低优先级处理
         system_delay_ms(10);
     }
 }
 
-// **************************** 代码区域 ****************************
-
 #endif
-
