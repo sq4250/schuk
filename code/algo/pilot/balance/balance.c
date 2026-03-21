@@ -1,8 +1,11 @@
 #include "balance.h"
 #include "attitude.h"
+#include "device_manager.h"
+#include "pmw3901.h"
 #include <math.h>
 
 static volatile balance_controller_t balance_controller;
+static device_handle_t *s_pmw3901_dev = NULL;
 
 static void balance_update_integrate_flag(volatile pid_t *controller)
 {
@@ -19,30 +22,10 @@ static void balance_update_integrate_flag(volatile pid_t *controller)
     controller->param.integrate_flag = (output_abs < limit * 0.99f) ? 1U : 0U;
 }
 
-static bool balance_read_planar_speed(float *pitch_speed_mmps, float *roll_speed_mmps)
-{
-    if ((pitch_speed_mmps == NULL) || (roll_speed_mmps == NULL))
-    {
-        return false;
-    }
-
-    *pitch_speed_mmps = 0.0f;
-    *roll_speed_mmps = 0.0f;
-
-    // TODO: read the PMW3901 planar speed here.
-    // Suggested unit: mm/s.
-    // Suggested sign:
-    //   positive pitch_speed_mmps -> body-forward direction
-    //   positive roll_speed_mmps  -> body-right direction
-    // Example:
-    // *pitch_speed_mmps = pmw3901_read_pitch_speed_mmps();
-    // *roll_speed_mmps = pmw3901_read_roll_speed_mmps();
-
-    return false;
-}
-
 void balance_init(void)
 {
+    s_pmw3901_dev = device_get(DEVICE_PMW3901);
+
     filter_lp1_init(&balance_controller.pitch_gyro_lpf, 0.1f);
     filter_lp1_init(&balance_controller.roll_gyro_lpf, 0.9f);
     filter_lp1_init(&balance_controller.pitch_gyro_d_err_lpf, 0.1f);
@@ -102,22 +85,31 @@ void balance_control_loop(void)
     static uint16 tick_roll_angle = 0;
     static uint16 tick_pitch_speed = 0;
     static uint16 tick_roll_speed = 0;
-    attitude_sample_t sample;
-    float measured_pitch_speed = 0.0f;
-    float measured_roll_speed = 0.0f;
+    pmw3901_data_t flow_data;
+    uint8 flow_updated = 0U;
+    imu_data_t imu_data;
+    float pitch_angle;
+    float roll_angle;
 
-    if (!attitude_get_sample(&sample))
-    {
-        return;
-    }
+    imu_data = attitude_get_imu_data();
+    pitch_angle = attitude_get_pitch();
+    roll_angle = attitude_get_roll();
 
-    if (balance_read_planar_speed(&measured_pitch_speed, &measured_roll_speed))
+    if ((s_pmw3901_dev != NULL) && (s_pmw3901_dev->device != NULL) && (s_pmw3901_dev->type == DEVICE_PMW3901))
     {
-        balance_controller.actual_pitch_speed =
-            filter_lp1_calc(&balance_controller.pitch_speed_lpf, measured_pitch_speed);
-        balance_controller.actual_roll_speed =
-            filter_lp1_calc(&balance_controller.roll_speed_lpf, measured_roll_speed);
-        balance_controller.planar_speed_valid = 1U;
+        flow_data = pmw3901_read(s_pmw3901_dev, &flow_updated);
+        if ((flow_data.status == 1U) && (flow_updated != 0U))
+        {
+            balance_controller.actual_pitch_speed =
+                filter_lp1_calc(&balance_controller.pitch_speed_lpf, -(float)flow_data.delta_y);
+            balance_controller.actual_roll_speed =
+                filter_lp1_calc(&balance_controller.roll_speed_lpf, (float)flow_data.delta_x);
+            balance_controller.planar_speed_valid = 1U;
+        }
+        else
+        {
+            balance_controller.planar_speed_valid = 0U;
+        }
     }
     else
     {
@@ -135,11 +127,6 @@ void balance_control_loop(void)
 
             err_pitch_speed = balance_controller.target_pitch_speed
                             - balance_controller.actual_pitch_speed;
-
-            if (fabsf(err_pitch_speed) < BALANCE_PITCH_SPEED_DEADZONE_MMPS)
-            {
-                err_pitch_speed = 0.0f;
-            }
 
             balance_controller.err_pitch_speed = err_pitch_speed;
             balance_controller.output_pitch_speed_angle =
@@ -168,11 +155,6 @@ void balance_control_loop(void)
             err_roll_speed = balance_controller.target_roll_speed
                            - balance_controller.actual_roll_speed;
 
-            if (fabsf(err_roll_speed) < BALANCE_ROLL_SPEED_DEADZONE_MMPS)
-            {
-                err_roll_speed = 0.0f;
-            }
-
             balance_controller.err_roll_speed = err_roll_speed;
             balance_controller.output_roll_speed_angle =
                 pid_calculate(&balance_controller.roll_speed_controller, err_roll_speed, 0.0f);
@@ -197,12 +179,12 @@ void balance_control_loop(void)
         float d_err_angle;
 
         tick_pitch_angle = 0;
-        balance_controller.actual_pitch_angle = sample.angle.pitch;
+        balance_controller.actual_pitch_angle = pitch_angle;
         effective_target_pitch_angle = balance_controller.target_pitch_angle
                                      + balance_controller.output_pitch_speed_angle;
         err_angle = effective_target_pitch_angle - balance_controller.actual_pitch_angle;
 
-        raw_gyro = sample.imu_data.gyro_y;
+        raw_gyro = imu_data.gyro_y;
         d_err_angle = filter_lp1_calc(&balance_controller.pitch_angle_d_lpf, raw_gyro);
 
         balance_controller.target_pitch_gyro =
@@ -219,7 +201,7 @@ void balance_control_loop(void)
 
         tick_pitch_gyro = 0;
 
-        raw_gyro = sample.imu_data.gyro_y;
+        raw_gyro = imu_data.gyro_y;
         balance_controller.actual_pitch_gyro =
             filter_lp1_calc(&balance_controller.pitch_gyro_lpf, raw_gyro);
 
@@ -242,12 +224,12 @@ void balance_control_loop(void)
 
         tick_roll_angle = 0;
 
-        balance_controller.actual_roll_angle = sample.angle.roll;
+        balance_controller.actual_roll_angle = roll_angle;
         effective_target_roll_angle = balance_controller.target_roll_angle
                                     + balance_controller.output_roll_speed_angle;
         err_angle = effective_target_roll_angle - balance_controller.actual_roll_angle;
 
-        raw_gyro = sample.imu_data.gyro_x;
+        raw_gyro = imu_data.gyro_x;
         d_err_angle = filter_lp1_calc(&balance_controller.roll_angle_d_lpf, raw_gyro);
 
         balance_controller.target_roll_gyro =
@@ -264,7 +246,7 @@ void balance_control_loop(void)
 
         tick_roll_gyro = 0;
 
-        raw_gyro = sample.imu_data.gyro_x;
+        raw_gyro = imu_data.gyro_x;
         balance_controller.actual_roll_gyro =
             filter_lp1_calc(&balance_controller.roll_gyro_lpf, raw_gyro);
 

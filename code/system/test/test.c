@@ -7,7 +7,7 @@
 #include "vl53l0x.h"
 #include "pmw3901.h"
 
-static system_test_mode_t s_system_test_mode = SYSTEM_TEST_MODE_TOF;
+static system_test_mode_t s_system_test_mode = SYSTEM_TEST_MODE_OFF;
 
 void system_test_set_mode(system_test_mode_t mode)
 {
@@ -18,6 +18,8 @@ void system_test_service(void)
 {
     switch (s_system_test_mode)
     {
+    case SYSTEM_TEST_MODE_OFF:
+        break;
     case SYSTEM_TEST_MODE_IMU:
         system_test_log_imu();
         break;
@@ -34,7 +36,6 @@ void system_test_service(void)
         system_test_log_flow();
         break;
     default:
-        system_test_log_imu();
         break;
     }
 }

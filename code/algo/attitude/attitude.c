@@ -71,45 +71,17 @@ void attitude_cal(void)
 
 float attitude_get_yaw(void)
 {
-    attitude_sample_t sample;
-
-    if (attitude_get_sample(&sample)) {
-        return sample.angle.yaw - g_euler_angle_bias.yaw;
-    }
     return g_euler_angle.yaw - g_euler_angle_bias.yaw;
 }
 
 float attitude_get_pitch(void)
 {
-    attitude_sample_t sample;
-
-    if (attitude_get_sample(&sample)) {
-        return sample.angle.pitch - g_euler_angle_bias.pitch;
-    }
     return g_euler_angle.pitch - g_euler_angle_bias.pitch;
 }
 
 float attitude_get_roll(void)
 {
-    attitude_sample_t sample;
-
-    if (attitude_get_sample(&sample)) {
-        return sample.angle.roll - g_euler_angle_bias.roll;
-    }
     return g_euler_angle.roll - g_euler_angle_bias.roll;
-}
-
-bool attitude_get_sample(attitude_sample_t *sample)
-{
-    if (sample == NULL)
-    {
-        return false;
-    }
-
-    sample->angle = g_euler_angle;
-    sample->imu_data = cached_imu_data;
-    sample->timestamp_ms = 0u;
-    return (current_ops != NULL);
 }
 
 void attitude_set_angle_bias(float roll_bias, float pitch_bias, float yaw_bias)
@@ -126,10 +98,5 @@ euler_angle_t attitude_get_angle_bias(void)
 
 imu_data_t attitude_get_imu_data(void)
 {
-    attitude_sample_t sample;
-
-    if (attitude_get_sample(&sample)) {
-        return sample.imu_data;
-    }
     return cached_imu_data;
 }

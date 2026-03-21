@@ -5,9 +5,6 @@
 #include "pid.h"
 #include "filter.h"
 
-#define BALANCE_PITCH_SPEED_DEADZONE_MMPS   (5.0f)
-#define BALANCE_ROLL_SPEED_DEADZONE_MMPS    (5.0f)
-
 typedef struct {
     pid_t pitch_gyro_controller;
     pid_t pitch_angle_controller;
