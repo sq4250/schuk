@@ -39,7 +39,6 @@ void height_set_target(float target_height);
 float height_get_target(void);
 void height_set_height_pid(const pid_param_t *param);
 void height_set_velocity_pid(const pid_param_t *param);
-void height_set_multicore_mode(bool enable);
 
 volatile pid_param_t *height_get_height_pid(void);
 volatile pid_param_t *height_get_velocity_pid(void);

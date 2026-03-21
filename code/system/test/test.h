@@ -1,0 +1,20 @@
+#ifndef _SYSTEM_TEST_H_
+#define _SYSTEM_TEST_H_
+
+typedef enum
+{
+    SYSTEM_TEST_MODE_IMU = 0,
+    SYSTEM_TEST_MODE_ATTITUDE,
+    SYSTEM_TEST_MODE_TOF,
+    SYSTEM_TEST_MODE_ZVEL
+} system_test_mode_t;
+
+void system_test_set_mode(system_test_mode_t mode);
+void system_test_service(void);
+
+void system_test_log_imu(void);
+void system_test_log_attitude(void);
+void system_test_log_tof(void);
+void system_test_log_zvel(void);
+
+#endif

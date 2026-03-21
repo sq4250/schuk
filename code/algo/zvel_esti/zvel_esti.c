@@ -2,7 +2,6 @@
 #include "device_manager.h"
 #include "attitude.h"
 #include "vl53l0x.h"
-#include "rte.h"
 #include "phys_const.h"
 
 #include <math.h>
@@ -11,27 +10,6 @@
 #define TOF_VEL_MEASURE_NOISE_MIN_F   (240.0f)
 
 static zvel_esti_t filter;
-static bool multicore_mode = false;
-static rte_zvel_esti_t remote_zvel_esti = {0};
-static bool remote_zvel_esti_valid = false;
-
-static bool zvel_esti_refresh_remote_cache(void)
-{
-    rte_zvel_esti_t zvel;
-
-    if (!multicore_mode)
-    {
-        return false;
-    }
-
-    if (rte_read_zvel_esti(&zvel))
-    {
-        remote_zvel_esti = zvel;
-        remote_zvel_esti_valid = true;
-    }
-
-    return remote_zvel_esti_valid;
-}
 
 static void zvel_esti_symmetrize_covariance(void)
 {
@@ -282,53 +260,20 @@ void zvel_esti_update(void)
 
 float zvel_esti_read(void)
 {
-    if (multicore_mode)
-    {
-        if (zvel_esti_refresh_remote_cache())
-        {
-            return remote_zvel_esti.velocity;
-        }
-    }
     return filter.velocity;
 }
 
 float zvel_esti_read_accel(void)
 {
-    if (multicore_mode)
-    {
-        if (zvel_esti_refresh_remote_cache())
-        {
-            return remote_zvel_esti.velocity_accel;
-        }
-    }
     return filter.accel_vel;
 }
 
 float zvel_esti_read_tof(void)
 {
-    if (multicore_mode)
-    {
-        if (zvel_esti_refresh_remote_cache())
-        {
-            return remote_zvel_esti.velocity_tof;
-        }
-    }
     return filter.tof_vel;
 }
 
 float zvel_esti_read_bias(void)
 {
-    if (multicore_mode)
-    {
-        if (zvel_esti_refresh_remote_cache())
-        {
-            return remote_zvel_esti.bias;
-        }
-    }
     return filter.accel_bias;
-}
-
-void zvel_esti_set_multicore_mode(bool enable)
-{
-    multicore_mode = enable;
 }

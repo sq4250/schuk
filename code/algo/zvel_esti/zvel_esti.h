@@ -30,5 +30,3 @@ float zvel_esti_read(void);
 float zvel_esti_read_accel(void);
 float zvel_esti_read_tof(void);
 float zvel_esti_read_bias(void);
-// 设置多核模式（CM7_0调用，启用从RTE读取）
-void zvel_esti_set_multicore_mode(bool enable);

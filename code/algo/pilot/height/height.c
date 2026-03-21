@@ -3,7 +3,6 @@
 #include "vl53l0x.h"
 #include "algo/zvel_esti/zvel_esti.h"
 #include "attitude.h"
-#include "rte.h"
 #include "phys_const.h"
 #include <math.h>
 
@@ -12,7 +11,6 @@
 
 static volatile height_controller_t height_controller;
 static device_handle_t *vl53l0x_dev = NULL;
-static bool height_multicore_mode = false;
 
 static void height_update_integrate_flag(volatile pid_t *controller)
 {
@@ -104,21 +102,6 @@ static bool height_read_measurement(float *distance_mm, uint8 *sensor_valid)
         return false;
     }
 
-    if (height_multicore_mode)
-    {
-        rte_tof_t tof;
-
-        if (rte_read_tof(&tof))
-        {
-            *distance_mm = tof.distance_mm;
-            *sensor_valid = (tof.status == VL53L0X_STATUS_VALID) ? 1U : 0U;
-            return true;
-        }
-
-        *sensor_valid = 0U;
-        return false;
-    }
-
     if ((vl53l0x_dev != NULL) && (vl53l0x_dev->device != NULL) && (vl53l0x_dev->type == DEVICE_VL53L0X))
     {
         vl53l0x_obj_t *sensor = (vl53l0x_obj_t *)vl53l0x_dev->device;
@@ -167,7 +150,7 @@ void height_control_loop(void)
     static uint16 tick_velocity = 0;
     float measured_acceleration = 0.0f;
 
-    if ((!height_multicore_mode) && (!vl53l0x_dev))
+    if (!vl53l0x_dev)
     {
         return;
     }
@@ -290,11 +273,6 @@ void height_set_velocity_pid(const pid_param_t *param)
     }
 
     height_controller.velocity_controller.param = *param;
-}
-
-void height_set_multicore_mode(bool enable)
-{
-    height_multicore_mode = enable;
 }
 
 volatile pid_param_t *height_get_height_pid(void)

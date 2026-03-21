@@ -414,7 +414,6 @@
                     <state>$PROJ_DIR$\..\..\code\system\manager</state>
                     <state>$PROJ_DIR$\..\..\code\system\printf_redirect</state>
                     <state>$PROJ_DIR$\..\..\code\system\receiver</state>
-                    <state>$PROJ_DIR$\..\..\code\system\rte</state>
                     <state>$PROJ_DIR$\..\..\code\system\shared_memory</state>
                     <state>$PROJ_DIR$\..\..\code\system\state</state>
                     <state>$PROJ_DIR$\..\..\code\system\test</state>
@@ -1544,15 +1543,6 @@
                 </file>
             </group>
             <group>
-                <name>rte</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\rte\rte.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\rte\rte.h</name>
-                </file>
-            </group>
-            <group>
                 <name>shared_memory</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_memory.c</name>
@@ -1568,6 +1558,15 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\system\state\state.h</name>
+                </file>
+            </group>
+            <group>
+                <name>test</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\test\test.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\test\test.h</name>
                 </file>
             </group>
         </group>

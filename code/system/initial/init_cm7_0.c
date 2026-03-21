@@ -2,6 +2,8 @@
 #include "attitude.h"
 #include "device_manager.h"
 #include "motor.h"
+#include "imu660ra.h"
+#include "vl53l0x.h"
 #include "zf_driver_pit.h"
 
 #include "printf_redirect.h"
@@ -30,8 +32,8 @@ void system_init_cm7_0(void)
 {
     system_msg_init_cm7_0();
     system_device_init_cm7_0();
-    // system_algo_init_cm7_0();
-    // system_pit_init_cm7_0();
+    system_algo_init_cm7_0();
+    system_pit_init_cm7_0();
 }
 
 static void system_msg_init_cm7_0(void)
@@ -47,6 +49,13 @@ static void system_msg_init_cm7_0(void)
 
 static void system_device_init_cm7_0(void)
 {
+    g_cm7_0_manager.imu = imu_init(imu660ra_get_ops(), SPI_1,
+                                   SPI1_CLK_P12_2, SPI1_MOSI_P12_1,
+                                   SPI1_MISO_P12_0, P12_3);
+    imu_set_orientation(&g_cm7_0_manager.imu, IMU_AXIS_Y_POS, IMU_AXIS_Z_POS);
+
+    g_cm7_0_manager.vl53l0x = vl53l0x_init(P19_0, P19_1, P19_2);
+
     g_cm7_0_manager.motor_rb =
         motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH03_P02_4, NC, 50, 500, 900, 0);
 
@@ -64,13 +73,17 @@ static void system_device_init_cm7_0(void)
 
 static void system_algo_init_cm7_0(void)
 {
-    attitude_set_multicore_mode(true);
-    zvel_esti_set_multicore_mode(true);
-    height_set_multicore_mode(true);
+    attitude_init(ATTITUDE_EKF);
+    attitude_cal();
+    vl53l0x_update(device_get(DEVICE_VL53L0X));
+    zvel_esti_init(4.0f, 0.05f, 10.0f, 0.002f, 0.02f);
     pilot_init();
 }
 
 static void system_pit_init_cm7_0(void)
 {
+    pit_ms_init(PIT_CH0, 1);
     pit_ms_init(PIT_CH1, 1);
+    pit_ms_init(PIT_CH2, 20);
+    pit_ms_init(PIT_CH10, 2);
 }

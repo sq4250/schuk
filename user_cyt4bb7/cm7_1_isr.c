@@ -42,41 +42,11 @@
 
 #include "zf_common_headfile.h"
 #include "data_link.h"
-#include "attitude.h"
-#include "algo/zvel_esti/zvel_esti.h"
-#include "rte.h"
-#include "device_manager.h"
-#include "vl53l0x.h"
-
-static uint32 s_attitude_publish_ms = 0U;
-static uint32 s_tof_publish_ms = 0U;
-static uint32 s_zvel_publish_ms = 0U;
 
 // **************************** PIT中断函数 ****************************
-void pit0_ch0_isr()                     // 定时器通道 0 周期中断服务函数 - 1ms姿态解算
+void pit0_ch0_isr()                     // 定时器通道 0 周期中断服务函数
 {
     pit_isr_flag_clear(PIT_CH0);
-
-    // 执行姿态解算（内部会读取IMU）
-    attitude_cal();
-
-    // 将结果写入RTE供CM7_0使用
-    rte_attitude_t att;
-    att.roll = attitude_get_roll();
-    att.pitch = attitude_get_pitch();
-    att.yaw = attitude_get_yaw();
-
-    // 缓存的IMU数据（去零偏后）
-    imu_data_t imu_data = attitude_get_imu_data();
-    att.gyro_x = imu_data.gyro_x;
-    att.gyro_y = imu_data.gyro_y;
-    att.gyro_z = imu_data.gyro_z;
-    att.accel_x = imu_data.accel_x;
-    att.accel_y = imu_data.accel_y;
-    att.accel_z = imu_data.accel_z;
-    att.timestamp_ms = ++s_attitude_publish_ms;
-
-    rte_write_attitude(&att);
 }
 
 void pit0_ch1_isr()                     // 定时器通道 1 周期中断服务函数      
@@ -85,49 +55,14 @@ void pit0_ch1_isr()                     // 定时器通道 1 周期中断服务�
     
 }
 
-void pit0_ch2_isr()                     // 定时器通道 2 周期中断服务函数 - 20ms TOF更新
+void pit0_ch2_isr()                     // 定时器通道 2 周期中断服务函数
 {
-    device_handle_t *tof_handle;
-    vl53l0x_obj_t *tof_sensor;
-
     pit_isr_flag_clear(PIT_CH2);
-
-    // 更新TOF传感器
-    tof_handle = device_get(DEVICE_VL53L0X);
-    vl53l0x_update(tof_handle);
-
-    if ((tof_handle != NULL) && (tof_handle->device != NULL) && (tof_handle->type == DEVICE_VL53L0X))
-    {
-        rte_tof_t tof;
-
-        tof_sensor = (vl53l0x_obj_t *)tof_handle->device;
-        tof.distance_mm = (float)tof_sensor->dis;
-        tof.status = tof_sensor->status;
-        tof.updated = tof_sensor->updated;
-        tof.reserved = 0U;
-        s_tof_publish_ms += 20U;
-        tof.timestamp_ms = s_tof_publish_ms;
-        rte_write_tof(&tof);
-    }
 }
 
-void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数 - 2ms速度滤波
+void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数
 {
     pit_isr_flag_clear(PIT_CH10);
-
-    // 执行速度滤波更新（内部会读取TOF）
-    zvel_esti_update();
-
-    // 将结果写入RTE供CM7_0使用
-    rte_zvel_esti_t zvel_esti;
-    zvel_esti.velocity = zvel_esti_read();
-    zvel_esti.velocity_accel = zvel_esti_read_accel();
-    zvel_esti.velocity_tof = zvel_esti_read_tof();
-    zvel_esti.bias = zvel_esti_read_bias();
-    s_zvel_publish_ms += 2U;
-    zvel_esti.timestamp_ms = s_zvel_publish_ms;
-
-    rte_write_zvel_esti(&zvel_esti);
 }
 
 void pit0_ch11_isr()                    // 定时器通道 11 周期中断服务函数      
@@ -193,7 +128,7 @@ void pit0_ch20_isr()                    // 定时器通道 20 周期中断服务
 void pit0_ch21_isr()                    // 定时器通道 21 周期中断服务函数      
 {
     pit_isr_flag_clear(PIT_CH21);
-    tsl1401_collect_pit_handler();
+    // 预留给后续图像链路。
 }
 // **************************** PIT中断函数 ****************************
 

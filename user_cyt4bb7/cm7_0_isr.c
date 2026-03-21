@@ -47,14 +47,12 @@
 #include "device_manager.h"
 #include "vl53l0x.h"
 #include "algo/zvel_esti/zvel_esti.h"
-#include "rte.h"
-#include "imu.h"
 
 // **************************** PIT中断函数 ****************************
-void pit0_ch0_isr()                     // 定时器通道 0 周期中断服务函数 - CM7_1负责姿态解算
+void pit0_ch0_isr()                     // 定时器通道 0 周期中断服务函数 - 1ms姿态解算
 {
     pit_isr_flag_clear(PIT_CH0);
-    // IMU读取和姿态解算已移至CM7_1执行
+    attitude_cal();
 }
 
 void pit0_ch1_isr()                     // 定时器通道 1 周期中断服务函数      
@@ -63,16 +61,16 @@ void pit0_ch1_isr()                     // 定时器通道 1 周期中断服务�
     pilot_control_loop();
 }
 
-void pit0_ch2_isr()                     // 定时器通道 2 周期中断服务函数 - CM7_1负责TOF
+void pit0_ch2_isr()                     // 定时器通道 2 周期中断服务函数 - 20ms TOF更新
 {
     pit_isr_flag_clear(PIT_CH2);
-    // TOF读取已移至CM7_1执行
+    vl53l0x_update(device_get(DEVICE_VL53L0X));
 }
 
-void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数 - 不再使用（CM7_1负责）
+void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数 - 2ms Z轴速度估计
 {
     pit_isr_flag_clear(PIT_CH10);
-    // zvel_esti_update已移至CM7_1执行
+    zvel_esti_update();
 }
 
 void pit0_ch11_isr()                    // 定时器通道 11 周期中断服务函数      
@@ -138,6 +136,7 @@ void pit0_ch20_isr()                    // 定时器通道 20 周期中断服务
 void pit0_ch21_isr()                    // 定时器通道 21 周期中断服务函数      
 {
     pit_isr_flag_clear(PIT_CH21);
+    // 预留给后续图像链路。
 }
 // **************************** PIT中断函数 ****************************
 
