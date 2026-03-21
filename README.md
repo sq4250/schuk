@@ -13,18 +13,20 @@
 - `CM7_0`：控制环、接收机解析、主控逻辑、电机输出
 - `CM7_1`：IMU、TOF、姿态解算、Z 轴速度滤波等外设与感知任务
 
-两核之间通过 `RTE` 共享数据，`RTE` 信号统一放在共享 RAM 段中，控制侧只读取快照，不直接碰 1 核外设对象。
-日志链路单独通过 `printf_redirect` 的 `.system_log_shared_data` 共享段转发，和后续传感器共享内存分开管理。
+两核之间当前存在两类跨核数据通道：已有传感器链路仍通过 `RTE` 共享快照；新的业务共享数据统一通过 `code/system/shared_memory/` 的 latest-only 接口传递。
+日志链路单独通过 `printf_redirect` 转发，不和业务共享内存混用。
+`shared_memory` 的具体使用方式见 `code/system/shared_memory/README.md`。
 
 ```text
 CM7_1:
   IMU / TOF -> attitude / zvel_esti -> RTE(shared RAM)
+  other business data -> shared_memory(latest-only)
 
 CM7_0:
   receiver -> pilot / balance / turn / height -> motor
-                        ^
-                        |
-                     RTE read
+                        ^                 ^
+                        |                 |
+                     RTE read       latest read
 ```
 
 ### 核心分层
@@ -32,7 +34,7 @@ CM7_0:
 | 层级 | 目录 | 说明 |
 |---|---|---|
 | 设备层 | `code/device/` | IMU、电机、TOF、串口链路等设备封装，由 `device_manager` 统一管理 |
-| 系统层 | `code/system/` | 初始化流程、RTE、Receiver、调试与状态管理 |
+| 系统层 | `code/system/` | 初始化流程、共享内存、Receiver、调试与状态管理 |
 | 算法层 | `code/algo/` | 姿态估计、速度滤波、平衡/转向/高度控制 |
 | 平台入口 | `user_cyt4bb7/` | 双核 `main`、ISR、平台入口代码 |
 | 工程配置 | `iar/` | IAR 工程与链接配置 |
@@ -46,7 +48,7 @@ project/
   code/
     algo/          # 控制算法与滤波
     device/        # 设备抽象与业务侧设备封装
-    system/        # 初始化、RTE、状态与调试
+    system/        # 初始化、共享内存、状态与调试
     utils/         # 通用工具
   user_tc264/      # TC264 入口与中断配置
   user_cyt4bb7/    # CYT4BB7 双核入口与 ISR
@@ -73,12 +75,13 @@ project/
 
 - `CM7_1` 周期性写入 `attitude` / `tof` / `zvel_esti`
 - `CM7_0` 通过 `attitude_get_sample()`、`zvel_esti_read*()`、`height` 读 TOF 快照
-- `RTE` 采用 `sequence + valid + snapshot` 机制，避免旧版 `updated flag` 在多次读取时“吃掉更新”
-- `printf/system_log` 采用单 owner 核发送模型：owner 核初始化真实链路，另一核只写 log 共享环形缓冲
+- 现有传感器链路仍走 `RTE`，暂不影响现有业务
+- 新增业务共享数据统一走 `code/system/shared_memory/`，采用单写者 latest-only 快照语义，旧值允许直接覆盖
+- `printf/system_log` 单独走日志链路，不复用业务共享内存接口
 
 ### 缓存说明
 
-为了让共享 RAM 中的 `RTE` 数据在两核之间立即可见，`CM7_0` 与 `CM7_1` 启动时都按官方 IPC 例程关闭了 `DCache`。
+`CM7_0` 与 `CM7_1` 当前保持 `DCache` 开启。`code/system/shared_memory/` 在读写 latest-only 快照时会显式执行 `clean/invalidate`，保证最新数据跨核可见。
 
 ---
 
@@ -98,7 +101,7 @@ project/
 1. 类型统一使用 `zf_common_typedef`：优先 `uint8/uint16/uint32`、`int8/int16/int32`。
 2. `volatile` 只用于 ISR 共享、DMA/硬件异步更新、寄存器访问。
 3. 普通局部变量、函数参数、单上下文状态变量不要滥用 `volatile`。
-4. 多字节共享数据不要依赖裸全局变量，优先走 `RTE` 快照接口。
+4. 新增多字节共享数据不要依赖裸全局变量，优先走 `shared_memory` 的 latest-only 快照接口。
 
 ---
 
@@ -106,7 +109,7 @@ project/
 
 - [x] 适配 `CYT4BB7` 双核分工
 - [x] 拆分 `CM7_0 / CM7_1` 初始化流程
-- [x] 修复 `RTE` 共享 RAM 与双核读取逻辑
+- [x] 引入 `shared_memory` latest-only 共享快照模块，业务数据与日志链路分离
 - [ ] 引入系统故障保护（Failsafe）：软看门狗、链路心跳检测、IMU 离线急停
 - [ ] 扩展控制环：定高环 + 定点环，集成视觉处理模块
 - [ ] 完善系统状态检测与日志采集

@@ -39,19 +39,7 @@
 
 #include "zf_common_headfile.h"
 #include "receiver.h"
-#include "attitude.h"
-#include "device_manager.h"
-#include "motor.h"
-#include "balance.h"
-#include "imu.h"
 #include "init.h"
-#include "vl53l0x.h"
-#include "algo/zvel_esti/zvel_esti.h"
-#include "height.h"
-#include "rte.h"
-#include "zf_driver_ipc.h"
-#include "printf_redirect.h"
-#include "test.h"
 
 // IPC回调函数
 void cm7_0_ipc_callback(uint32 ipc_data)

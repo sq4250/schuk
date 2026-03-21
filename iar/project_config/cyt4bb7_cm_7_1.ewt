@@ -1828,15 +1828,6 @@
                 <file>
                     <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_memory.h</name>
                 </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_var.h</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_vars.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_vars.h</name>
-                </file>
             </group>
             <group>
                 <name>state</name>
@@ -1845,15 +1836,6 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\system\state\state.h</name>
-                </file>
-            </group>
-            <group>
-                <name>test</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\test\test.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\test\test.h</name>
                 </file>
             </group>
             <file>

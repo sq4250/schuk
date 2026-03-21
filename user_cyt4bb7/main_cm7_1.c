@@ -38,9 +38,7 @@
 #if defined(ZF_PLATFORM_CYT4BB7) && defined(CY_CORE_CM7_1)
 
 #include "zf_common_headfile.h"
-#include "zf_driver_ipc.h"
 #include "init.h"
-#include "test.h"
 
 // IPC回调函数
 void cm7_1_ipc_callback(uint32 ipc_data)
