@@ -55,7 +55,7 @@ int main(void)
 
     ipc_communicate_init(IPC_PORT_1, cm7_0_ipc_callback);
     system_init_cm7_0();
-    system_test_set_mode(SYSTEM_TEST_MODE_ZVEL);
+    system_test_set_mode(SYSTEM_TEST_MODE_FLOW);
 
     SYS_LOGI("CM7_0", "init done");
 

@@ -5,6 +5,7 @@
 #include "device_manager.h"
 #include "system/log/system_log.h"
 #include "vl53l0x.h"
+#include "pmw3901.h"
 
 static system_test_mode_t s_system_test_mode = SYSTEM_TEST_MODE_TOF;
 
@@ -28,6 +29,9 @@ void system_test_service(void)
         break;
     case SYSTEM_TEST_MODE_ZVEL:
         system_test_log_zvel();
+        break;
+    case SYSTEM_TEST_MODE_FLOW:
+        system_test_log_flow();
         break;
     default:
         system_test_log_imu();
@@ -81,4 +85,20 @@ void system_test_log_zvel(void)
                       zvel_esti_read_accel(),
                       zvel_esti_read_tof(),
                       zvel_esti_read_bias());
+}
+
+void system_test_log_flow(void)
+{
+    device_handle_t *flow_handle = device_get(DEVICE_PMW3901);
+    pmw3901_obj_t *flow_sensor = (pmw3901_obj_t *)flow_handle->device;
+
+    device_handle_t *tof_handle = device_get(DEVICE_VL53L0X);
+    vl53l0x_obj_t *tof_sensor = (vl53l0x_obj_t *)tof_handle->device;
+
+    // 输出: 高度(mm), 瞬时像素(dx,dy), 信号质量
+    system_log_printf("%u,%d,%d,%u\r\n",
+                      tof_sensor->dis,
+                      flow_sensor->delta_x,
+                      flow_sensor->delta_y,
+                      flow_sensor->squal);
 }

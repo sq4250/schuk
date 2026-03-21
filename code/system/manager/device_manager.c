@@ -44,6 +44,9 @@ void device_init(device_manager_t *manager_ptr)
     handles[DEVICE_VL53L0X].device = &s_manager->vl53l0x;
     handles[DEVICE_VL53L0X].type = DEVICE_VL53L0X;
 
+    handles[DEVICE_PMW3901].device = &s_manager->pmw3901;
+    handles[DEVICE_PMW3901].type = DEVICE_PMW3901;
+
     data_link_attach(&s_manager->comm);
     data_link_attach(&s_manager->log_link);
 }

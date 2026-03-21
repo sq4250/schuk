@@ -15,6 +15,7 @@ typedef enum
     DEVICE_LOG_LINK,   // log/printf output link
     DEVICE_DISPLAY,    // 显示设备 (tft180 / ips114 等)
     DEVICE_VL53L0X,
+    DEVICE_PMW3901,    // 光流传感器
     DEVICE_COUNT
 } device_id_t;
 

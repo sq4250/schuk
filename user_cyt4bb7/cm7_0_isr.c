@@ -46,6 +46,7 @@
 #include "attitude.h"
 #include "device_manager.h"
 #include "vl53l0x.h"
+#include "pmw3901.h"
 #include "algo/zvel_esti/zvel_esti.h"
 
 // **************************** PIT中断函数 ****************************
@@ -73,10 +74,10 @@ void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务
     zvel_esti_update();
 }
 
-void pit0_ch11_isr()                    // 定时器通道 11 周期中断服务函数      
+void pit0_ch11_isr()                    // 定时器通道 11 周期中断服务函数 - 10ms 光流更新
 {
     pit_isr_flag_clear(PIT_CH11);
-    
+    pmw3901_update(device_get(DEVICE_PMW3901));
 }
 
 void pit0_ch12_isr()                    // 定时器通道 12 周期中断服务函数      

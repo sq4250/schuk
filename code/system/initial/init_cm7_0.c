@@ -4,6 +4,7 @@
 #include "motor.h"
 #include "imu660ra.h"
 #include "vl53l0x.h"
+#include "pmw3901.h"
 #include "zf_driver_pit.h"
 
 #include "printf_redirect.h"
@@ -56,6 +57,8 @@ static void system_device_init_cm7_0(void)
 
     g_cm7_0_manager.vl53l0x = vl53l0x_init(P19_0, P19_1, P19_2);
 
+    g_cm7_0_manager.pmw3901 = pmw3901_init(SPI_2, SPI2_CLK_P15_2, SPI2_MOSI_P15_1, SPI2_MISO_P15_0, P15_3);
+
     g_cm7_0_manager.motor_rb =
         motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH03_P02_4, NC, 50, 500, 900, 0);
 
@@ -85,5 +88,6 @@ static void system_pit_init_cm7_0(void)
     pit_ms_init(PIT_CH0, 1);
     pit_ms_init(PIT_CH1, 1);
     pit_ms_init(PIT_CH2, 20);
+    pit_ms_init(PIT_CH11, 10);   // 10ms 光流更新
     pit_ms_init(PIT_CH10, 2);
 }
