@@ -90,15 +90,25 @@ void system_test_log_zvel(void)
 void system_test_log_flow(void)
 {
     device_handle_t *flow_handle = device_get(DEVICE_PMW3901);
-    pmw3901_obj_t *flow_sensor = (pmw3901_obj_t *)flow_handle->device;
-
     device_handle_t *tof_handle = device_get(DEVICE_VL53L0X);
-    vl53l0x_obj_t *tof_sensor = (vl53l0x_obj_t *)tof_handle->device;
+    pmw3901_data_t flow_data = {0};
+    vl53l0x_obj_t *tof_sensor = NULL;
 
-    // 输出: 高度(mm), 瞬时像素(dx,dy), 信号质量
-    system_log_printf("%u,%d,%d,%u\r\n",
+    if ((flow_handle == NULL) || (flow_handle->device == NULL) || (flow_handle->type != DEVICE_PMW3901) ||
+        (tof_handle == NULL) || (tof_handle->device == NULL) || (tof_handle->type != DEVICE_VL53L0X))
+    {
+        system_log_printf("0,0,0,0,0,0\r\n");
+        return;
+    }
+
+    tof_sensor = (vl53l0x_obj_t *)tof_handle->device;
+    flow_data = pmw3901_read(flow_handle, NULL);
+
+    system_log_printf("%u,%ld,%ld,%d,%d,%u\r\n",
                       tof_sensor->dis,
-                      flow_sensor->delta_x,
-                      flow_sensor->delta_y,
-                      flow_sensor->squal);
+                      (long)flow_data.total_x,
+                      (long)flow_data.total_y,
+                      flow_data.delta_x,
+                      flow_data.delta_y,
+                      flow_data.squal);
 }
