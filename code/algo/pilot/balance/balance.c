@@ -90,7 +90,7 @@ void balance_control_loop(void)
     static uint16 tick_pitch_speed = 0;
     static uint16 tick_roll_speed = 0;
 
-    // 速度环
+    // pitch 速度环
     if (++tick_pitch_speed >= balance_controller.pitch_speed_controller.param.period
         || balance_controller.pitch_speed_controller.param.period == 0)
     {
@@ -161,6 +161,64 @@ void balance_control_loop(void)
         }
     }
 
+    // pitch 角度环
+    if (++tick_pitch_angle >= balance_controller.pitch_angle_controller.param.period
+        || balance_controller.pitch_angle_controller.param.period == 0)
+    {
+        float effective_target_pitch_angle;
+        float err_angle;
+        float raw_gyro;
+        float d_err_angle;
+        float pitch_angle;
+        imu_data_t imu_data;
+
+        tick_pitch_angle = 0;
+
+        // 在角度环内部采集角度和 IMU 数据
+        pitch_angle = attitude_get_pitch();
+        imu_data = attitude_get_imu_data();
+
+        balance_controller.actual_pitch_angle = pitch_angle;
+        effective_target_pitch_angle = balance_controller.target_pitch_angle
+                                     + balance_controller.output_pitch_speed_angle;
+        err_angle = effective_target_pitch_angle - balance_controller.actual_pitch_angle;
+
+        raw_gyro = imu_data.gyro_y;
+        d_err_angle = filter_lp1_calc(&balance_controller.pitch_angle_d_lpf, raw_gyro);
+
+        balance_controller.target_pitch_gyro =
+            pid_calculate(&balance_controller.pitch_angle_controller, err_angle, d_err_angle);
+    }
+
+    // pitch 角速度环
+    if (++tick_pitch_gyro >= balance_controller.pitch_gyro_controller.param.period
+        || balance_controller.pitch_gyro_controller.param.period == 0)
+    {
+        float raw_gyro;
+        float err_gyro;
+        float raw_d_err;
+        float d_err_gyro;
+        imu_data_t imu_data;
+
+        tick_pitch_gyro = 0;
+
+        // 在角速度环内部采集 IMU 数据
+        imu_data = attitude_get_imu_data();
+
+        raw_gyro = imu_data.gyro_y;
+        balance_controller.actual_pitch_gyro =
+            filter_lp1_calc(&balance_controller.pitch_gyro_lpf, raw_gyro);
+
+        err_gyro = balance_controller.target_pitch_gyro - balance_controller.actual_pitch_gyro;
+        raw_d_err = err_gyro - balance_controller.pitch_gyro_controller.last_error;
+        d_err_gyro = filter_lp1_calc(&balance_controller.pitch_gyro_d_err_lpf, raw_d_err);
+
+        balance_controller.output_pitch_gyro =
+            pid_calculate(&balance_controller.pitch_gyro_controller, err_gyro, d_err_gyro);
+        balance_update_integrate_flag(&balance_controller.pitch_gyro_controller);
+    }
+
+    // roll 速度环
     if (++tick_roll_speed >= balance_controller.roll_speed_controller.param.period
         || balance_controller.roll_speed_controller.param.period == 0)
     {
@@ -231,63 +289,7 @@ void balance_control_loop(void)
         }
     }
 
-    // 角度环
-    if (++tick_pitch_angle >= balance_controller.pitch_angle_controller.param.period
-        || balance_controller.pitch_angle_controller.param.period == 0)
-    {
-        float effective_target_pitch_angle;
-        float err_angle;
-        float raw_gyro;
-        float d_err_angle;
-        float pitch_angle;
-        imu_data_t imu_data;
-
-        tick_pitch_angle = 0;
-
-        // 在角度环内部采集角度和 IMU 数据
-        pitch_angle = attitude_get_pitch();
-        imu_data = attitude_get_imu_data();
-
-        balance_controller.actual_pitch_angle = pitch_angle;
-        effective_target_pitch_angle = balance_controller.target_pitch_angle
-                                     + balance_controller.output_pitch_speed_angle;
-        err_angle = effective_target_pitch_angle - balance_controller.actual_pitch_angle;
-
-        raw_gyro = imu_data.gyro_y;
-        d_err_angle = filter_lp1_calc(&balance_controller.pitch_angle_d_lpf, raw_gyro);
-
-        balance_controller.target_pitch_gyro =
-            pid_calculate(&balance_controller.pitch_angle_controller, err_angle, d_err_angle);
-    }
-
-    // 角速度环
-    if (++tick_pitch_gyro >= balance_controller.pitch_gyro_controller.param.period
-        || balance_controller.pitch_gyro_controller.param.period == 0)
-    {
-        float raw_gyro;
-        float err_gyro;
-        float raw_d_err;
-        float d_err_gyro;
-        imu_data_t imu_data;
-
-        tick_pitch_gyro = 0;
-
-        // 在角速度环内部采集 IMU 数据
-        imu_data = attitude_get_imu_data();
-
-        raw_gyro = imu_data.gyro_y;
-        balance_controller.actual_pitch_gyro =
-            filter_lp1_calc(&balance_controller.pitch_gyro_lpf, raw_gyro);
-
-        err_gyro = balance_controller.target_pitch_gyro - balance_controller.actual_pitch_gyro;
-        raw_d_err = err_gyro - balance_controller.pitch_gyro_controller.last_error;
-        d_err_gyro = filter_lp1_calc(&balance_controller.pitch_gyro_d_err_lpf, raw_d_err);
-
-        balance_controller.output_pitch_gyro =
-            pid_calculate(&balance_controller.pitch_gyro_controller, err_gyro, d_err_gyro);
-        balance_update_integrate_flag(&balance_controller.pitch_gyro_controller);
-    }
-
+    // roll 角度环
     if (++tick_roll_angle >= balance_controller.roll_angle_controller.param.period
         || balance_controller.roll_angle_controller.param.period == 0)
     {
@@ -316,6 +318,7 @@ void balance_control_loop(void)
             pid_calculate(&balance_controller.roll_angle_controller, err_angle, d_err_angle);
     }
 
+    // roll 角速度环
     if (++tick_roll_gyro >= balance_controller.roll_gyro_controller.param.period
         || balance_controller.roll_gyro_controller.param.period == 0)
     {

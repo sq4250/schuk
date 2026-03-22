@@ -118,8 +118,8 @@ float pid_calculate(volatile pid_t *pid, float err, float d_err)
     pid->i_out = pid->integrate;
 
     // D项
-    // 因为外界可能传入经过低通等滤波器处理好的 d_err，所以这里无需除以dt等，只直接乘kd
-    pid->d_out = cfg->kd * d_err;
+    // 因为外界可能传入经过低通等滤波器处理好的 d_err
+    pid->d_out = cfg->kd * d_err / dt; // 注意这里除以 dt 转换为微分项
 
     // 总输出
     pid->output = pid->p_out + pid->i_out + pid->d_out;
