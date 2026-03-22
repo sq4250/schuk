@@ -2,10 +2,13 @@
 #include "attitude.h"
 #include "device_manager.h"
 #include "pmw3901.h"
+#include "vl53l0x.h"
 #include <math.h>
+#include <stdio.h>
 
 static volatile balance_controller_t balance_controller;
 static device_handle_t *s_pmw3901_dev = NULL;
+static device_handle_t *s_vl53l0x_dev = NULL;
 
 static void balance_update_integrate_flag(volatile pid_t *controller)
 {
@@ -25,8 +28,9 @@ static void balance_update_integrate_flag(volatile pid_t *controller)
 void balance_init(void)
 {
     s_pmw3901_dev = device_get(DEVICE_PMW3901);
+    s_vl53l0x_dev = device_get(DEVICE_VL53L0X);
 
-    filter_lp1_init(&balance_controller.pitch_gyro_lpf, 0.1f);
+    filter_lp1_init(&balance_controller.pitch_gyro_lpf, 0.9f);
     filter_lp1_init(&balance_controller.roll_gyro_lpf, 0.9f);
     filter_lp1_init(&balance_controller.pitch_gyro_d_err_lpf, 0.1f);
     filter_lp1_init(&balance_controller.roll_gyro_d_err_lpf, 0.1f);
@@ -85,41 +89,55 @@ void balance_control_loop(void)
     static uint16 tick_roll_angle = 0;
     static uint16 tick_pitch_speed = 0;
     static uint16 tick_roll_speed = 0;
-    pmw3901_data_t flow_data;
-    uint8 flow_updated = 0U;
-    imu_data_t imu_data;
-    float pitch_angle;
-    float roll_angle;
 
-    imu_data = attitude_get_imu_data();
-    pitch_angle = attitude_get_pitch();
-    roll_angle = attitude_get_roll();
-
-    if ((s_pmw3901_dev != NULL) && (s_pmw3901_dev->device != NULL) && (s_pmw3901_dev->type == DEVICE_PMW3901))
+    // 速度环
+    if (++tick_pitch_speed >= balance_controller.pitch_speed_controller.param.period
+        || balance_controller.pitch_speed_controller.param.period == 0)
     {
-        flow_data = pmw3901_read(s_pmw3901_dev, &flow_updated);
-        if ((flow_data.status == 1U) && (flow_updated != 0U))
+        tick_pitch_speed = 0;
+
+        // 在速度环内部采集光流数据
+        if ((s_pmw3901_dev != NULL) && (s_pmw3901_dev->device != NULL) && (s_pmw3901_dev->type == DEVICE_PMW3901))
         {
-            balance_controller.actual_pitch_speed =
-                filter_lp1_calc(&balance_controller.pitch_speed_lpf, -(float)flow_data.delta_y);
-            balance_controller.actual_roll_speed =
-                filter_lp1_calc(&balance_controller.roll_speed_lpf, (float)flow_data.delta_x);
-            balance_controller.planar_speed_valid = 1U;
+            pmw3901_data_t flow_data;
+            uint8 flow_updated = 0U;
+
+            flow_data = pmw3901_read(s_pmw3901_dev, &flow_updated);
+            if (flow_data.status == 1U)
+            {
+                float compensated_delta_x, compensated_delta_y;
+                imu_data_t imu_data;
+
+                // 获取 IMU 数据用于旋转补偿
+                imu_data = attitude_get_imu_data();
+
+                // 旋转补偿：使用陀螺仪数据补偿光流测量值
+                compensated_delta_x = (float)flow_data.delta_x;
+                compensated_delta_y = (float)flow_data.delta_y;
+
+                // 如果 TOF 传感器可用，应用旋转补偿
+                if ((s_vl53l0x_dev != NULL) && (s_vl53l0x_dev->device != NULL) && (s_vl53l0x_dev->type == DEVICE_VL53L0X))
+                {
+                    vl53l0x_obj_t *tof_sensor = (vl53l0x_obj_t *)s_vl53l0x_dev->device;
+                    // 旋转补偿公式：补偿 yaw 和 pitch 轴旋转引起的光流偏移
+                    // 假设采样周期约 0.01s，gyro 单位为 °/s，dis 单位为 mm
+                    compensated_delta_x += imu_data.gyro_z * 0.01f * tof_sensor->dis / 10.0f;
+                    compensated_delta_y -= imu_data.gyro_x * 0.01f * tof_sensor->dis / 10.0f;
+                }
+
+                balance_controller.actual_pitch_speed =
+                    filter_lp1_calc(&balance_controller.pitch_speed_lpf, -compensated_delta_y);
+                balance_controller.planar_speed_valid = 1U;
+            }
+            else
+            {
+                balance_controller.planar_speed_valid = 0U;
+            }
         }
         else
         {
             balance_controller.planar_speed_valid = 0U;
         }
-    }
-    else
-    {
-        balance_controller.planar_speed_valid = 0U;
-    }
-
-    if (++tick_pitch_speed >= balance_controller.pitch_speed_controller.param.period
-        || balance_controller.pitch_speed_controller.param.period == 0)
-    {
-        tick_pitch_speed = 0;
 
         if (balance_controller.planar_speed_valid)
         {
@@ -148,6 +166,49 @@ void balance_control_loop(void)
     {
         tick_roll_speed = 0;
 
+        // 在速度环内部采集光流数据
+        if ((s_pmw3901_dev != NULL) && (s_pmw3901_dev->device != NULL) && (s_pmw3901_dev->type == DEVICE_PMW3901))
+        {
+            pmw3901_data_t flow_data;
+            uint8 flow_updated = 0U;
+
+            flow_data = pmw3901_read(s_pmw3901_dev, &flow_updated);
+            if (flow_data.status == 1U)
+            {
+                float compensated_delta_x, compensated_delta_y;
+                imu_data_t imu_data;
+
+                // 获取 IMU 数据用于旋转补偿
+                imu_data = attitude_get_imu_data();
+
+                // 旋转补偿：使用陀螺仪数据补偿光流测量值
+                compensated_delta_x = (float)flow_data.delta_x;
+                compensated_delta_y = (float)flow_data.delta_y;
+
+                // 如果 TOF 传感器可用，应用旋转补偿
+                if ((s_vl53l0x_dev != NULL) && (s_vl53l0x_dev->device != NULL) && (s_vl53l0x_dev->type == DEVICE_VL53L0X))
+                {
+                    vl53l0x_obj_t *tof_sensor = (vl53l0x_obj_t *)s_vl53l0x_dev->device;
+                    // 旋转补偿公式：补偿 yaw 和 pitch 轴旋转引起的光流偏移
+                    // 假设采样周期约 0.01s，gyro 单位为 °/s，dis 单位为 mm
+                    compensated_delta_x += imu_data.gyro_z * 0.01f * tof_sensor->dis / 10.0f;
+                    compensated_delta_y -= imu_data.gyro_x * 0.01f * tof_sensor->dis / 10.0f;
+                }
+
+                balance_controller.actual_roll_speed =
+                    filter_lp1_calc(&balance_controller.roll_speed_lpf, compensated_delta_x);
+                balance_controller.planar_speed_valid = 1U;
+            }
+            else
+            {
+                balance_controller.planar_speed_valid = 0U;
+            }
+        }
+        else
+        {
+            balance_controller.planar_speed_valid = 0U;
+        }
+
         if (balance_controller.planar_speed_valid)
         {
             float err_roll_speed;
@@ -170,6 +231,7 @@ void balance_control_loop(void)
         }
     }
 
+    // 角度环
     if (++tick_pitch_angle >= balance_controller.pitch_angle_controller.param.period
         || balance_controller.pitch_angle_controller.param.period == 0)
     {
@@ -177,8 +239,15 @@ void balance_control_loop(void)
         float err_angle;
         float raw_gyro;
         float d_err_angle;
+        float pitch_angle;
+        imu_data_t imu_data;
 
         tick_pitch_angle = 0;
+
+        // 在角度环内部采集角度和 IMU 数据
+        pitch_angle = attitude_get_pitch();
+        imu_data = attitude_get_imu_data();
+
         balance_controller.actual_pitch_angle = pitch_angle;
         effective_target_pitch_angle = balance_controller.target_pitch_angle
                                      + balance_controller.output_pitch_speed_angle;
@@ -191,6 +260,7 @@ void balance_control_loop(void)
             pid_calculate(&balance_controller.pitch_angle_controller, err_angle, d_err_angle);
     }
 
+    // 角速度环
     if (++tick_pitch_gyro >= balance_controller.pitch_gyro_controller.param.period
         || balance_controller.pitch_gyro_controller.param.period == 0)
     {
@@ -198,8 +268,12 @@ void balance_control_loop(void)
         float err_gyro;
         float raw_d_err;
         float d_err_gyro;
+        imu_data_t imu_data;
 
         tick_pitch_gyro = 0;
+
+        // 在角速度环内部采集 IMU 数据
+        imu_data = attitude_get_imu_data();
 
         raw_gyro = imu_data.gyro_y;
         balance_controller.actual_pitch_gyro =
@@ -221,8 +295,14 @@ void balance_control_loop(void)
         float err_angle;
         float raw_gyro;
         float d_err_angle;
+        float roll_angle;
+        imu_data_t imu_data;
 
         tick_roll_angle = 0;
+
+        // 在角度环内部采集角度和 IMU 数据
+        roll_angle = attitude_get_roll();
+        imu_data = attitude_get_imu_data();
 
         balance_controller.actual_roll_angle = roll_angle;
         effective_target_roll_angle = balance_controller.target_roll_angle
@@ -243,8 +323,12 @@ void balance_control_loop(void)
         float err_gyro;
         float raw_d_err;
         float d_err_gyro;
+        imu_data_t imu_data;
 
         tick_roll_gyro = 0;
+
+        // 在角速度环内部采集 IMU 数据
+        imu_data = attitude_get_imu_data();
 
         raw_gyro = imu_data.gyro_x;
         balance_controller.actual_roll_gyro =

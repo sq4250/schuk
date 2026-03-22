@@ -94,6 +94,8 @@ void system_test_log_flow(void)
     device_handle_t *tof_handle = device_get(DEVICE_VL53L0X);
     pmw3901_data_t flow_data = {0};
     vl53l0x_obj_t *tof_sensor = NULL;
+    imu_data_t imu_data;
+    int16 compensated_delta_x, compensated_delta_y;
 
     if ((flow_handle == NULL) || (flow_handle->device == NULL) || (flow_handle->type != DEVICE_PMW3901) ||
         (tof_handle == NULL) || (tof_handle->device == NULL) || (tof_handle->type != DEVICE_VL53L0X))
@@ -104,12 +106,16 @@ void system_test_log_flow(void)
 
     tof_sensor = (vl53l0x_obj_t *)tof_handle->device;
     flow_data = pmw3901_read(flow_handle, NULL);
+    imu_data = attitude_get_imu_data();
 
-    system_log_printf("%u,%ld,%ld,%d,%d,%u\r\n",
+    // 旋转补偿：使用 gyro_z (yaw 轴角速度) 补偿光流测量值
+    // 假设采样周期约 0.01s，gyro_z 单位为 °/s
+    compensated_delta_x = flow_data.delta_x + (int16)(imu_data.gyro_z * 0.01f * tof_sensor->dis / 10.0f);
+    compensated_delta_y = flow_data.delta_y - (int16)(imu_data.gyro_x * 0.01f * tof_sensor->dis / 10.0f);
+
+    system_log_printf("%u,%d,%d,%u\r\n",
                       tof_sensor->dis,
-                      (long)flow_data.total_x,
-                      (long)flow_data.total_y,
-                      flow_data.delta_x,
-                      flow_data.delta_y,
+                      compensated_delta_x * tof_sensor->dis,
+                      compensated_delta_y * tof_sensor->dis,
                       flow_data.squal);
 }
