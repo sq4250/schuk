@@ -5,25 +5,28 @@
 #include "pid.h"
 #include "filter.h"
 
-#define HEIGHT_DEADZONE 30.0f
+#define HEIGHT_LIMIT_MM             (800.0f)
+#define HEIGHT_LOST_GUARD_MM        (700.0f)
 
 typedef struct {
-    pid_t height_controller;
     pid_t velocity_controller;
+    pid_t height_controller;
 
-    float target_height;
-    float actual_height;
     float target_velocity;
+    float target_height;
+
     float actual_velocity;
-    float actual_acceleration;
+    float actual_height;
+
     float output_throttle;
     float err_height;
     float err_velocity;
     uint8 sensor_valid;
 
-    filter_lp1_t height_lpf;
     filter_lp1_t velocity_lpf;
-    filter_lp1_t acceleration_lpf;
+    filter_lp1_t velocity_d_err_lpf;
+    filter_lp1_t height_lpf;
+    filter_lp1_t height_d_lpf;
 } height_controller_t;
 
 void height_init(void);

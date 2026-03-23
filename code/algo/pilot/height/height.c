@@ -4,43 +4,11 @@
 #include "algo/zvel_esti/zvel_esti.h"
 #include "attitude.h"
 #include "phys_const.h"
+#include "utils.h"
 #include <math.h>
-
-#define HEIGHT_LIMIT_MM             (800.0f)
-#define HEIGHT_LOST_GUARD_MM        (700.0f)
 
 static volatile height_controller_t height_controller;
 static device_handle_t *vl53l0x_dev = NULL;
-
-static void height_update_integrate_flag(volatile pid_t *controller)
-{
-    float output_abs;
-    float limit;
-
-    if ((controller == NULL) || (!controller->param.output_limit_flag))
-    {
-        return;
-    }
-
-    output_abs = fabsf(controller->output);
-    limit = controller->param.output_max;
-    controller->param.integrate_flag = (output_abs < limit * 0.99f) ? 1U : 0U;
-}
-
-static float height_limit_target(float target_height)
-{
-    if (target_height < 0.0f)
-    {
-        return 0.0f;
-    }
-
-    if (target_height > HEIGHT_LIMIT_MM)
-    {
-        return HEIGHT_LIMIT_MM;
-    }
-
-    return target_height;
-}
 
 static bool height_block_up(void)
 {
@@ -119,28 +87,33 @@ void height_init(void)
 {
     vl53l0x_dev = device_get(DEVICE_VL53L0X);
 
-    filter_lp1_init(&height_controller.height_lpf, 0.1f);
     filter_lp1_init(&height_controller.velocity_lpf, 0.2f);
-    filter_lp1_init(&height_controller.acceleration_lpf, 0.12f);
+    filter_lp1_init(&height_controller.velocity_d_err_lpf, 0.12f);
+    filter_lp1_init(&height_controller.height_lpf, 0.1f);
+    filter_lp1_init(&height_controller.height_d_lpf, 0.2f);
 
     height_controller.sensor_valid = 0U;
 }
 
 void height_reset(void)
 {
-    pid_reset(&height_controller.height_controller);
     pid_reset(&height_controller.velocity_controller);
+    pid_reset(&height_controller.height_controller);
 
-    height_controller.actual_height = 0.0f;
     height_controller.target_velocity = 0.0f;
+    height_controller.target_height = 0.0f;
+
     height_controller.actual_velocity = 0.0f;
-    height_controller.actual_acceleration = 0.0f;
+    height_controller.actual_height = 0.0f;
+
     height_controller.output_throttle = 0.0f;
     height_controller.err_height = 0.0f;
     height_controller.err_velocity = 0.0f;
-    height_controller.height_lpf.last_out = 0.0f;
+
     height_controller.velocity_lpf.last_out = 0.0f;
-    height_controller.acceleration_lpf.last_out = 0.0f;
+    height_controller.velocity_d_err_lpf.last_out = 0.0f;
+    height_controller.height_lpf.last_out = 0.0f;
+    height_controller.height_d_lpf.last_out = 0.0f;
     height_controller.sensor_valid = 0U;
 }
 
@@ -148,80 +121,82 @@ void height_control_loop(void)
 {
     static uint16 tick_height = 0;
     static uint16 tick_velocity = 0;
-    float measured_acceleration = 0.0f;
 
     if (!vl53l0x_dev)
     {
         return;
     }
 
-    height_controller.actual_velocity =
-        filter_lp1_calc(&height_controller.velocity_lpf, zvel_esti_read());
-
-    if (height_read_vertical_acceleration(&measured_acceleration))
-    {
-        height_controller.actual_acceleration =
-            filter_lp1_calc(&height_controller.acceleration_lpf, measured_acceleration);
-    }
-
+    // 高度环
     if (++tick_height >= height_controller.height_controller.param.period
         || height_controller.height_controller.param.period == 0)
     {
-        float err_height;
         float measured_height = 0.0f;
+        float d_err_height;
         uint8 sensor_valid = 0U;
 
         tick_height = 0;
+
+        // 读取速度估计
+        height_controller.actual_velocity =
+            filter_lp1_calc(&height_controller.velocity_lpf, zvel_esti_read());
+
+        // 读取高度传感器
         if (height_read_measurement(&measured_height, &sensor_valid))
         {
             height_controller.sensor_valid = sensor_valid;
             if (height_controller.sensor_valid)
             {
-                // TOF有效时更新高度
                 height_controller.actual_height = filter_lp1_calc(&height_controller.height_lpf, measured_height);
             }
         }
 
-        err_height = height_controller.target_height - height_controller.actual_height;
-        if (fabsf(err_height) < HEIGHT_DEADZONE)
-        {
-            err_height = 0.0f;
-        }
+        height_controller.err_height = height_controller.target_height - height_controller.actual_height;
+        d_err_height = filter_lp1_calc(&height_controller.height_d_lpf, -height_controller.actual_velocity);
 
-        height_controller.err_height = err_height;
         height_controller.target_velocity = pid_calculate(&height_controller.height_controller,
-                                            err_height,
-                                            -height_controller.actual_velocity);
+                                            height_controller.err_height,
+                                            d_err_height);
 
         if ((height_controller.target_velocity > 0.0f) && height_block_up())
         {
             height_controller.target_velocity = 0.0f;
         }
 
-        height_update_integrate_flag(&height_controller.height_controller);
+        pid_anti_windup(&height_controller.height_controller);
     }
 
+    // 速度环
     if (++tick_velocity >= height_controller.velocity_controller.param.period
         || height_controller.velocity_controller.param.period == 0)
     {
-        float err_velocity;
+        float measured_acceleration = 0.0f;
         float d_err_velocity;
 
         tick_velocity = 0;
-        err_velocity = height_controller.target_velocity - height_controller.actual_velocity;
-        height_controller.err_velocity = err_velocity;
 
-        d_err_velocity = -height_controller.actual_acceleration;
+        // 读取垂直加速度
+        if (height_read_vertical_acceleration(&measured_acceleration))
+        {
+            d_err_velocity = filter_lp1_calc(&height_controller.velocity_d_err_lpf, measured_acceleration);
+        }
+        else
+        {
+            d_err_velocity = 0.0f;
+        }
 
+        height_controller.err_velocity = height_controller.target_velocity - height_controller.actual_velocity;
         height_controller.output_throttle =
-            pid_calculate(&height_controller.velocity_controller, err_velocity, d_err_velocity);
+            pid_calculate(&height_controller.velocity_controller,
+                         height_controller.err_velocity,
+                         -d_err_velocity);
 
         if ((height_controller.output_throttle > 0.0f) && height_block_up())
         {
             height_controller.output_throttle = 0.0f;
         }
 
-        height_update_integrate_flag(&height_controller.velocity_controller);
+        pid_anti_windup(&height_controller.velocity_controller);
     }
 }
 
@@ -247,7 +222,8 @@ uint8 height_get_sensor_valid(void)
 
 void height_set_target(float target_height)
 {
-    height_controller.target_height = height_limit_target(target_height);
+    CLAMP(target_height, 0.0f, HEIGHT_LIMIT_MM);
+    height_controller.target_height = target_height;
 }
 
 float height_get_target(void)

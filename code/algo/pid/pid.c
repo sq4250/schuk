@@ -137,3 +137,18 @@ float pid_calculate(volatile pid_t *pid, float err, float d_err)
     // 根据配置施加最终极性 (可能是 1 或 -1，即正反作用方向控制)
     return pid->output * cfg->polarity;
 }
+
+void pid_anti_windup(volatile pid_t *pid)
+{
+    float output_abs;
+    float limit;
+
+    if ((pid == NULL) || (!pid->param.output_limit_flag))
+    {
+        return;
+    }
+
+    output_abs = fabsf(pid->output);
+    limit = pid->param.output_max;
+    pid->param.integrate_flag = (output_abs < limit * 0.99f) ? 1U : 0U;
+}

@@ -24,7 +24,6 @@ typedef struct {
     float output_pitch_gyro, output_roll_gyro;
     float output_pitch_speed_angle, output_roll_speed_angle;
     float err_pitch_speed, err_roll_speed;
-    uint8 planar_speed_valid;
 
     filter_lp1_t pitch_gyro_lpf;
     filter_lp1_t roll_gyro_lpf;
@@ -46,7 +45,6 @@ float balance_get_pitch_speed_output(void);
 float balance_get_roll_speed_output(void);
 float balance_get_pitch_speed_actual(void);
 float balance_get_roll_speed_actual(void);
-uint8 balance_get_planar_speed_valid(void);
 
 void balance_set_target(float target_pitch, float target_roll);
 void balance_set_pitch_speed_target(float target_pitch_speed);

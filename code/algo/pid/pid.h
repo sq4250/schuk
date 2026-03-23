@@ -104,4 +104,18 @@ void pid_reset(volatile pid_t *pid);
  */
 float pid_calculate(volatile pid_t *pid, float err, float d_err);
 
+/**
+ * @brief 抗积分饱和（Anti-Windup）
+ *        当PID输出接近限幅值时，自动关闭积分累加，防止积分项继续增大导致系统响应迟缓。
+ *        通常在每次调用 pid_calculate() 后立即调用此函数。
+ *
+ * @param pid 状态结构体指针
+ *
+ * @note 工作原理：
+ *       - 当输出绝对值 < 限幅值的99%时，允许积分（integrate_flag = 1）
+ *       - 当输出绝对值 >= 限幅值的99%时，禁止积分（integrate_flag = 0）
+ *       - 仅在启用输出限幅（output_limit_flag = 1）时生效
+ */
+void pid_anti_windup(volatile pid_t *pid);
+
 #endif
