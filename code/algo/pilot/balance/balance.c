@@ -23,6 +23,8 @@ void balance_init(void)
     filter_lp1_init(&balance_controller.roll_angle_d_lpf, 0.1f);
     filter_lp1_init(&balance_controller.pitch_speed_lpf, 0.2f);
     filter_lp1_init(&balance_controller.roll_speed_lpf, 0.2f);
+    filter_lp1_init(&balance_controller.pitch_speed_d_err_lpf, 0.1f);
+    filter_lp1_init(&balance_controller.roll_speed_d_err_lpf, 0.1f);
 }
 
 void balance_reset(void)
@@ -63,6 +65,8 @@ void balance_reset(void)
     balance_controller.roll_angle_d_lpf.last_out = 0.0f;
     balance_controller.pitch_speed_lpf.last_out = 0.0f;
     balance_controller.roll_speed_lpf.last_out = 0.0f;
+    balance_controller.pitch_speed_d_err_lpf.last_out = 0.0f;
+    balance_controller.roll_speed_d_err_lpf.last_out = 0.0f;
 }
 
 void balance_control_loop(void)
@@ -78,6 +82,9 @@ void balance_control_loop(void)
     if (++tick_pitch_speed >= balance_controller.pitch_speed_controller.param.period
         || balance_controller.pitch_speed_controller.param.period == 0)
     {
+        float raw_d_err;
+        float d_err_speed;
+
         tick_pitch_speed = 0;
 
         // 在速度环内部采集光流数据
@@ -91,8 +98,11 @@ void balance_control_loop(void)
         }
 
         balance_controller.err_pitch_speed = balance_controller.target_pitch_speed - balance_controller.actual_pitch_speed;
+        raw_d_err = balance_controller.err_pitch_speed - balance_controller.pitch_speed_controller.last_error;
+        d_err_speed = filter_lp1_calc(&balance_controller.pitch_speed_d_err_lpf, raw_d_err);
+
         balance_controller.output_pitch_speed_angle =
-            pid_calculate(&balance_controller.pitch_speed_controller, balance_controller.err_pitch_speed, 0.0f);
+            pid_calculate(&balance_controller.pitch_speed_controller, balance_controller.err_pitch_speed, d_err_speed);
         pid_anti_windup(&balance_controller.pitch_speed_controller);
     }
 
@@ -157,6 +167,9 @@ void balance_control_loop(void)
     if (++tick_roll_speed >= balance_controller.roll_speed_controller.param.period
         || balance_controller.roll_speed_controller.param.period == 0)
     {
+        float raw_d_err;
+        float d_err_speed;
+
         tick_roll_speed = 0;
 
         // 在速度环内部采集光流数据
@@ -170,8 +183,11 @@ void balance_control_loop(void)
         }
 
         balance_controller.err_roll_speed = balance_controller.target_roll_speed - balance_controller.actual_roll_speed;
+        raw_d_err = balance_controller.err_roll_speed - balance_controller.roll_speed_controller.last_error;
+        d_err_speed = filter_lp1_calc(&balance_controller.roll_speed_d_err_lpf, raw_d_err);
+
         balance_controller.output_roll_speed_angle =
-            pid_calculate(&balance_controller.roll_speed_controller, balance_controller.err_roll_speed, 0.0f);
+            pid_calculate(&balance_controller.roll_speed_controller, balance_controller.err_roll_speed, d_err_speed);
         pid_anti_windup(&balance_controller.roll_speed_controller);
     }
 

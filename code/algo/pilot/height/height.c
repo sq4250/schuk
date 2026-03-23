@@ -87,8 +87,8 @@ void height_init(void)
 {
     vl53l0x_dev = device_get(DEVICE_VL53L0X);
 
-    filter_lp1_init(&height_controller.velocity_lpf, 0.2f);
-    filter_lp1_init(&height_controller.velocity_d_err_lpf, 0.12f);
+    filter_lp1_init(&height_controller.velocity_lpf, 0.1f);
+    filter_lp1_init(&height_controller.velocity_d_err_lpf, 0.1f);
     filter_lp1_init(&height_controller.height_lpf, 0.1f);
     filter_lp1_init(&height_controller.height_d_lpf, 0.2f);
 
@@ -101,7 +101,6 @@ void height_reset(void)
     pid_reset(&height_controller.height_controller);
 
     height_controller.target_velocity = 0.0f;
-    height_controller.target_height = 0.0f;
 
     height_controller.actual_velocity = 0.0f;
     height_controller.actual_height = 0.0f;
@@ -150,8 +149,11 @@ void height_control_loop(void)
                 height_controller.actual_height = filter_lp1_calc(&height_controller.height_lpf, measured_height);
             }
         }
-
         height_controller.err_height = height_controller.target_height - height_controller.actual_height;
+        // printf("height: target=%.2f mm, actual=%.2f mm, err=%.2f mm\n",
+        //        height_controller.target_height,
+        //        height_controller.actual_height,
+        //        height_controller.err_height);
         d_err_height = filter_lp1_calc(&height_controller.height_d_lpf, -height_controller.actual_velocity);
 
         height_controller.target_velocity = pid_calculate(&height_controller.height_controller,
