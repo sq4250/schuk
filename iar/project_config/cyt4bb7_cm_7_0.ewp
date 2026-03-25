@@ -420,6 +420,7 @@
                     <state>$PROJ_DIR$\..\..\code\utils</state>
                     <state>$PROJ_DIR$\..\..\code\device\pmw3901</state>
                     <state>$PROJ_DIR$\..\..\code\algo\flow_hanler</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\img_handler</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -1296,6 +1297,15 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\algo\flow_hanler\flow_handler.h</name>
+                </file>
+            </group>
+            <group>
+                <name>img_handler</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.h</name>
                 </file>
             </group>
         </group>

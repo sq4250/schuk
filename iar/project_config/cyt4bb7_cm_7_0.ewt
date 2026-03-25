@@ -1565,6 +1565,15 @@
                     <name>$PROJ_DIR$\..\..\code\algo\flow_hanler\flow_handler.h</name>
                 </file>
             </group>
+            <group>
+                <name>img_handler</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.h</name>
+                </file>
+            </group>
         </group>
         <group>
             <name>device</name>
