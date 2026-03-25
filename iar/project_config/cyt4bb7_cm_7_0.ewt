@@ -1556,6 +1556,15 @@
                     <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.h</name>
                 </file>
             </group>
+            <group>
+                <name>flow_hanler</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\flow_hanler\flow_handler.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\flow_hanler\flow_handler.h</name>
+                </file>
+            </group>
         </group>
         <group>
             <name>device</name>

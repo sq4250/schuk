@@ -419,6 +419,7 @@
                     <state>$PROJ_DIR$\..\..\code\system\test</state>
                     <state>$PROJ_DIR$\..\..\code\utils</state>
                     <state>$PROJ_DIR$\..\..\code\device\pmw3901</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\flow_hanler</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -1286,6 +1287,15 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.h</name>
+                </file>
+            </group>
+            <group>
+                <name>flow_hanler</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\flow_hanler\flow_handler.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\flow_hanler\flow_handler.h</name>
                 </file>
             </group>
         </group>

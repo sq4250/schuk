@@ -47,7 +47,8 @@
 #include "device_manager.h"
 #include "vl53l0x.h"
 #include "pmw3901.h"
-#include "algo/zvel_esti/zvel_esti.h"
+#include "flow_handler.h"
+#include "zvel_esti.h"
 
 // **************************** PIT中断函数 ****************************
 void pit0_ch0_isr()                     // 定时器通道 0 周期中断服务函数 - 1ms姿态解算
@@ -83,7 +84,7 @@ void pit0_ch11_isr()                    // 定时器通道 11 周期中断服务
 void pit0_ch12_isr()                    // 定时器通道 12 周期中断服务函数      
 {
     pit_isr_flag_clear(PIT_CH12);
-    
+    flow_handler_callback();
 }
 
 void pit0_ch13_isr()                    // 定时器通道 13 周期中断服务函数      
