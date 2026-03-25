@@ -6,6 +6,7 @@
 #ifndef _IMAGE_PROCESS_H_
 #define _IMAGE_PROCESS_H_
 
+#include "shared_memory.h"
 #include "zf_common_typedef.h"
 
 // 二值化阈值
@@ -24,6 +25,8 @@ typedef struct
     uint32 area;
     uint8 found;
 } RegionInfo;
+
+SHARED_MEMORY_DECLARE(RegionInfo, image_region);
 
 // 函数声明
 void image_binary(uint8 *image, uint16 width, uint16 height, uint8 threshold);

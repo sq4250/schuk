@@ -5,6 +5,8 @@
 
 #include "image_process.h"
 
+SHARED_MEMORY_DEFINE(RegionInfo, image_region)
+
 /*********************************************************************************************************************
 * 函数名称: image_binary
 * 功能说明: 图像二值化

@@ -41,28 +41,42 @@
 #include "receiver.h"
 #include "init.h"
 #include "test.h"
-
-// IPC回调函数
-void cm7_0_ipc_callback(uint32 ipc_data)
-{
-    (void)ipc_data;
-}
+#include "image_process.h"
 
 int main(void)
 {
     clock_init(SYSTEM_CLOCK_250M);
     system_log_init();
 
-    ipc_communicate_init(IPC_PORT_1, cm7_0_ipc_callback);
     system_init_cm7_0();
     system_test_set_mode(SYSTEM_TEST_MODE_OFF);
 
     SYS_LOGI("CM7_0", "init done");
 
+    RegionInfo region_info;
+    uint32 last_image_region_seq = 0;
+    uint32 image_region_seq = 0;
+
     while (true)
     {
         receiver_service_all();
         system_test_service();
+
+        if (shared_image_region_read(&region_info, &image_region_seq) &&
+            (image_region_seq != last_image_region_seq))
+        {
+            last_image_region_seq = image_region_seq;
+
+            if (region_info.found)
+            {
+                printf("%d,%d\r\n", region_info.offset_x, region_info.offset_y);
+            }
+            else
+            {
+                printf("-1,-1\r\n");
+            }
+        }
+
         system_delay_ms(10);
     }
 }

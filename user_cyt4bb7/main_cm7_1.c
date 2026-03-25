@@ -41,18 +41,11 @@
 #include "init.h"
 #include "image_process.h"
 
-// IPC回调函数
-void cm7_1_ipc_callback(uint32 ipc_data)
-{
-    (void)ipc_data;
-}
-
 int main(void)
 {
     clock_init(SYSTEM_CLOCK_250M);
     system_log_init();
 
-    ipc_communicate_init(IPC_PORT_2, cm7_1_ipc_callback);
     system_init_cm7_1();
 
     SYS_LOGI("CM7_1", "init done");
@@ -71,12 +64,7 @@ int main(void)
 
             // 查找最大连通域
             find_largest_region((uint8 *)mt9v03x_image, MT9V03X_W, MT9V03X_H, &region_info);
-
-            // 打印偏移量
-            if (region_info.found)
-            {
-                SYS_LOGI("IMG", "x=%d, y=%d", region_info.offset_x, region_info.offset_y);
-            }
+            shared_image_region_write(&region_info);
         }
 
         system_delay_ms(10);
