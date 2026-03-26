@@ -10,7 +10,7 @@
 #include "zf_common_typedef.h"
 
 // 二值化阈值
-#define BINARY_THRESHOLD 80
+#define BINARY_THRESHOLD 135
 
 // 标记颜色（红色的灰度值约为76）
 #define MARK_COLOR 76

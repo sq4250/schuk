@@ -40,7 +40,6 @@
 #include "zf_common_headfile.h"
 #include "receiver.h"
 #include "init.h"
-#include "test.h"
 #include "image_process.h"
 
 int main(void)
@@ -49,7 +48,6 @@ int main(void)
     system_log_init();
 
     system_init_cm7_0();
-    system_test_set_mode(SYSTEM_TEST_MODE_OFF);
 
     SYS_LOGI("CM7_0", "init done");
 
@@ -60,22 +58,21 @@ int main(void)
     while (true)
     {
         receiver_service_all();
-        system_test_service();
 
-        if (shared_image_region_read(&region_info, &image_region_seq) &&
-            (image_region_seq != last_image_region_seq))
-        {
-            last_image_region_seq = image_region_seq;
+        // if (shared_image_region_read(&region_info, &image_region_seq) &&
+        //     (image_region_seq != last_image_region_seq))
+        // {
+        //     last_image_region_seq = image_region_seq;
 
-            if (region_info.found)
-            {
-                printf("%d,%d\r\n", region_info.offset_x, region_info.offset_y);
-            }
-            else
-            {
-                printf("-1,-1\r\n");
-            }
-        }
+        //     if (region_info.found)
+        //     {
+        //         printf("%d,%d\r\n", region_info.offset_x, region_info.offset_y);
+        //     }
+        //     else
+        //     {
+        //         printf("-1,-1\r\n");
+        //     }
+        // }
 
         system_delay_ms(10);
     }

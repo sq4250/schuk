@@ -1,30 +1,23 @@
 #include "balance.h"
 #include "attitude.h"
-#include "device_manager.h"
-#include "pmw3901.h"
-#include "vl53l0x.h"
+#include "image_process.h"
 #include <math.h>
 #include <stdio.h>
 
 static volatile balance_controller_t balance_controller;
-static device_handle_t *s_pmw3901_dev = NULL;
-static device_handle_t *s_vl53l0x_dev = NULL;
 
 void balance_init(void)
 {
-    s_pmw3901_dev = device_get(DEVICE_PMW3901);
-    s_vl53l0x_dev = device_get(DEVICE_VL53L0X);
-
     filter_lp1_init(&balance_controller.pitch_gyro_lpf, 0.9f);
     filter_lp1_init(&balance_controller.roll_gyro_lpf, 0.9f);
     filter_lp1_init(&balance_controller.pitch_gyro_d_err_lpf, 0.1f);
     filter_lp1_init(&balance_controller.roll_gyro_d_err_lpf, 0.1f);
     filter_lp1_init(&balance_controller.pitch_angle_d_lpf, 0.1f);
     filter_lp1_init(&balance_controller.roll_angle_d_lpf, 0.1f);
-    filter_lp1_init(&balance_controller.pitch_speed_lpf, 0.2f);
-    filter_lp1_init(&balance_controller.roll_speed_lpf, 0.2f);
-    filter_lp1_init(&balance_controller.pitch_speed_d_err_lpf, 0.1f);
-    filter_lp1_init(&balance_controller.roll_speed_d_err_lpf, 0.1f);
+    filter_lp1_init(&balance_controller.pitch_speed_lpf, 0.8f);
+    filter_lp1_init(&balance_controller.roll_speed_lpf, 0.8f);
+    filter_lp1_init(&balance_controller.pitch_speed_d_err_lpf, 0.2f);
+    filter_lp1_init(&balance_controller.roll_speed_d_err_lpf, 0.2f);
 }
 
 void balance_reset(void)
@@ -78,35 +71,42 @@ void balance_control_loop(void)
     static uint16 tick_pitch_speed = 0;
     static uint16 tick_roll_speed = 0;
 
-    // pitch 速度环
     if (++tick_pitch_speed >= balance_controller.pitch_speed_controller.param.period
         || balance_controller.pitch_speed_controller.param.period == 0)
     {
         float raw_d_err;
         float d_err_speed;
+        RegionInfo region_info;
+        uint32 image_region_seq;
+        bool region_info_valid;
 
         tick_pitch_speed = 0;
 
-        // 在速度环内部采集光流数据
-        if ((s_pmw3901_dev != NULL) && (s_pmw3901_dev->device != NULL) && (s_pmw3901_dev->type == DEVICE_PMW3901))
+        region_info_valid = shared_image_region_read(&region_info, &image_region_seq) && region_info.found;
+
+        if (region_info_valid)
         {
-            pmw3901_data_t flow_data;
-            flow_data = pmw3901_read(s_pmw3901_dev, NULL);
-
             balance_controller.actual_pitch_speed =
-                filter_lp1_calc(&balance_controller.pitch_speed_lpf, -(float)flow_data.delta_y);
+                filter_lp1_calc(&balance_controller.pitch_speed_lpf, (float)region_info.offset_x);
         }
-
+        else
+        {
+            balance_controller.actual_pitch_speed =
+                filter_lp1_calc(&balance_controller.pitch_speed_lpf, 0.0f);
+        }
+        
         balance_controller.err_pitch_speed = balance_controller.target_pitch_speed - balance_controller.actual_pitch_speed;
         raw_d_err = balance_controller.err_pitch_speed - balance_controller.pitch_speed_controller.last_error;
         d_err_speed = filter_lp1_calc(&balance_controller.pitch_speed_d_err_lpf, raw_d_err);
 
         balance_controller.output_pitch_speed_angle =
-            pid_calculate(&balance_controller.pitch_speed_controller, balance_controller.err_pitch_speed, d_err_speed);
+        pid_calculate(&balance_controller.pitch_speed_controller, balance_controller.err_pitch_speed, d_err_speed);
+        
+        // printf("%.2f, %.2f\n", balance_controller.actual_pitch_speed, balance_controller.output_pitch_speed_angle);
+            
         pid_anti_windup(&balance_controller.pitch_speed_controller);
     }
 
-    // pitch 角度环
     if (++tick_pitch_angle >= balance_controller.pitch_angle_controller.param.period
         || balance_controller.pitch_angle_controller.param.period == 0)
     {
@@ -119,7 +119,6 @@ void balance_control_loop(void)
 
         tick_pitch_angle = 0;
 
-        // 在角度环内部采集角度和 IMU 数据
         pitch_angle = attitude_get_pitch();
         imu_data = attitude_get_imu_data();
 
@@ -135,7 +134,6 @@ void balance_control_loop(void)
             pid_calculate(&balance_controller.pitch_angle_controller, err_angle, d_err_angle);
     }
 
-    // pitch 角速度环
     if (++tick_pitch_gyro >= balance_controller.pitch_gyro_controller.param.period
         || balance_controller.pitch_gyro_controller.param.period == 0)
     {
@@ -147,7 +145,6 @@ void balance_control_loop(void)
 
         tick_pitch_gyro = 0;
 
-        // 在角速度环内部采集 IMU 数据
         imu_data = attitude_get_imu_data();
 
         raw_gyro = imu_data.gyro_y;
@@ -163,23 +160,28 @@ void balance_control_loop(void)
         pid_anti_windup(&balance_controller.pitch_gyro_controller);
     }
 
-    // roll 速度环
     if (++tick_roll_speed >= balance_controller.roll_speed_controller.param.period
         || balance_controller.roll_speed_controller.param.period == 0)
     {
         float raw_d_err;
         float d_err_speed;
+        RegionInfo region_info;
+        uint32 image_region_seq;
+        bool region_info_valid;
 
         tick_roll_speed = 0;
 
-        // 在速度环内部采集光流数据
-        if ((s_pmw3901_dev != NULL) && (s_pmw3901_dev->device != NULL) && (s_pmw3901_dev->type == DEVICE_PMW3901))
-        {
-            pmw3901_data_t flow_data;
-            flow_data = pmw3901_read(s_pmw3901_dev, NULL);
+        region_info_valid = shared_image_region_read(&region_info, &image_region_seq) && region_info.found;
 
+        if (region_info_valid)
+        {
             balance_controller.actual_roll_speed =
-                filter_lp1_calc(&balance_controller.roll_speed_lpf, (float)flow_data.delta_x);
+                filter_lp1_calc(&balance_controller.roll_speed_lpf, (float)region_info.offset_y);
+        }
+        else
+        {
+            balance_controller.actual_roll_speed =
+                filter_lp1_calc(&balance_controller.roll_speed_lpf, 0.0f);
         }
 
         balance_controller.err_roll_speed = balance_controller.target_roll_speed - balance_controller.actual_roll_speed;
@@ -191,7 +193,6 @@ void balance_control_loop(void)
         pid_anti_windup(&balance_controller.roll_speed_controller);
     }
 
-    // roll 角度环
     if (++tick_roll_angle >= balance_controller.roll_angle_controller.param.period
         || balance_controller.roll_angle_controller.param.period == 0)
     {
@@ -204,7 +205,6 @@ void balance_control_loop(void)
 
         tick_roll_angle = 0;
 
-        // 在角度环内部采集角度和 IMU 数据
         roll_angle = attitude_get_roll();
         imu_data = attitude_get_imu_data();
 
@@ -220,7 +220,6 @@ void balance_control_loop(void)
             pid_calculate(&balance_controller.roll_angle_controller, err_angle, d_err_angle);
     }
 
-    // roll 角速度环
     if (++tick_roll_gyro >= balance_controller.roll_gyro_controller.param.period
         || balance_controller.roll_gyro_controller.param.period == 0)
     {
@@ -232,7 +231,6 @@ void balance_control_loop(void)
 
         tick_roll_gyro = 0;
 
-        // 在角速度环内部采集 IMU 数据
         imu_data = attitude_get_imu_data();
 
         raw_gyro = imu_data.gyro_x;

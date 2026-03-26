@@ -51,9 +51,12 @@ int main(void)
     SYS_LOGI("CM7_1", "init done");
 
     RegionInfo region_info;
+    // timer_init(TC_TIME2_CH2, TIMER_MS);
+    // timer_start(TC_TIME2_CH2); // 启动计时器
 
     while (true)
     {
+        // uint32 tmpa = timer_get(TC_TIME2_CH2); // 获取计时器值
         // 等待图像采集完成
         if (mt9v03x_finish_flag)
         {
@@ -66,6 +69,8 @@ int main(void)
             find_largest_region((uint8 *)mt9v03x_image, MT9V03X_W, MT9V03X_H, &region_info);
             shared_image_region_write(&region_info);
         }
+        // uint32 tmpb = timer_get(TC_TIME2_CH2); // 获取计时器值
+        // SYS_LOGI("CM7_1", "loop time: %u ms", tmpb - tmpa); // 输出时间
 
         system_delay_ms(10);
     }

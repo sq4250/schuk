@@ -1,15 +1,31 @@
 #include "test.h"
 
 #include "attitude.h"
+#include "balance.h"
 #include "algo/zvel_esti/zvel_esti.h"
 #include "device_manager.h"
 #include "system/log/system_log.h"
 #include "vl53l0x.h"
 
+#define SYSTEM_TEST_SERVICE_PERIOD_MS     (10U)
+#define SYSTEM_TEST_STEP_HOLD_MS          (10000U)
+#define SYSTEM_TEST_STEP_PHASE_TICKS      (SYSTEM_TEST_STEP_HOLD_MS / SYSTEM_TEST_SERVICE_PERIOD_MS)
+#define SYSTEM_TEST_STEP_ANGLE_DEG        (15.0f)
+
 static system_test_mode_t s_system_test_mode = SYSTEM_TEST_MODE_OFF;
+static uint32 s_balance_step_tick = 0U;
+static uint32 s_balance_step_phase = 0U;
 
 void system_test_set_mode(system_test_mode_t mode)
 {
+    if (mode != s_system_test_mode)
+    {
+        s_balance_step_tick = 0U;
+        s_balance_step_phase = 0U;
+        balance_set_speed_target(0.0f, 0.0f);
+        balance_set_target(0.0f, 0.0f);
+    }
+
     s_system_test_mode = mode;
 }
 
@@ -24,6 +40,9 @@ void system_test_service(void)
         break;
     case SYSTEM_TEST_MODE_ATTITUDE:
         system_test_log_attitude();
+        break;
+    case SYSTEM_TEST_MODE_BALANCE_STEP:
+        system_test_run_balance_step();
         break;
     case SYSTEM_TEST_MODE_TOF:
         system_test_log_tof();
@@ -58,6 +77,44 @@ void system_test_log_attitude(void)
                       attitude_get_roll(),
                       attitude_get_pitch(),
                       attitude_get_yaw());
+}
+
+void system_test_run_balance_step(void)
+{
+    float target_pitch = 0.0f;
+
+    switch (s_balance_step_phase)
+    {
+    case 0U:
+        target_pitch = 0.0f;
+        break;
+    case 1U:
+        target_pitch = SYSTEM_TEST_STEP_ANGLE_DEG;
+        break;
+    case 2U:
+        target_pitch = 0.0f;
+        break;
+    case 3U:
+        target_pitch = -SYSTEM_TEST_STEP_ANGLE_DEG;
+        break;
+    default:
+        target_pitch = 0.0f;
+        break;
+    }
+
+    balance_set_speed_target(0.0f, 0.0f);
+    balance_set_target(target_pitch, 0.0f);
+
+    system_log_printf("%.2f,%.2f\r\n",
+                      target_pitch,
+                      attitude_get_pitch());
+
+    s_balance_step_tick++;
+    if (s_balance_step_tick >= SYSTEM_TEST_STEP_PHASE_TICKS)
+    {
+        s_balance_step_tick = 0U;
+        s_balance_step_phase = (s_balance_step_phase + 1U) % 4U;
+    }
 }
 
 void system_test_log_tof(void)
