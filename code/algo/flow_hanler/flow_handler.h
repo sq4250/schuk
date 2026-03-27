@@ -3,6 +3,14 @@
 
 #include "zf_common_typedef.h"
 
+// 安装旋转朝向 (指定哪根轴正对机头)
+typedef enum {
+    FLOW_DIR_POS_Y_FWD = 0,  // 出厂标定方向：光流 +Y 轴指向机头
+    FLOW_DIR_NEG_X_FWD,      // 顺时针旋转90度：光流 -X 轴指向机头
+    FLOW_DIR_NEG_Y_FWD,      // 顺时针旋转180度：光流 -Y 轴指向机头
+    FLOW_DIR_POS_X_FWD       // 顺时针旋转270度：光流 +X 轴指向机头
+} flow_yaw_dir_e;
+
 // 光流处理器配置参数结构体
 typedef struct {
     // 基础换算比例 (Scale)
@@ -18,13 +26,7 @@ typedef struct {
     float offset_y;      // 偏左右的物理安装偏差
     float offset_z;      // 偏机身重心的下方距离
     
-    // 安装旋转朝向 (指定哪根轴正对机头)
-    typedef enum {
-        FLOW_DIR_POS_Y_FWD = 0,  // 出厂标定方向：光流 +Y 轴指向机头
-        FLOW_DIR_NEG_X_FWD,      // 顺时针旋转90度：光流 -X 轴指向机头
-        FLOW_DIR_NEG_Y_FWD,      // 顺时针旋转180度：光流 -Y 轴指向机头
-        FLOW_DIR_POS_X_FWD       // 顺时针旋转270度：光流 +X 轴指向机头
-    } flow_yaw_dir_e;
+    // 安装旋转朝向
     flow_yaw_dir_e yaw_dir;      // 指定光流模块的哪根坐标轴正对着机头
     
     // EKF 调节参数
