@@ -83,13 +83,14 @@ static void system_algo_init_cm7_0(void)
     vl53l0x_update(device_get(DEVICE_VL53L0X));
     // 光流与 EKF 核心配置参数
     flow_param_t flow_cfg = {
-        .scale_x_fwd    = 0.0025f,   // 前后平移光流换算比例（通过前后摇晃 Pitch 得出）
-        .scale_y_side   = 0.0021f,   // 左右平移光流换算比例（通过左右摇晃 Roll 得出）
+        .scale_pitch    = 0.0025f,   // 前后平移光流换算比例（通过前后摇晃 Pitch 得出）
+        .scale_roll     = 0.0021f,   // 左右平移光流换算比例（通过左右摇晃 Roll 得出）
         .delay_s        = 0.015f,    // 延迟时间 (秒)，弥补光流传感器的读取和计算相位延迟
         .dt_ms          = 20,        // 光流模块硬件更新周期 (毫秒)
         .offset_x       = 0.0f,      // 镜头偏离重心的距离 (机身前方为正，单位: 米)
         .offset_y       = 0.0f,      // 镜头偏离重心的距离 (机身左侧为正，单位: 米)
         .offset_z       = 0.0f,      // 镜头偏离重心的下沉距离 (手持摇晃测试时，为避免支点干扰建议填 0)
+        .yaw_dir        = FLOW_DIR_POS_Y_FWD, // 镜头安装朝向: 明确指定光流板上的哪根轴指向机头 (Pitch)
         .kf_q_vel       = 2.0f,      // EKF 速度过程噪声。调大增加对光流的跟随，调小增加平滑度
         .kf_q_bias      = 500.0f     // EKF 零偏过程噪声。拉大(如500)能让飞机在地面倾斜时极速消除假漂移
     };

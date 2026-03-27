@@ -32,8 +32,8 @@ typedef struct {
     float P[2][2];
 } flow_ekf_t;
 
-static flow_ekf_t ekf_x; // 追踪机体 X 轴 (前后) 速度
-static flow_ekf_t ekf_y; // 追踪机体 Y 轴 (左右) 速度
+static flow_ekf_t ekf_pitch; // 追踪机体前后速度 (对应 Pitch)
+static flow_ekf_t ekf_roll;  // 追踪机体左右速度 (对应 Roll)
 
 static void flow_ekf_init(flow_ekf_t *kf) 
 {
@@ -47,8 +47,8 @@ static void flow_ekf_predict(flow_ekf_t *kf, float acc_lin, float dt)
 {
     kf->vel += (acc_lin - kf->bias) * dt;
 
-    float Q_vel = g_flow_param.kf_q_vel * dt;     // 速度的过程噪声
-    float Q_bias = g_flow_param.kf_q_bias * dt;   // 加速度零偏的过程噪声
+    float Q_vel = g_flow_param.kf_q_vel * dt;     // 速度的过程噪声 (越大越听信光流)
+    float Q_bias = g_flow_param.kf_q_bias * dt;   // 加速度零偏的过程噪声 (已调大，极速消除倾斜重力残差的学习与收敛)
     
     float P00 = kf->P[0][0];
     float P01 = kf->P[0][1];
@@ -86,6 +86,7 @@ static void flow_ekf_correct(flow_ekf_t *kf, float vel_obs, float R_obs)
     kf->P[1][0] = P10 - K1 * P00;
     kf->P[1][1] = P11 - K1 * P01;
     
+    // 限制零偏范围，放宽到 2G 的误差，以防止异常发散但允许吸收极大倾角误差
     if (kf->bias > 20.0f) kf->bias = 20.0f;
     if (kf->bias < -20.0f) kf->bias = -20.0f;
 }
@@ -106,8 +107,8 @@ void flow_handler_init(const flow_param_t *param)
     gyro_idx = 0;
     flow_timer = 0;
 
-    flow_ekf_init(&ekf_x);
-    flow_ekf_init(&ekf_y);
+    flow_ekf_init(&ekf_pitch);
+    flow_ekf_init(&ekf_roll);
 }
 
 void flow_handler_callback(void)
@@ -123,11 +124,12 @@ void flow_handler_callback(void)
     float pitch_rad = attitude_get_pitch() * DEG_TO_RAD_F;
     float roll_rad = attitude_get_roll() * DEG_TO_RAD_F;
 
-    float acc_x_lin = imu_data.accel_x - GRAVITY_MSS * sinf(pitch_rad);
-    float acc_y_lin = imu_data.accel_y - GRAVITY_MSS * sinf(roll_rad); 
+    // 剔除重力分量，计算纯粹的机体线性加速度
+    float acc_pitch_lin = imu_data.accel_x - GRAVITY_MSS * sinf(pitch_rad);
+    float acc_roll_lin = imu_data.accel_y - GRAVITY_MSS * sinf(roll_rad); 
 
-    flow_ekf_predict(&ekf_x, acc_x_lin, 0.001f);
-    flow_ekf_predict(&ekf_y, acc_y_lin, 0.001f);
+    flow_ekf_predict(&ekf_pitch, acc_pitch_lin, 0.001f);
+    flow_ekf_predict(&ekf_roll, acc_roll_lin, 0.001f);
 
     // 3. 低频观测步 (处理光流观测数据)
     flow_timer++;
@@ -146,6 +148,7 @@ void flow_handler_callback(void)
             return;
         }
 
+        // 获取 TOF 激光测距高度
         static float height_m = 0.0f;
         device_handle_t *tof_handle = device_get(DEVICE_VL53L0X);
         if (tof_handle && tof_handle->device && tof_handle->type == DEVICE_VL53L0X) {
@@ -157,14 +160,34 @@ void flow_handler_callback(void)
         // a. 贴地停泊保护逻辑
         if (height_m < 0.05f) 
         {
-            flow_ekf_correct(&ekf_x, 0.0f, 0.001f);
-            flow_ekf_correct(&ekf_y, 0.0f, 0.001f);
+            // 如果飞机贴地或高度不可靠，注入高置信度的 0 速度观测
+            // 强行把速度刹车归零，并瞬间让零偏估计吸收掉机体倾斜带来的重力残差
+            flow_ekf_correct(&ekf_pitch, 0.0f, 0.001f);
+            flow_ekf_correct(&ekf_roll, 0.0f, 0.001f);
         }
         else 
         {
-            // b. 将光流像素位移映射到机体物理轴
-            float flow_rad_x = (float)flow_data.delta_y * g_flow_param.scale_x_fwd;
-            float flow_rad_y = (float)flow_data.delta_x * g_flow_param.scale_y_side;
+            // b. 将光流像素位移映射到 Pitch/Roll 物理轴
+            // 提供支持 0, 90, 180, 270 度的软件一键旋转换算支持
+            int16 raw_x = flow_data.delta_x;
+            int16 raw_y = flow_data.delta_y;
+            int16 rot_x = raw_x;
+            int16 rot_y = raw_y;
+
+            if (g_flow_param.yaw_dir == FLOW_DIR_NEG_X_FWD) {
+                rot_x = -raw_y;
+                rot_y = raw_x;
+            } else if (g_flow_param.yaw_dir == FLOW_DIR_NEG_Y_FWD) {
+                rot_x = -raw_x;
+                rot_y = -raw_y;
+            } else if (g_flow_param.yaw_dir == FLOW_DIR_POS_X_FWD) {
+                rot_x = raw_y;
+                rot_y = -raw_x;
+            }
+            
+            // 基于目前为您校准的绝密基准态(0度)：旋转后的 Y 对应 Pitch，X 对应 Roll
+            float flow_rad_pitch = (float)rot_y * g_flow_param.scale_pitch;
+            float flow_rad_roll  = (float)rot_x * g_flow_param.scale_roll;
             
             // c. 计算严格时间对齐的陀螺仪历史数据积分
             int delay_samples = (int)(g_flow_param.delay_s / 0.001f);
@@ -184,29 +207,43 @@ void flow_handler_callback(void)
             float imu_rad_roll  = gyro_x_sum * 0.001f; 
             float imu_rad_pitch = gyro_y_sum * 0.001f;
 
-            // d. 旋转补偿 
-            float comp_rad_x = flow_rad_x - imu_rad_pitch; 
-            float comp_rad_y = flow_rad_y + imu_rad_roll; 
+            // d. 旋转补偿 (从光流中剔除由纯角度旋转带来的假位移)
+            float comp_rad_pitch = flow_rad_pitch - imu_rad_pitch; 
+            float comp_rad_roll  = flow_rad_roll + imu_rad_roll; 
 
-            // e. 转化为线速度
+            // e. 将补偿后的纯物理弧度转化为实际平移线速度 (m/s)
             float dt_flow = g_flow_param.dt_ms * 0.001f;
-            float vel_obs_x = (comp_rad_x / dt_flow) * height_m;
-            float vel_obs_y = (comp_rad_y / dt_flow) * height_m;
+            float vel_obs_pitch = (comp_rad_pitch / dt_flow) * height_m;
+            float vel_obs_roll  = (comp_rad_roll / dt_flow) * height_m;
 
-            // f. 杠杆臂补偿
-            float lever_fwd = imu_data.gyro_y * g_flow_param.offset_z - imu_data.gyro_z * g_flow_param.offset_y;
-            float lever_side = imu_data.gyro_z * g_flow_param.offset_x - imu_data.gyro_x * g_flow_param.offset_z;
+            // f. 杠杆臂补偿 (剔除偏心安装时旋转带来的物理甩位真速度)
+            float lever_pitch = imu_data.gyro_y * g_flow_param.offset_z - imu_data.gyro_z * g_flow_param.offset_y;
+            float lever_roll  = imu_data.gyro_z * g_flow_param.offset_x - imu_data.gyro_x * g_flow_param.offset_z;
 
-            vel_obs_x -= lever_fwd;
-            vel_obs_y -= lever_side;
+            // 根据实机物理右手定则推断的负号，如需反转可更改为正号
+            vel_obs_pitch -= lever_pitch;
+            vel_obs_roll  -= lever_roll;
 
             // g. EKF 动态方差注入更新
-            float R_obs = 1.0f + 2.0f * height_m;
-            flow_ekf_correct(&ekf_x, vel_obs_x, R_obs);
-            flow_ekf_correct(&ekf_y, vel_obs_y, R_obs);
+            float R_obs = 1.0f + 2.0f * height_m;  // 随高度增加，光流的散粒噪声通常变大
+            flow_ekf_correct(&ekf_pitch, vel_obs_pitch, R_obs);
+            flow_ekf_correct(&ekf_roll, vel_obs_roll, R_obs);
         }
 
-        // 最终输出：X轴 (前后机头方向), Y轴 (左右机翼方向)
-        printf("%.5f,%.5f\r\n", ekf_x.vel, ekf_y.vel);
+        // 最终输出：Roll 对应左右平移，Pitch 对应前后平移
+        printf("%.5f,%.5f\r\n", ekf_roll.vel, ekf_pitch.vel);
     }
+}
+
+// -----------------------------------------------------------------------------
+// 外部数据获取接口
+// -----------------------------------------------------------------------------
+float flow_get_vel_pitch(void)
+{
+    return ekf_pitch.vel;
+}
+
+float flow_get_vel_roll(void)
+{
+    return ekf_roll.vel;
 }
