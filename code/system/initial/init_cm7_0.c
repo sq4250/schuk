@@ -81,19 +81,19 @@ static void system_algo_init_cm7_0(void)
     attitude_init(ATTITUDE_EKF);
     attitude_cal();
     vl53l0x_update(device_get(DEVICE_VL53L0X));
-    // flow_handler_init();
+    flow_handler_init();
     zvel_esti_init(4.0f, 0.05f, 10.0f, 0.002f, 0.02f);
     pilot_init();
-    system_test_set_mode(SYSTEM_TEST_MODE_BALANCE_STEP);
+    system_test_set_mode(SYSTEM_TEST_MODE_OFF);
 }
 
 static void system_pit_init_cm7_0(void)
 {
     pit_ms_init(PIT_CH0, 1); // 姿态解算
-    pit_ms_init(PIT_CH1, 1); // 飞行控制
+    // pit_ms_init(PIT_CH1, 1); // 飞行控制
     pit_ms_init(PIT_CH2, 20); // TOF更新
-    // pit_ms_init(PIT_CH11, 10);   // 光流更新
+    pit_ms_init(PIT_CH11, 20);   // 光流更新
     pit_ms_init(PIT_CH10, 2); // Z轴速度估计
-    pit_ms_init(PIT_CH13, 10); // 姿态阶跃测试
-    // pit_ms_init(PIT_CH12, 1); 
+    // pit_ms_init(PIT_CH13, 10); // 姿态阶跃测试
+    pit_ms_init(PIT_CH12, 1);  // 光流数据补偿
 }

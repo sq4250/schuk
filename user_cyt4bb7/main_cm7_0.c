@@ -49,7 +49,7 @@ int main(void)
 
     system_init_cm7_0();
 
-    SYS_LOGI("CM7_0", "init done");
+    SYS_LOGI("CM7_0", "init done");     
 
     RegionInfo region_info;
     uint32 last_image_region_seq = 0;
