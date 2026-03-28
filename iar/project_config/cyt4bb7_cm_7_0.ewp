@@ -422,6 +422,7 @@
                     <state>$PROJ_DIR$\..\..\code\algo\flow_hanler</state>
                     <state>$PROJ_DIR$\..\..\code\algo\img_handler</state>
                     <state>$PROJ_DIR$\..\..\code\device\tfmini</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\vel_esti</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -1307,6 +1308,15 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.h</name>
+                </file>
+            </group>
+            <group>
+                <name>vel_esti</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\vel_esti\vel_esti.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\vel_esti\vel_esti.h</name>
                 </file>
             </group>
         </group>

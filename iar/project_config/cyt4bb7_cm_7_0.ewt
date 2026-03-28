@@ -1574,6 +1574,15 @@
                     <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.h</name>
                 </file>
             </group>
+            <group>
+                <name>vel_esti</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\vel_esti\vel_esti.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\vel_esti\vel_esti.h</name>
+                </file>
+            </group>
         </group>
         <group>
             <name>system</name>

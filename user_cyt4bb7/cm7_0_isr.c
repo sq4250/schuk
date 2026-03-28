@@ -47,9 +47,8 @@
 #include "device_manager.h"
 #include "tfmini.h"
 #include "pmw3901.h"
-#include "flow_handler.h"
+#include "vel_esti.h"
 #include "test.h"
-#include "zvel_esti.h"
 
 // **************************** PIT中断函数 ****************************
 void pit0_ch0_isr()                     // 定时器通道 0 周期中断服务函数 - 1ms姿态解算
@@ -70,10 +69,10 @@ void pit0_ch2_isr()                     // 定时器通道 2 周期中断服务�
     tfmini_update(device_get(DEVICE_TFMINI));
 }
 
-void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数 - 2ms Z轴速度估计
+void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数 - 2ms 导航状态估计
 {
     pit_isr_flag_clear(PIT_CH10);
-    zvel_esti_update();
+    vel_esti_update();
 }
 
 void pit0_ch11_isr()                    // 定时器通道 11 周期中断服务函数 - 10ms 光流更新
@@ -85,7 +84,6 @@ void pit0_ch11_isr()                    // 定时器通道 11 周期中断服务
 void pit0_ch12_isr()                    // 定时器通道 12 周期中断服务函数      
 {
     pit_isr_flag_clear(PIT_CH12);
-    flow_handler_callback();
 }
 
 void pit0_ch13_isr()                    // 定时器通道 13 周期中断服务函数      

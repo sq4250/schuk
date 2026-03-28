@@ -41,6 +41,7 @@ typedef struct
     volatile int16 temperature;
     volatile uint8 status;
     volatile uint8 updated;
+    volatile uint32 update_seq;
 } tfmini_obj_t;
 
 #ifdef __cplusplus
@@ -51,6 +52,7 @@ extern "C"
 tfmini_obj_t tfmini_init(uint32 scl_pin, uint32 sda_pin, uint32 delay);
 void tfmini_update(device_handle_t *handle);
 uint16 tfmini_read(device_handle_t *handle, uint8 *updated);
+uint32 tfmini_get_seq(device_handle_t *handle);
 
 #ifdef __cplusplus
 }

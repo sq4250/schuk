@@ -41,7 +41,7 @@
 #include "receiver.h"
 #include "init.h"
 #include "image_process.h"
-#include "algo/zvel_esti/zvel_esti.h"
+#include "algo/vel_esti/vel_esti.h"
 
 int main(void)
 {
@@ -55,11 +55,11 @@ int main(void)
     while (true)
     {
         receiver_service_all();
-        system_log_printf("%.2f,%.2f,%.2f,%.2f\r\n",
-                          zvel_esti_read(),
-                          zvel_esti_read_accel(),
-                          zvel_esti_read_tof(),
-                          zvel_esti_read_bias());
+        system_log_printf("%.3f,%.3f,%.2f,%.2f\r\n",
+                          vel_esti_get_x_vel(),
+                          vel_esti_get_y_vel(),
+                          vel_esti_get_z_pos(),
+                          vel_esti_get_z_vel());
 
         system_delay_ms(10);
     }

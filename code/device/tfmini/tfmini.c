@@ -151,6 +151,7 @@ static uint8 tfmini_update_measurement(tfmini_obj_t *sensor)
     sensor->dis = distance;
     sensor->status = TFMINI_STATUS_VALID;
     sensor->updated = 1U;
+    sensor->update_seq++;
     return sensor->status;
 }
 
@@ -200,6 +201,15 @@ uint16 tfmini_read(device_handle_t *handle, uint8 *updated)
         *updated = sensor->updated;
     }
 
-    sensor->updated = 0U;
     return sensor->dis;
+}
+
+uint32 tfmini_get_seq(device_handle_t *handle)
+{
+    tfmini_obj_t *sensor = tfmini_get_from_handle(handle);
+    if (NULL == sensor)
+    {
+        return 0U;
+    }
+    return sensor->update_seq;
 }

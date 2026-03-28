@@ -5,6 +5,13 @@
 #include "imu660ra.h"
 #include "tfmini.h"
 #include "pmw3901.h"
+#include "init.h"
+#include "attitude.h"
+#include "device_manager.h"
+#include "motor.h"
+#include "imu660ra.h"
+#include "tfmini.h"
+#include "pmw3901.h"
 #include "zf_driver_pit.h"
 
 #include "printf_redirect.h"
@@ -12,8 +19,7 @@
 #include "receiver.h"
 #include "pilot.h"
 #include "test.h"
-#include "algo/zvel_esti/zvel_esti.h"
-#include "flow_handler.h"
+#include "algo/vel_esti/vel_esti.h"
 #include "height.h"
 
 static device_manager_t g_cm7_0_manager;
@@ -81,21 +87,27 @@ static void system_algo_init_cm7_0(void)
     attitude_init(ATTITUDE_EKF);
     attitude_cal();
     tfmini_update(device_get(DEVICE_TFMINI));
-    // 光流与 EKF 核心配置参数
-    flow_param_t flow_cfg = {
-        .scale_pitch    = 0.0025f,   // 前后平移光流换算比例（通过前后摇晃 Pitch 得出）
-        .scale_roll     = 0.0021f,   // 左右平移光流换算比例（通过左右摇晃 Roll 得出）
-        .delay_s        = 0.015f,    // 延迟时间 (秒)，弥补光流传感器的读取和计算相位延迟
-        .dt_ms          = 20,        // 光流模块硬件更新周期 (毫秒)
-        .offset_x       = 0.0f,      // 镜头偏离重心的距离 (机身前方为正，单位: 米)
-        .offset_y       = 0.0f,      // 镜头偏离重心的距离 (机身左侧为正，单位: 米)
-        .offset_z       = 0.0f,      // 镜头偏离重心的下沉距离 (手持摇晃测试时，为避免支点干扰建议填 0)
-        .yaw_dir        = FLOW_DIR_POS_Y_FWD, // 镜头安装朝向: 明确指定光流板上的哪根轴指向机头 (Pitch)
-        .kf_q_vel       = 2.0f,      // EKF 速度过程噪声。调大增加对光流的跟随，调小增加平滑度
-        .kf_q_bias      = 500.0f     // EKF 零偏过程噪声。拉大(如500)能让飞机在地面倾斜时极速消除假漂移
+    // 全局导航与状态估计核心配置参数
+    vel_esti_config_t vel_cfg = {
+        .process_noise_z_vel    = 2.0f,      // 加大一点加速度预测信任上限
+        .process_noise_z_bias   = 0.01f,     // 正常漂移方差
+        .measure_noise_tof      = 0.02f,     // 将 TFmini 测量方差放大 200 倍！强行滤除由于整数跳变引起的 200mm/s 伪激增
+        
+        .process_noise_xy_vel   = 2.0f,      // 恢复旧版高 Q 值，加快光流速度的收敛（解决回零慢）
+        .process_noise_xy_bias  = 0.05f,     // 稍微放大一点偏置噪声，让停止时的姿态误差快速被吸收掉
+
+        .scale_pitch            = 0.0025f,
+        .scale_roll             = 0.0025f,
+        .delay_s                = 0.015f,
+        .dt_ms                  = 10.0f, // 10ms 光流硬件更新周期
+        .offset_x               = 0.0f,
+        .offset_y               = 0.0f,
+        .offset_z               = 0.0f,
+        .yaw_dir                = FLOW_DIR_POS_Y_FWD,
+        
+        .dt_accel               = 0.002f // 2ms 卡尔曼预测周期
     };
-    flow_handler_init(&flow_cfg);
-    zvel_esti_init(4.0f, 0.05f, 10.0f, 0.002f, 0.02f);
+    vel_esti_init(&vel_cfg);
     pilot_init();
     system_test_set_mode(SYSTEM_TEST_MODE_OFF);
 }
@@ -104,9 +116,8 @@ static void system_pit_init_cm7_0(void)
 {
     pit_ms_init(PIT_CH0, 1); // 姿态解算
     // pit_ms_init(PIT_CH1, 1); // 飞行控制
-    pit_ms_init(PIT_CH2, 20); // TOF更新
-    pit_ms_init(PIT_CH11, 20);   // 光流更新
-    pit_ms_init(PIT_CH10, 2); // Z轴速度估计
+    pit_ms_init(PIT_CH2, 5); // TOF更新 5ms
+    pit_ms_init(PIT_CH11, 10); // 光流硬件数据更新 10ms
+    pit_ms_init(PIT_CH10, 2); // 全局导航与状态估计 (Z与XY) 2ms
     // pit_ms_init(PIT_CH13, 10); // 姿态阶跃测试
-    // pit_ms_init(PIT_CH12, 1);  // 光流数据补偿
 }
