@@ -1757,6 +1757,15 @@
                     <name>$PROJ_DIR$\..\..\code\device\vl53l0x\vl53l0x.h</name>
                 </file>
             </group>
+            <group>
+                <name>tfmini</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\tfmini\tfmini.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\tfmini\tfmini.h</name>
+                </file>
+            </group>
         </group>
         <group>
             <name>system</name>
