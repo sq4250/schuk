@@ -41,6 +41,7 @@
 #include "receiver.h"
 #include "init.h"
 #include "image_process.h"
+#include "algo/zvel_esti/zvel_esti.h"
 
 int main(void)
 {
@@ -51,28 +52,14 @@ int main(void)
 
     SYS_LOGI("CM7_0", "init done");     
 
-    RegionInfo region_info;
-    uint32 last_image_region_seq = 0;
-    uint32 image_region_seq = 0;
-
     while (true)
     {
         receiver_service_all();
-
-        // if (shared_image_region_read(&region_info, &image_region_seq) &&
-        //     (image_region_seq != last_image_region_seq))
-        // {
-        //     last_image_region_seq = image_region_seq;
-
-        //     if (region_info.found)
-        //     {
-        //         printf("%d,%d\r\n", region_info.offset_x, region_info.offset_y);
-        //     }
-        //     else
-        //     {
-        //         printf("-1,-1\r\n");
-        //     }
-        // }
+        system_log_printf("%.2f,%.2f,%.2f,%.2f\r\n",
+                          zvel_esti_read(),
+                          zvel_esti_read_accel(),
+                          zvel_esti_read_tof(),
+                          zvel_esti_read_bias());
 
         system_delay_ms(10);
     }

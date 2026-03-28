@@ -5,7 +5,7 @@
 #include "algo/zvel_esti/zvel_esti.h"
 #include "device_manager.h"
 #include "system/log/system_log.h"
-#include "vl53l0x.h"
+#include "tfmini.h"
 
 #define SYSTEM_TEST_SERVICE_PERIOD_MS     (10U)
 #define SYSTEM_TEST_STEP_HOLD_MS          (10000U)
@@ -119,16 +119,16 @@ void system_test_run_balance_step(void)
 
 void system_test_log_tof(void)
 {
-    device_handle_t *tof_handle = device_get(DEVICE_VL53L0X);
-    vl53l0x_obj_t *tof_sensor = NULL;
+    device_handle_t *tof_handle = device_get(DEVICE_TFMINI);
+    tfmini_obj_t *tof_sensor = NULL;
 
-    if ((tof_handle == NULL) || (tof_handle->device == NULL) || (tof_handle->type != DEVICE_VL53L0X))
+    if ((tof_handle == NULL) || (tof_handle->device == NULL) || (tof_handle->type != DEVICE_TFMINI))
     {
         system_log_printf("0,255,0\r\n");
         return;
     }
 
-    tof_sensor = (vl53l0x_obj_t *)tof_handle->device;
+    tof_sensor = (tfmini_obj_t *)tof_handle->device;
     system_log_printf("%u,%u,%u\r\n",
                       tof_sensor->dis,
                       tof_sensor->status,

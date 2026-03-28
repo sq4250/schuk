@@ -6,7 +6,7 @@
 #include "filter.h"
 #include <math.h>
 #include "phys_const.h"
-#include "vl53l0x.h"
+#include "tfmini.h"
 
 // -----------------------------------------------------------------------------
 // 参数配置全局存储
@@ -150,10 +150,10 @@ void flow_handler_callback(void)
 
         // 获取 TOF 激光测距高度
         static float height_m = 0.0f;
-        device_handle_t *tof_handle = device_get(DEVICE_VL53L0X);
-        if (tof_handle && tof_handle->device && tof_handle->type == DEVICE_VL53L0X) {
+        device_handle_t *tof_handle = device_get(DEVICE_TFMINI);
+        if (tof_handle && tof_handle->device && tof_handle->type == DEVICE_TFMINI) {
             uint8 tof_updated = 0;
-            uint16 tof_dist = vl53l0x_read(tof_handle, &tof_updated);
+            uint16 tof_dist = tfmini_read(tof_handle, &tof_updated);
             if (tof_dist > 0) height_m = (float)tof_dist / 1000.0f;
         }
 

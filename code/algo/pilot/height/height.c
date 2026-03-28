@@ -1,6 +1,6 @@
 #include "height.h"
 #include "device_manager.h"
-#include "vl53l0x.h"
+#include "tfmini.h"
 #include "algo/zvel_esti/zvel_esti.h"
 #include "attitude.h"
 #include "phys_const.h"
@@ -8,7 +8,7 @@
 #include <math.h>
 
 static volatile height_controller_t height_controller;
-static device_handle_t *vl53l0x_dev = NULL;
+static device_handle_t *tfmini_dev = NULL;
 
 static bool height_block_up(void)
 {
@@ -70,12 +70,12 @@ static bool height_read_measurement(float *distance_mm, uint8 *sensor_valid)
         return false;
     }
 
-    if ((vl53l0x_dev != NULL) && (vl53l0x_dev->device != NULL) && (vl53l0x_dev->type == DEVICE_VL53L0X))
+    if ((tfmini_dev != NULL) && (tfmini_dev->device != NULL) && (tfmini_dev->type == DEVICE_TFMINI))
     {
-        vl53l0x_obj_t *sensor = (vl53l0x_obj_t *)vl53l0x_dev->device;
+        tfmini_obj_t *sensor = (tfmini_obj_t *)tfmini_dev->device;
 
-        *distance_mm = (float)vl53l0x_read(vl53l0x_dev, NULL);
-        *sensor_valid = (sensor->status == VL53L0X_STATUS_VALID) ? 1U : 0U;
+        *distance_mm = (float)tfmini_read(tfmini_dev, NULL);
+        *sensor_valid = (sensor->status == TFMINI_STATUS_VALID) ? 1U : 0U;
         return true;
     }
 
@@ -85,7 +85,7 @@ static bool height_read_measurement(float *distance_mm, uint8 *sensor_valid)
 
 void height_init(void)
 {
-    vl53l0x_dev = device_get(DEVICE_VL53L0X);
+    tfmini_dev = device_get(DEVICE_TFMINI);
 
     filter_lp1_init(&height_controller.velocity_lpf, 0.1f);
     filter_lp1_init(&height_controller.velocity_d_err_lpf, 0.1f);
@@ -121,7 +121,7 @@ void height_control_loop(void)
     static uint16 tick_height = 0;
     static uint16 tick_velocity = 0;
 
-    if (!vl53l0x_dev)
+    if (!tfmini_dev)
     {
         return;
     }

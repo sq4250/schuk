@@ -45,7 +45,7 @@
 #include "pilot.h"
 #include "attitude.h"
 #include "device_manager.h"
-#include "vl53l0x.h"
+#include "tfmini.h"
 #include "pmw3901.h"
 #include "flow_handler.h"
 #include "test.h"
@@ -67,7 +67,7 @@ void pit0_ch1_isr()                     // 定时器通道 1 周期中断服务�
 void pit0_ch2_isr()                     // 定时器通道 2 周期中断服务函数 - 20ms TOF更新
 {
     pit_isr_flag_clear(PIT_CH2);
-    vl53l0x_update(device_get(DEVICE_VL53L0X));
+    tfmini_update(device_get(DEVICE_TFMINI));
 }
 
 void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数 - 2ms Z轴速度估计

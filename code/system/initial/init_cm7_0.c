@@ -3,7 +3,7 @@
 #include "device_manager.h"
 #include "motor.h"
 #include "imu660ra.h"
-#include "vl53l0x.h"
+#include "tfmini.h"
 #include "pmw3901.h"
 #include "zf_driver_pit.h"
 
@@ -57,7 +57,7 @@ static void system_device_init_cm7_0(void)
                                    SPI1_MISO_P12_0, P12_3);
     imu_set_orientation(&g_cm7_0_manager.imu, IMU_AXIS_Y_POS, IMU_AXIS_Z_POS);
 
-    g_cm7_0_manager.vl53l0x = vl53l0x_init(P19_0, P19_1, P19_2);
+    g_cm7_0_manager.tfmini = tfmini_init(P19_0, P19_1, TFMINI_DEFAULT_IIC_DELAY);
 
     g_cm7_0_manager.pmw3901 = pmw3901_init(SPI_2, SPI2_CLK_P15_2, SPI2_MOSI_P15_1, SPI2_MISO_P15_0, P15_3);
 
@@ -80,7 +80,7 @@ static void system_algo_init_cm7_0(void)
 {
     attitude_init(ATTITUDE_EKF);
     attitude_cal();
-    vl53l0x_update(device_get(DEVICE_VL53L0X));
+    tfmini_update(device_get(DEVICE_TFMINI));
     // 光流与 EKF 核心配置参数
     flow_param_t flow_cfg = {
         .scale_pitch    = 0.0025f,   // 前后平移光流换算比例（通过前后摇晃 Pitch 得出）
@@ -108,5 +108,5 @@ static void system_pit_init_cm7_0(void)
     pit_ms_init(PIT_CH11, 20);   // 光流更新
     pit_ms_init(PIT_CH10, 2); // Z轴速度估计
     // pit_ms_init(PIT_CH13, 10); // 姿态阶跃测试
-    pit_ms_init(PIT_CH12, 1);  // 光流数据补偿
+    // pit_ms_init(PIT_CH12, 1);  // 光流数据补偿
 }

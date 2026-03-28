@@ -1,7 +1,7 @@
 #include "zvel_esti.h"
 #include "device_manager.h"
 #include "attitude.h"
-#include "vl53l0x.h"
+#include "tfmini.h"
 #include "phys_const.h"
 
 #include <math.h>
@@ -127,7 +127,7 @@ void zvel_esti_init(float process_noise_vel, float process_noise_bias, float mea
                                 + imu_data.accel_y * imu_data.accel_y
                                 + imu_data.accel_z * imu_data.accel_z);
 
-    filter.tof_last_pos = vl53l0x_read(device_get(DEVICE_VL53L0X), NULL);
+    filter.tof_last_pos = tfmini_read(device_get(DEVICE_TFMINI), NULL);
     filter.position = filter.tof_last_pos;
 }
 
@@ -185,7 +185,7 @@ void zvel_esti_update(void)
     float P21_pred = FP21 + f12 * FP22;
     float P22_pred = FP22 + q_bias;
     uint8 tof_updated = 0;
-    float tof_pos = vl53l0x_read(device_get(DEVICE_VL53L0X), &tof_updated);
+    float tof_pos = tfmini_read(device_get(DEVICE_TFMINI), &tof_updated);
 
     filter.accel_vel = velocity_pred;
 
