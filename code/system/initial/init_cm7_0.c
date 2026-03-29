@@ -107,6 +107,9 @@ static void system_algo_init_cm7_0(void)
         
         .dt_accel               = 0.002f // 2ms 卡尔曼预测周期
     };
+    vel_cfg.process_noise_z_bias = 0.04f;
+    vel_cfg.measure_noise_tof = 0.01f;
+    vel_cfg.dt_tof = 0.005f;
     vel_esti_init(&vel_cfg);
     pilot_init();
     system_test_set_mode(SYSTEM_TEST_MODE_OFF);

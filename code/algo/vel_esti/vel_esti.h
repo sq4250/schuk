@@ -14,6 +14,7 @@ typedef struct {
     float process_noise_z_vel;
     float process_noise_z_bias;
     float measure_noise_tof;
+    float dt_tof;            // TOF update period (s)
 
     // XY-axis Kalman Filter params
     float process_noise_xy_vel;
