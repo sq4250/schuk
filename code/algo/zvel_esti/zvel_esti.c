@@ -139,13 +139,14 @@ void zvel_esti_update(void)
     float roll_rad = attitude_get_roll() * DEG_TO_RAD_F;
     float pitch_rad = attitude_get_pitch() * DEG_TO_RAD_F;
     float cos_roll = cosf(roll_rad);
-    float sin_roll = sinf(roll_rad);
     float cos_pitch = cosf(pitch_rad);
-    float sin_pitch = sinf(pitch_rad);
-    float accel_z_world = -sin_pitch * imu_data.accel_x
-                        + sin_roll * cos_pitch * imu_data.accel_y
-                        + cos_roll * cos_pitch * imu_data.accel_z;
-    float accel_input = accel_z_world - filter.init_gravity;
+
+    // 使用 Z 轴加速度，通过姿态角补偿到垂直方向
+    float tilt_compensation = cos_roll * cos_pitch;
+    if (tilt_compensation < 0.5f) tilt_compensation = 0.5f; // 防止除零和过大补偿
+
+    float accel_z_compensated = imu_data.accel_z / tilt_compensation;
+    float accel_input = accel_z_compensated - filter.init_gravity;
     float accel = accel_input - filter.accel_bias;
 
     float position_pred = filter.position + filter.velocity * dt + 0.5f * accel * dt2;

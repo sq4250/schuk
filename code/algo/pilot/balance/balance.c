@@ -1,6 +1,7 @@
 #include "balance.h"
 #include "attitude.h"
 #include "image_process.h"
+#include "algo/vel_esti/vel_esti.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -76,34 +77,20 @@ void balance_control_loop(void)
     {
         float raw_d_err;
         float d_err_speed;
-        RegionInfo region_info;
-        uint32 image_region_seq;
-        bool region_info_valid;
 
         tick_pitch_speed = 0;
 
-        region_info_valid = shared_image_region_read(&region_info, &image_region_seq) && region_info.found;
+        // 使用 vel_esti 融合后的水平速度 (mm/s)
+        balance_controller.actual_pitch_speed =
+            filter_lp1_calc(&balance_controller.pitch_speed_lpf, vel_esti_get_x_vel());
 
-        if (region_info_valid)
-        {
-            balance_controller.actual_pitch_speed =
-                filter_lp1_calc(&balance_controller.pitch_speed_lpf, (float)region_info.offset_x);
-        }
-        else
-        {
-            balance_controller.actual_pitch_speed =
-                filter_lp1_calc(&balance_controller.pitch_speed_lpf, 0.0f);
-        }
-        
         balance_controller.err_pitch_speed = balance_controller.target_pitch_speed - balance_controller.actual_pitch_speed;
         raw_d_err = balance_controller.err_pitch_speed - balance_controller.pitch_speed_controller.last_error;
         d_err_speed = filter_lp1_calc(&balance_controller.pitch_speed_d_err_lpf, raw_d_err);
 
         balance_controller.output_pitch_speed_angle =
         pid_calculate(&balance_controller.pitch_speed_controller, balance_controller.err_pitch_speed, d_err_speed);
-        
-        // printf("%.2f, %.2f\n", balance_controller.actual_pitch_speed, balance_controller.output_pitch_speed_angle);
-            
+
         pid_anti_windup(&balance_controller.pitch_speed_controller);
     }
 
@@ -165,24 +152,12 @@ void balance_control_loop(void)
     {
         float raw_d_err;
         float d_err_speed;
-        RegionInfo region_info;
-        uint32 image_region_seq;
-        bool region_info_valid;
 
         tick_roll_speed = 0;
 
-        region_info_valid = shared_image_region_read(&region_info, &image_region_seq) && region_info.found;
-
-        if (region_info_valid)
-        {
-            balance_controller.actual_roll_speed =
-                filter_lp1_calc(&balance_controller.roll_speed_lpf, (float)region_info.offset_y);
-        }
-        else
-        {
-            balance_controller.actual_roll_speed =
-                filter_lp1_calc(&balance_controller.roll_speed_lpf, 0.0f);
-        }
+        // 使用 vel_esti 融合后的水平速度 (mm/s)
+        balance_controller.actual_roll_speed =
+            filter_lp1_calc(&balance_controller.roll_speed_lpf, vel_esti_get_y_vel());
 
         balance_controller.err_roll_speed = balance_controller.target_roll_speed - balance_controller.actual_roll_speed;
         raw_d_err = balance_controller.err_roll_speed - balance_controller.roll_speed_controller.last_error;

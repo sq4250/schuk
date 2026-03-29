@@ -48,6 +48,7 @@
 #include "tfmini.h"
 #include "pmw3901.h"
 #include "vel_esti.h"
+#include "zvel_esti.h"
 #include "test.h"
 
 // **************************** PIT中断函数 ****************************
@@ -57,7 +58,7 @@ void pit0_ch0_isr()                     // 定时器通道 0 周期中断服务�
     attitude_cal();
 }
 
-void pit0_ch1_isr()                     // 定时器通道 1 周期中断服务函数      
+void pit0_ch1_isr()                     // 定时器通道 1 周期中断服务函数
 {
     pit_isr_flag_clear(PIT_CH1);
     pilot_control_loop();
@@ -81,9 +82,10 @@ void pit0_ch11_isr()                    // 定时器通道 11 周期中断服务
     pmw3901_update(device_get(DEVICE_PMW3901));
 }
 
-void pit0_ch12_isr()                    // 定时器通道 12 周期中断服务函数      
+void pit0_ch12_isr()                    // 定时器通道 12 周期中断服务函数 - zvel_esti
 {
     pit_isr_flag_clear(PIT_CH12);
+    zvel_esti_update();
 }
 
 void pit0_ch13_isr()                    // 定时器通道 13 周期中断服务函数      

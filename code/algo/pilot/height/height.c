@@ -1,7 +1,7 @@
 #include "height.h"
 #include "device_manager.h"
 #include "tfmini.h"
-#include "algo/zvel_esti/zvel_esti.h"
+#include "algo/vel_esti/vel_esti.h"
 #include "attitude.h"
 #include "phys_const.h"
 #include "utils.h"
@@ -136,9 +136,9 @@ void height_control_loop(void)
 
         tick_height = 0;
 
-        // 读取速度估计
+        // 读取速度估计 (使用 vel_esti 融合后的垂直速度)
         height_controller.actual_velocity =
-            filter_lp1_calc(&height_controller.velocity_lpf, zvel_esti_read());
+            filter_lp1_calc(&height_controller.velocity_lpf, vel_esti_get_z_vel());
 
         // 读取高度传感器
         if (height_read_measurement(&measured_height, &sensor_valid))
@@ -192,6 +192,10 @@ void height_control_loop(void)
             pid_calculate(&height_controller.velocity_controller,
                          height_controller.err_velocity,
                          -d_err_velocity);
+
+        printf("height_vel: target=%.1f mm/s, actual=%.1f mm/s\n",
+               height_controller.target_velocity,
+               height_controller.actual_velocity);
 
         if ((height_controller.output_throttle > 0.0f) && height_block_up())
         {

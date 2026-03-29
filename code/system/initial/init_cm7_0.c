@@ -5,13 +5,6 @@
 #include "imu660ra.h"
 #include "tfmini.h"
 #include "pmw3901.h"
-#include "init.h"
-#include "attitude.h"
-#include "device_manager.h"
-#include "motor.h"
-#include "imu660ra.h"
-#include "tfmini.h"
-#include "pmw3901.h"
 #include "zf_driver_pit.h"
 
 #include "printf_redirect.h"
@@ -20,6 +13,7 @@
 #include "pilot.h"
 #include "test.h"
 #include "algo/vel_esti/vel_esti.h"
+#include "algo/zvel_esti/zvel_esti.h"
 #include "height.h"
 
 static device_manager_t g_cm7_0_manager;
@@ -65,7 +59,11 @@ static void system_device_init_cm7_0(void)
 
     g_cm7_0_manager.tfmini = tfmini_init(P19_0, P19_1, TFMINI_DEFAULT_IIC_DELAY);
 
-    g_cm7_0_manager.pmw3901 = pmw3901_init(SPI_2, SPI2_CLK_P15_2, SPI2_MOSI_P15_1, SPI2_MISO_P15_0, P15_3);
+    g_cm7_0_manager.pmw3901 = pmw3901_init(SPI_2,
+                                           SPI2_CLK_P15_2,
+                                           SPI2_MOSI_P15_1,
+                                           SPI2_MISO_P15_0,
+                                           P15_3);
 
     g_cm7_0_manager.motor_rb =
         motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH03_P02_4, NC, 50, 500, 900, 0);
@@ -84,32 +82,28 @@ static void system_device_init_cm7_0(void)
 
 static void system_algo_init_cm7_0(void)
 {
+    vel_esti_config_t vel_cfg = {
+        .accel_dt_s                      = 0.002f,
+        .flow_dt_s                       = 0.010f,
+        .flow_delay_s                    = 0.015f,
+
+        .flow_rad_per_count              = 0.0025f,
+        .flow_rot_comp_pitch_from_pitch  = 1.00f,
+        .flow_rot_comp_pitch_from_roll   = -0.04f,
+        .flow_rot_comp_roll_from_pitch   = 0.00f,
+        .flow_rot_comp_roll_from_roll    = -1.26f,
+
+        .flow_offset_x_m                 = 0.0f,
+        .flow_offset_y_m                 = 0.0f,
+        .flow_offset_z_m                 = 0.0f,
+        .flow_yaw_dir                    = FLOW_DIR_POS_Y_FWD,
+    };
+
     attitude_init(ATTITUDE_EKF);
     attitude_cal();
     tfmini_update(device_get(DEVICE_TFMINI));
-    // 全局导航与状态估计核心配置参数
-    vel_esti_config_t vel_cfg = {
-        .process_noise_z_vel    = 2.0f,      // 加大一点加速度预测信任上限
-        .process_noise_z_bias   = 0.01f,     // 正常漂移方差
-        .measure_noise_tof      = 0.02f,     // 将 TFmini 测量方差放大 200 倍！强行滤除由于整数跳变引起的 200mm/s 伪激增
-        
-        .process_noise_xy_vel   = 2.0f,      // 恢复旧版高 Q 值，加快光流速度的收敛（解决回零慢）
-        .process_noise_xy_bias  = 0.05f,     // 稍微放大一点偏置噪声，让停止时的姿态误差快速被吸收掉
 
-        .scale_pitch            = 0.0025f,
-        .scale_roll             = 0.0025f,
-        .delay_s                = 0.015f,
-        .dt_ms                  = 10.0f, // 10ms 光流硬件更新周期
-        .offset_x               = 0.0f,
-        .offset_y               = 0.0f,
-        .offset_z               = 0.0f,
-        .yaw_dir                = FLOW_DIR_POS_Y_FWD,
-        
-        .dt_accel               = 0.002f // 2ms 卡尔曼预测周期
-    };
-    vel_cfg.process_noise_z_bias = 0.04f;
-    vel_cfg.measure_noise_tof = 0.01f;
-    vel_cfg.dt_tof = 0.005f;
+    zvel_esti_init(1.5f, 0.05f, 8.0f, 0.002f, 0.02f);
     vel_esti_init(&vel_cfg);
     pilot_init();
     system_test_set_mode(SYSTEM_TEST_MODE_OFF);
@@ -117,10 +111,11 @@ static void system_algo_init_cm7_0(void)
 
 static void system_pit_init_cm7_0(void)
 {
-    pit_ms_init(PIT_CH0, 1); // 姿态解算
-    // pit_ms_init(PIT_CH1, 1); // 飞行控制
-    pit_ms_init(PIT_CH2, 5); // TOF更新 5ms
-    pit_ms_init(PIT_CH11, 10); // 光流硬件数据更新 10ms
-    pit_ms_init(PIT_CH10, 2); // 全局导航与状态估计 (Z与XY) 2ms
-    // pit_ms_init(PIT_CH13, 10); // 姿态阶跃测试
+    pit_ms_init(PIT_CH0, 1);    // attitude update
+    // pit_ms_init(PIT_CH1, 2);    // pilot control loop
+    pit_ms_init(PIT_CH2, 5);    // TFmini update
+    pit_ms_init(PIT_CH10, 2);   // velocity estimator update
+    pit_ms_init(PIT_CH11, 10);  // PMW3901 update
+    pit_ms_init(PIT_CH12, 2);   // zvel_esti update
+    pit_ms_init(PIT_CH13, 100); // system test service
 }
