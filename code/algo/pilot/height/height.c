@@ -1,7 +1,7 @@
 #include "height.h"
 #include "device_manager.h"
 #include "tfmini.h"
-#include "algo/vel_esti/vel_esti.h"
+#include "algo/zvel_esti/zvel_esti.h"
 #include "attitude.h"
 #include "phys_const.h"
 #include "utils.h"
@@ -9,16 +9,6 @@
 
 static volatile height_controller_t height_controller;
 static device_handle_t *tfmini_dev = NULL;
-
-static bool height_block_up(void)
-{
-    if (height_controller.sensor_valid)
-    {
-        return (height_controller.actual_height >= HEIGHT_LIMIT_MM);
-    }
-
-    return (height_controller.actual_height >= HEIGHT_LOST_GUARD_MM);
-}
 
 static bool height_read_vertical_acceleration(float *acceleration_mmss)
 {
@@ -87,10 +77,11 @@ void height_init(void)
 {
     tfmini_dev = device_get(DEVICE_TFMINI);
 
-    filter_lp1_init(&height_controller.velocity_lpf, 0.1f);
+    filter_lp1_init(&height_controller.velocity_lpf, 0.5f);
     filter_lp1_init(&height_controller.velocity_d_err_lpf, 0.1f);
     filter_lp1_init(&height_controller.height_lpf, 0.1f);
     filter_lp1_init(&height_controller.height_d_lpf, 0.2f);
+    filter_bw2_init(&height_controller.velocity_bw2, 500.0f, 35.0f);
 
     height_controller.sensor_valid = 0U;
 }
@@ -136,33 +127,17 @@ void height_control_loop(void)
 
         tick_height = 0;
 
-        // 读取速度估计 (使用 vel_esti 融合后的垂直速度)
-        height_controller.actual_velocity =
-            filter_lp1_calc(&height_controller.velocity_lpf, vel_esti_get_z_vel());
-
         // 读取高度传感器
-        if (height_read_measurement(&measured_height, &sensor_valid))
-        {
-            height_controller.sensor_valid = sensor_valid;
-            if (height_controller.sensor_valid)
-            {
-                height_controller.actual_height = filter_lp1_calc(&height_controller.height_lpf, measured_height);
-            }
-        }
-        height_controller.err_height = height_controller.target_height - height_controller.actual_height;
-        // printf("height: target=%.2f mm, actual=%.2f mm, err=%.2f mm\n",
-        //        height_controller.target_height,
-        //        height_controller.actual_height,
-        //        height_controller.err_height);
-        d_err_height = filter_lp1_calc(&height_controller.height_d_lpf, -height_controller.actual_velocity);
-
-        height_controller.target_velocity = pid_calculate(&height_controller.height_controller,
-                                            height_controller.err_height,
-                                            d_err_height);
-
-        if ((height_controller.target_velocity > 0.0f) && height_block_up())
-        {
+        if (!height_read_measurement(&measured_height, &sensor_valid) || !sensor_valid) { // 传感器数据无效
             height_controller.target_velocity = 0.0f;
+        } else if(measured_height >= HEIGHT_LIMIT_MM) { // 高度超限
+            height_controller.target_velocity = 0.0f;
+        } else {
+            height_controller.actual_height = filter_lp1_calc(&height_controller.height_lpf, measured_height);
+            height_controller.err_height = height_controller.target_height - height_controller.actual_height;
+            d_err_height = filter_lp1_calc(&height_controller.height_d_lpf, -zvel_esti_read());
+
+            height_controller.target_velocity = pid_calculate(&height_controller.height_controller, height_controller.err_height, d_err_height);
         }
 
         pid_anti_windup(&height_controller.height_controller);
@@ -186,21 +161,11 @@ void height_control_loop(void)
         {
             d_err_velocity = 0.0f;
         }
-
+        height_controller.actual_velocity = filter_lp1_calc(&height_controller.velocity_lpf, zvel_esti_read());
         height_controller.err_velocity = height_controller.target_velocity - height_controller.actual_velocity;
-        height_controller.output_throttle =
-            pid_calculate(&height_controller.velocity_controller,
-                         height_controller.err_velocity,
-                         -d_err_velocity);
+        height_controller.output_throttle = pid_calculate(&height_controller.velocity_controller, height_controller.err_velocity, -d_err_velocity);
 
-        printf("height_vel: target=%.1f mm/s, actual=%.1f mm/s\n",
-               height_controller.target_velocity,
-               height_controller.actual_velocity);
-
-        if ((height_controller.output_throttle > 0.0f) && height_block_up())
-        {
-            height_controller.output_throttle = 0.0f;
-        }
+        // printf("%.1f, %.1f\n", height_controller.actual_velocity, height_controller.output_throttle);
 
         pid_anti_windup(&height_controller.velocity_controller);
     }

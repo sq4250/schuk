@@ -9,8 +9,8 @@ static volatile balance_controller_t balance_controller;
 
 void balance_init(void)
 {
-    filter_lp1_init(&balance_controller.pitch_gyro_lpf, 0.9f);
-    filter_lp1_init(&balance_controller.roll_gyro_lpf, 0.9f);
+    filter_bw2_init(&balance_controller.pitch_gyro_lpf, 1000.0f, 100.0f);
+    filter_bw2_init(&balance_controller.roll_gyro_lpf, 1000.0f, 100.0f);
     filter_lp1_init(&balance_controller.pitch_gyro_d_err_lpf, 0.1f);
     filter_lp1_init(&balance_controller.roll_gyro_d_err_lpf, 0.1f);
     filter_lp1_init(&balance_controller.pitch_angle_d_lpf, 0.1f);
@@ -51,8 +51,14 @@ void balance_reset(void)
     balance_controller.err_pitch_speed = 0.0f;
     balance_controller.err_roll_speed = 0.0f;
 
-    balance_controller.pitch_gyro_lpf.last_out = 0.0f;
-    balance_controller.roll_gyro_lpf.last_out = 0.0f;
+    balance_controller.pitch_gyro_lpf.x1 = 0.0f;
+    balance_controller.pitch_gyro_lpf.x2 = 0.0f;
+    balance_controller.pitch_gyro_lpf.y1 = 0.0f;
+    balance_controller.pitch_gyro_lpf.y2 = 0.0f;
+    balance_controller.roll_gyro_lpf.x1 = 0.0f;
+    balance_controller.roll_gyro_lpf.x2 = 0.0f;
+    balance_controller.roll_gyro_lpf.y1 = 0.0f;
+    balance_controller.roll_gyro_lpf.y2 = 0.0f;
     balance_controller.pitch_gyro_d_err_lpf.last_out = 0.0f;
     balance_controller.roll_gyro_d_err_lpf.last_out = 0.0f;
     balance_controller.pitch_angle_d_lpf.last_out = 0.0f;
@@ -80,9 +86,8 @@ void balance_control_loop(void)
 
         tick_pitch_speed = 0;
 
-        // 使用 vel_esti 融合后的水平速度 (mm/s)
         balance_controller.actual_pitch_speed =
-            filter_lp1_calc(&balance_controller.pitch_speed_lpf, vel_esti_get_x_vel());
+            filter_lp1_calc(&balance_controller.pitch_speed_lpf, vel_esti_get_pitch_vel());
 
         balance_controller.err_pitch_speed = balance_controller.target_pitch_speed - balance_controller.actual_pitch_speed;
         raw_d_err = balance_controller.err_pitch_speed - balance_controller.pitch_speed_controller.last_error;
@@ -116,7 +121,6 @@ void balance_control_loop(void)
 
         raw_gyro = imu_data.gyro_y;
         d_err_angle = filter_lp1_calc(&balance_controller.pitch_angle_d_lpf, raw_gyro);
-
         balance_controller.target_pitch_gyro =
             pid_calculate(&balance_controller.pitch_angle_controller, err_angle, d_err_angle);
     }
@@ -136,8 +140,8 @@ void balance_control_loop(void)
 
         raw_gyro = imu_data.gyro_y;
         balance_controller.actual_pitch_gyro =
-            filter_lp1_calc(&balance_controller.pitch_gyro_lpf, raw_gyro);
-
+            filter_bw2_calc(&balance_controller.pitch_gyro_lpf, raw_gyro);
+        // printf("%f\n", balance_controller.actual_pitch_gyro);
         err_gyro = balance_controller.target_pitch_gyro - balance_controller.actual_pitch_gyro;
         raw_d_err = err_gyro - balance_controller.pitch_gyro_controller.last_error;
         d_err_gyro = filter_lp1_calc(&balance_controller.pitch_gyro_d_err_lpf, raw_d_err);
@@ -155,9 +159,8 @@ void balance_control_loop(void)
 
         tick_roll_speed = 0;
 
-        // 使用 vel_esti 融合后的水平速度 (mm/s)
         balance_controller.actual_roll_speed =
-            filter_lp1_calc(&balance_controller.roll_speed_lpf, vel_esti_get_y_vel());
+            filter_lp1_calc(&balance_controller.roll_speed_lpf, vel_esti_get_roll_vel());
 
         balance_controller.err_roll_speed = balance_controller.target_roll_speed - balance_controller.actual_roll_speed;
         raw_d_err = balance_controller.err_roll_speed - balance_controller.roll_speed_controller.last_error;
@@ -210,7 +213,7 @@ void balance_control_loop(void)
 
         raw_gyro = imu_data.gyro_x;
         balance_controller.actual_roll_gyro =
-            filter_lp1_calc(&balance_controller.roll_gyro_lpf, raw_gyro);
+            filter_bw2_calc(&balance_controller.roll_gyro_lpf, raw_gyro);
 
         err_gyro = balance_controller.target_roll_gyro - balance_controller.actual_roll_gyro;
         raw_d_err = err_gyro - balance_controller.roll_gyro_controller.last_error;

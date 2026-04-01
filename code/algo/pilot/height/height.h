@@ -5,8 +5,7 @@
 #include "pid.h"
 #include "filter.h"
 
-#define HEIGHT_LIMIT_MM             (800.0f)
-#define HEIGHT_LOST_GUARD_MM        (700.0f)
+#define HEIGHT_LIMIT_MM             (1500.0f) // 最大高度限制，单位毫米
 
 typedef struct {
     pid_t velocity_controller;
@@ -24,6 +23,7 @@ typedef struct {
     uint8 sensor_valid;
 
     filter_lp1_t velocity_lpf;
+    filter_bw2_t velocity_bw2;
     filter_lp1_t velocity_d_err_lpf;
     filter_lp1_t height_lpf;
     filter_lp1_t height_d_lpf;

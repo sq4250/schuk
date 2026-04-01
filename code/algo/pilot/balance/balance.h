@@ -25,8 +25,8 @@ typedef struct {
     float output_pitch_speed_angle, output_roll_speed_angle;
     float err_pitch_speed, err_roll_speed;
 
-    filter_lp1_t pitch_gyro_lpf;
-    filter_lp1_t roll_gyro_lpf;
+    filter_bw2_t pitch_gyro_lpf;
+    filter_bw2_t roll_gyro_lpf;
     filter_lp1_t pitch_gyro_d_err_lpf;
     filter_lp1_t roll_gyro_d_err_lpf;
     filter_lp1_t pitch_angle_d_lpf;
