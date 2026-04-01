@@ -85,7 +85,7 @@ void pit0_ch11_isr()                    // 定时器通道 11 周期中断服务
 void pit0_ch12_isr()                    // 定时器通道 12 周期中断服务函数 - zvel_esti
 {
     pit_isr_flag_clear(PIT_CH12);
-    zvel_esti_update();
+    zvel_esti_process();
 }
 
 void pit0_ch13_isr()                    // 定时器通道 13 周期中断服务函数      

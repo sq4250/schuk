@@ -103,7 +103,8 @@ static void system_algo_init_cm7_0(void)
     attitude_cal();
     tfmini_update(device_get(DEVICE_TFMINI));
 
-    zvel_esti_init(1.5f, 0.05f, 8.0f, 0.002f, 0.02f);
+    // zvel_esti_init(20.0f, 0.1f, 40.0f, 1, 5);
+    zvel_esti_init(100.0f, 0.1f, 30.0f, 1, 5);
     vel_esti_init(&vel_cfg);
     pilot_init();
     system_test_set_mode(SYSTEM_TEST_MODE_OFF);
@@ -112,10 +113,10 @@ static void system_algo_init_cm7_0(void)
 static void system_pit_init_cm7_0(void)
 {
     pit_ms_init(PIT_CH0, 1);    // attitude update
-    // pit_ms_init(PIT_CH1, 2);    // pilot control loop
+    pit_ms_init(PIT_CH1, 2);    // pilot control loop
     pit_ms_init(PIT_CH2, 5);    // TFmini update
     pit_ms_init(PIT_CH10, 2);   // velocity estimator update
     pit_ms_init(PIT_CH11, 10);  // PMW3901 update
-    pit_ms_init(PIT_CH12, 2);   // zvel_esti update
+    pit_ms_init(PIT_CH12, 1);   // zvel_esti update
     pit_ms_init(PIT_CH13, 100); // system test service
 }

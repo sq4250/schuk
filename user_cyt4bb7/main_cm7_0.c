@@ -56,12 +56,8 @@ int main(void)
     while (true)
     {
         receiver_service_all();
-        system_log_printf("%.1f, %.1f, %.1f\r\n",
-                          vel_esti_get_x_vel(),
-                          vel_esti_get_y_vel(),
-                          zvel_esti_read());
-
-        system_delay_ms(10);
+        printf("%f,%f\n", vel_esti_get_pitch_vel(), vel_esti_get_roll_vel());
+        system_delay_ms(5);
     }
 }
 
