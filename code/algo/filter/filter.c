@@ -66,7 +66,7 @@ float filter_cf1_calc(volatile filter_cf1_t *filter, float predict_input, float 
  * 二阶巴特沃斯低通滤波器
  * 使用双线性变换设计
  ******************************************************************************/
-void filter_bw2_init(filter_bw2_t *filter, float sample_freq_hz, float cutoff_freq_hz)
+void filter_bw2_init(volatile filter_bw2_t *filter, float sample_freq_hz, float cutoff_freq_hz)
 {
     if (!filter) return;
     
@@ -102,7 +102,7 @@ void filter_bw2_init(filter_bw2_t *filter, float sample_freq_hz, float cutoff_fr
     filter->a2 = (1.0f - alpha) / a0;
 }
 
-float filter_bw2_calc(filter_bw2_t *filter, float input)
+float filter_bw2_calc(volatile filter_bw2_t *filter, float input)
 {
     if (!filter) return input;
 

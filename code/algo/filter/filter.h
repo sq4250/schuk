@@ -71,12 +71,12 @@ typedef struct {
  * @param sample_freq_hz 系统的采样频率 (Hz)，例如 1000Hz (1ms周期)
  * @param cutoff_freq_hz 期望的截止频率 (Hz)，需小于采样率的一半(奈奎斯特准则)
  */
-void filter_bw2_init(filter_bw2_t *filter, float sample_freq_hz, float cutoff_freq_hz);
+void filter_bw2_init(volatile filter_bw2_t *filter, float sample_freq_hz, float cutoff_freq_hz);
 
 /**
  * @brief 二阶巴特沃斯滤波计算
  */
-float filter_bw2_calc(filter_bw2_t *filter, float input);
+float filter_bw2_calc(volatile filter_bw2_t *filter, float input);
 
 
 #endif
