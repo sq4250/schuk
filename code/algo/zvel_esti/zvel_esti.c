@@ -1,280 +1,219 @@
 #include "zvel_esti.h"
 #include "device_manager.h"
 #include "attitude.h"
-#include "tfmini.h"
 #include "phys_const.h"
+#include "tfmini.h"
 
 #include <math.h>
+#include <stdio.h>
+#include <string.h>
 
-#define TOF_VEL_MEASURE_NOISE_SCALE_F (45.0f)
-#define TOF_VEL_MEASURE_NOISE_MIN_F   (240.0f)
+static zvel_esti_t esti;
 
-static zvel_esti_t filter;
-
-static void zvel_esti_symmetrize_covariance(void)
+static void zvel_esti_predict(void)
 {
-    filter.P[1][0] = 0.5f * (filter.P[1][0] + filter.P[0][1]);
-    filter.P[0][1] = filter.P[1][0];
-
-    filter.P[2][0] = 0.5f * (filter.P[2][0] + filter.P[0][2]);
-    filter.P[0][2] = filter.P[2][0];
-
-    filter.P[2][1] = 0.5f * (filter.P[2][1] + filter.P[1][2]);
-    filter.P[1][2] = filter.P[2][1];
-
-    if (filter.P[0][0] < 0.01f)
-    {
-        filter.P[0][0] = 0.01f;
-    }
-    if (filter.P[1][1] < 0.01f)
-    {
-        filter.P[1][1] = 0.01f;
-    }
-    if (filter.P[2][2] < 0.001f)
-    {
-        filter.P[2][2] = 0.001f;
-    }
-}
-
-static void zvel_esti_correct_with_tof_velocity(float measured_velocity)
-{
-    float measure_noise_velocity;
-    float innovation;
-    float S;
-    float K0;
-    float K1;
-    float K2;
-    float P00;
-    float P01;
-    float P02;
-    float P10;
-    float P11;
-    float P12;
-    float P20;
-    float P21;
-    float P22;
-
-    measure_noise_velocity = filter.measure_noise_tof * TOF_VEL_MEASURE_NOISE_SCALE_F;
-    if (measure_noise_velocity < TOF_VEL_MEASURE_NOISE_MIN_F)
-    {
-        measure_noise_velocity = TOF_VEL_MEASURE_NOISE_MIN_F;
-    }
-
-    P00 = filter.P[0][0];
-    P01 = filter.P[0][1];
-    P02 = filter.P[0][2];
-    P10 = filter.P[1][0];
-    P11 = filter.P[1][1];
-    P12 = filter.P[1][2];
-    P20 = filter.P[2][0];
-    P21 = filter.P[2][1];
-    P22 = filter.P[2][2];
-
-    innovation = measured_velocity - filter.velocity;
-    S = P11 + measure_noise_velocity;
-    if (S < 1.0f)
-    {
-        S = 1.0f;
-    }
-
-    K0 = P01 / S;
-    K1 = P11 / S;
-    K2 = P21 / S;
-
-    filter.position = filter.position + K0 * innovation;
-    filter.velocity = filter.velocity + K1 * innovation;
-    filter.accel_bias = filter.accel_bias + K2 * innovation;
-
-    filter.P[0][0] = P00 - K0 * P10;
-    filter.P[0][1] = P01 - K0 * P11;
-    filter.P[0][2] = P02 - K0 * P12;
-    filter.P[1][0] = P10 - K1 * P10;
-    filter.P[1][1] = P11 - K1 * P11;
-    filter.P[1][2] = P12 - K1 * P12;
-    filter.P[2][0] = P20 - K2 * P10;
-    filter.P[2][1] = P21 - K2 * P11;
-    filter.P[2][2] = P22 - K2 * P12;
-}
-
-void zvel_esti_init(float process_noise_vel, float process_noise_bias, float measure_noise_tof, float accel_dt, float tof_dt)
-{
+    // --- 1. 获取基础数据 ---
     imu_data_t imu_data = attitude_get_imu_data();
+    float roll_rad = attitude_get_roll() * DEG_TO_RAD_F;
+    float pitch_rad = attitude_get_pitch() * DEG_TO_RAD_F;
+    float cr = cosf(roll_rad);
+    float sr = sinf(roll_rad);
+    float cp = cosf(pitch_rad);
+    float sp = sinf(pitch_rad);
+    
+    // 采样周期，单位：秒 (假设 esti.accel_period 是 ms)
+    float dt = (float)esti.accel_period * 0.001f;
+    float dt2 = dt * dt;
+    float k = 0.5f * dt2; // 耦合项系数
 
-    filter.position = 0.0f;
-    filter.velocity = 0.0f;
-    filter.accel_bias = 0.0f;
+    // 坐标转换：机体加速度 -> 世界坐标系 (Z轴)
+    // 这个公式提取了旋转矩阵的最后一行：R[2][0]*ax + R[2][1]*ay + R[2][2]*az
+    float accel_z_world_mps2 = (-sp) * imu_data.accel_x +
+                               (sr * cp) * imu_data.accel_y +
+                               (cr * cp) * imu_data.accel_z;
 
-    filter.P[0][0] = 100.0f;
-    filter.P[0][1] = 0.0f;
-    filter.P[0][2] = 0.0f;
-    filter.P[1][0] = 0.0f;
-    filter.P[1][1] = 400.0f;
-    filter.P[1][2] = 0.0f;
-    filter.P[2][0] = 0.0f;
-    filter.P[2][1] = 0.0f;
-    filter.P[2][2] = 100.0f;
+    // 转换为 mm/s^2 并扣除重力和当前的零偏估计
+    // 注意：esti.init_gravity 如果是 m/s^2，需要 *1000
+    float a_input = (accel_z_world_mps2 - esti.init_gravity) * 1000.0f - esti.accel_bias;
 
-    filter.accel_vel = 0.0f;
-    filter.tof_vel = 0.0f;
+    // 状态预测 (State Prediction) 
+    float last_v = esti.velocity;
+    esti.position += last_v * dt + 0.5f * a_input * dt * dt;
+    esti.velocity += a_input * dt;
+    // esti.accel_bias += 0; // 假设零偏在预测步保持不变
 
-    filter.process_noise_vel = process_noise_vel;
-    filter.process_noise_bias = process_noise_bias;
-    filter.measure_noise_tof = measure_noise_tof;
-    filter.accel_dt = accel_dt;
-    filter.tof_dt = tof_dt;
+    // 用于记录输出的数据
+    esti.accel_vel = esti.velocity;
 
-    filter.init_gravity = sqrtf(imu_data.accel_x * imu_data.accel_x
-                                + imu_data.accel_y * imu_data.accel_y
-                                + imu_data.accel_z * imu_data.accel_z);
+    // 协方差预测 (Covariance Prediction: P = F*P*F' + Q) 
+    // 为了性能，我们手动展开 3x3 矩阵运算 P = F*P*F'
+    // 定义中间变量保存旧的 P 矩阵元素
+    float p00 = esti.P[0][0]; float p01 = esti.P[0][1]; float p02 = esti.P[0][2];
+    float p10 = esti.P[1][0]; float p11 = esti.P[1][1]; float p12 = esti.P[1][2];
+    float p20 = esti.P[2][0]; float p21 = esti.P[2][1]; float p22 = esti.P[2][2];
 
-    filter.tof_last_pos = tfmini_read(device_get(DEVICE_TFMINI), NULL);
-    filter.position = filter.tof_last_pos;
+    // M = F * P
+    float m00 = p00 + dt * p01 - k * p02;
+    float m01 = p01 + dt * p11 - k * p12;
+    float m02 = p02 + dt * p12 - k * p22;
+    float m10 = p01 - dt * p02; // 利用对称性 p10 = p01
+    float m11 = p11 - dt * p12;
+    float m12 = p12 - dt * p22;
+    float m20 = p02;
+    float m21 = p12;
+    float m22 = p22;
+
+    // P = M * F' + Q
+    // 强制保持对称更新
+    esti.P[0][0] = m00 + dt * m01 - k * m02 + 0.01f * esti.process_noise_vel * dt2 * dt2;
+    esti.P[0][1] = m01 - dt * m02;
+    esti.P[0][2] = m02;
+
+    esti.P[1][0] = esti.P[0][1]; // 强制对称
+    esti.P[1][1] = m11 - dt * m12 + esti.process_noise_vel * dt;
+    esti.P[1][2] = m12;
+
+    esti.P[2][0] = esti.P[0][2]; // 强制对称
+    esti.P[2][1] = esti.P[1][2]; // 强制对称
+    esti.P[2][2] = m22 + esti.process_noise_bias * dt;
 }
 
 void zvel_esti_update(void)
 {
-    float dt = filter.accel_dt;
-    float dt2 = dt * dt;
-    imu_data_t imu_data = attitude_get_imu_data();
+    static float tof_pos = 0.0f;
     float roll_rad = attitude_get_roll() * DEG_TO_RAD_F;
     float pitch_rad = attitude_get_pitch() * DEG_TO_RAD_F;
-    float cos_roll = cosf(roll_rad);
-    float cos_pitch = cosf(pitch_rad);
+    float tof_raw;
+    float cr = cosf(roll_rad);
+    float cp = cosf(pitch_rad);
+    float cos_tilt = cr * cp;
+    float dz;
 
-    // 使用 Z 轴加速度，通过姿态角补偿到垂直方向
-    float tilt_compensation = cos_roll * cos_pitch;
-    if (tilt_compensation < 0.5f) tilt_compensation = 0.5f; // 防止除零和过大补偿
-
-    float accel_z_compensated = imu_data.accel_z / tilt_compensation;
-    float accel_input = accel_z_compensated - filter.init_gravity;
-    float accel = accel_input - filter.accel_bias;
-
-    float position_pred = filter.position + filter.velocity * dt + 0.5f * accel * dt2;
-    float velocity_pred = filter.velocity + accel * dt;
-    float bias_pred = filter.accel_bias;
-
-    float P00 = filter.P[0][0];
-    float P01 = filter.P[0][1];
-    float P02 = filter.P[0][2];
-    float P10 = filter.P[1][0];
-    float P11 = filter.P[1][1];
-    float P12 = filter.P[1][2];
-    float P20 = filter.P[2][0];
-    float P21 = filter.P[2][1];
-    float P22 = filter.P[2][2];
-    float f02 = -0.5f * dt2;
-    float f12 = -dt;
-    float FP00 = P00 + dt * P10 + f02 * P20;
-    float FP01 = P01 + dt * P11 + f02 * P21;
-    float FP02 = P02 + dt * P12 + f02 * P22;
-    float FP10 = P10 + f12 * P20;
-    float FP11 = P11 + f12 * P21;
-    float FP12 = P12 + f12 * P22;
-    float FP20 = P20;
-    float FP21 = P21;
-    float FP22 = P22;
-    float q_pos = 0.25f * filter.process_noise_vel * dt2;
-    float q_vel = filter.process_noise_vel;
-    float q_bias = filter.process_noise_bias;
-    float P00_pred = FP00 + dt * FP01 + f02 * FP02 + q_pos;
-    float P01_pred = FP01 + f12 * FP02;
-    float P02_pred = FP02;
-    float P10_pred = FP10 + dt * FP11 + f02 * FP12;
-    float P11_pred = FP11 + f12 * FP12 + q_vel;
-    float P12_pred = FP12;
-    float P20_pred = FP20 + dt * FP21 + f02 * FP22;
-    float P21_pred = FP21 + f12 * FP22;
-    float P22_pred = FP22 + q_bias;
-    uint8 tof_updated = 0;
-    float tof_pos = tfmini_read(device_get(DEVICE_TFMINI), &tof_updated);
-
-    filter.accel_vel = velocity_pred;
-
-    if (tof_updated)
-    {
-        float innovation;
-        float S;
-        float K0;
-        float K1;
-        float K2;
-
-        filter.tof_vel = (tof_pos - filter.tof_last_pos) / filter.tof_dt;
-        filter.tof_last_pos = tof_pos;
-
-        innovation = tof_pos - position_pred;
-        S = P00_pred + filter.measure_noise_tof;
-        if (S < 0.1f)
-        {
-            S = 0.1f;
-        }
-
-        K0 = P00_pred / S;
-        K1 = P10_pred / S;
-        K2 = P20_pred / S;
-
-        filter.position = position_pred + K0 * innovation;
-        filter.velocity = velocity_pred + K1 * innovation;
-        filter.accel_bias = bias_pred + K2 * innovation;
-
-        filter.P[0][0] = (1.0f - K0) * P00_pred;
-        filter.P[0][1] = (1.0f - K0) * P01_pred;
-        filter.P[0][2] = (1.0f - K0) * P02_pred;
-        filter.P[1][0] = P10_pred - K1 * P00_pred;
-        filter.P[1][1] = P11_pred - K1 * P01_pred;
-        filter.P[1][2] = P12_pred - K1 * P02_pred;
-        filter.P[2][0] = P20_pred - K2 * P00_pred;
-        filter.P[2][1] = P21_pred - K2 * P01_pred;
-        filter.P[2][2] = P22_pred - K2 * P02_pred;
-
-        // Add a low-weight TOF differentiated velocity correction so the
-        // velocity state gains damping faster in the control loop.
-        zvel_esti_correct_with_tof_velocity(filter.tof_vel);
-    }
-    else
-    {
-        filter.position = position_pred;
-        filter.velocity = velocity_pred;
-        filter.accel_bias = bias_pred;
-
-        filter.P[0][0] = P00_pred;
-        filter.P[0][1] = P01_pred;
-        filter.P[0][2] = P02_pred;
-        filter.P[1][0] = P10_pred;
-        filter.P[1][1] = P11_pred;
-        filter.P[1][2] = P12_pred;
-        filter.P[2][0] = P20_pred;
-        filter.P[2][1] = P21_pred;
-        filter.P[2][2] = P22_pred;
+    if (esti.tof_device == NULL) {
+        return;
     }
 
-    zvel_esti_symmetrize_covariance();
+    tof_raw = tfmini_read(esti.tof_device, NULL);
 
-    if (filter.accel_bias > 500.0f)
-    {
-        filter.accel_bias = 500.0f;
+    tof_pos = tof_raw * cos_tilt;
+    dz = esti.offset_x * sinf(pitch_rad) -
+         esti.offset_y * sinf(roll_rad) * cosf(pitch_rad) +
+         esti.offset_z * (cosf(roll_rad) * cosf(pitch_rad)); // 计算安装偏移对测距的影响
+    tof_pos += dz;
+    tof_pos = filter_bw2_calc(&esti.tof_pos_bw2, tof_pos); // 滤波平滑数据
+
+    // 计算残差
+    float y = tof_pos - esti.position;
+
+    // 计算卡尔曼增益
+    // H = [1, 0, 0] 因为我们只直接观测到了位置
+    // S = H*P*H' + R = P[0][0] + R
+    float S = esti.P[0][0] + esti.measure_noise_tof;
+    float K[3];
+    K[0] = esti.P[0][0] / S; // 位置增益
+    K[1] = esti.P[1][0] / S; // 速度增益
+    K[2] = esti.P[2][0] / S; // 零偏增益
+
+    // 更新状态向量
+    esti.position += K[0] * y;
+    esti.velocity += K[1] * y;
+    esti.accel_bias += K[2] * y;
+
+    // 更新协方差矩阵
+    float p00 = esti.P[0][0];
+    float p01 = esti.P[0][1];
+    float p02 = esti.P[0][2];
+
+    // P[0][x] 项更新
+    esti.P[0][0] -= K[0] * p00;
+    esti.P[0][1] -= K[0] * p01;
+    esti.P[0][2] -= K[0] * p02;
+    
+    // P[1][x] 项更新 (这里修正了速度的不确定性)
+    esti.P[1][0] -= K[1] * p00;
+    esti.P[1][1] -= K[1] * p01;
+    esti.P[1][2] -= K[1] * p02;
+    
+    // P[2][x] 项更新 (这里修正了零偏的不确定性)
+    esti.P[2][0] -= K[2] * p00;
+    esti.P[2][1] -= K[2] * p01;
+    esti.P[2][2] -= K[2] * p02;
+}
+
+void zvel_esti_init(float process_noise_vel,
+                    float process_noise_bias,
+                    float measure_noise_tof,
+                    uint16 accel_period,
+                    uint16 tof_period)
+{
+    imu_data_t imu_data = attitude_get_imu_data();
+    float gravity_norm;
+
+    memset(&esti, 0, sizeof(esti));
+    // 给初始
+    esti.P[0][0] = 100.0f; // 位置的不确定性 (mm)
+    esti.P[1][1] = 100.0f; // 速度的不确定性 (mm/s)
+    esti.P[2][2] = 1.0f;   // 零偏的不确定性
+
+    esti.process_noise_vel = process_noise_vel;
+    esti.process_noise_bias = process_noise_bias;
+    esti.measure_noise_tof = measure_noise_tof;
+    esti.accel_period = (accel_period == 0U) ? 1U : accel_period;
+    esti.tof_period = tof_period;
+    esti.tof_device = device_get(DEVICE_TFMINI);
+
+    filter_bw2_init(&esti.tof_pos_bw2, 1000.0f / (float)esti.tof_period, 50.0f);
+
+    gravity_norm = sqrtf(imu_data.accel_x * imu_data.accel_x +
+                         imu_data.accel_y * imu_data.accel_y +
+                         imu_data.accel_z * imu_data.accel_z);
+    if (gravity_norm > 8.0f && gravity_norm < 11.0f) {
+        esti.init_gravity = gravity_norm;
+    } else {
+        esti.init_gravity = GRAVITY_MSS;
     }
-    if (filter.accel_bias < -500.0f)
-    {
-        filter.accel_bias = -500.0f;
+
+    esti.offset_x = 50.0f;
+    esti.offset_y = 0.0f;
+    esti.offset_z = 0.0f;
+}
+
+void zvel_esti_process() {
+    static uint16 tick_predict = 0;
+    static uint16 tick_update = 0;
+
+    if(++tick_predict >= esti.accel_period) {
+        tick_predict = 0;
+        zvel_esti_predict();
     }
+
+    if(++tick_update >= esti.tof_period) {
+        tick_update = 0;
+        zvel_esti_update();
+    }
+}
+
+float zvel_esti_read_position(void)
+{
+    return esti.position;
 }
 
 float zvel_esti_read(void)
 {
-    return filter.velocity;
+    return esti.velocity;
 }
 
 float zvel_esti_read_accel(void)
 {
-    return filter.accel_vel;
+    return esti.accel_vel;
 }
 
 float zvel_esti_read_tof(void)
 {
-    return filter.tof_vel;
+    return esti.tof_vel;
 }
 
 float zvel_esti_read_bias(void)
 {
-    return filter.accel_bias;
+    return esti.accel_bias;
 }
