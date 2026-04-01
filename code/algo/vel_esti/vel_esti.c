@@ -965,3 +965,21 @@ float vel_esti_get_y_vel(void)
 {
     return xy_state.east.vel_mps * 1000.0f;
 }
+
+float vel_esti_get_pitch_vel(void)
+{
+    float yaw_rad = attitude_get_yaw() * DEG_TO_RAD_F;
+    float cy = cosf(yaw_rad);
+    float sy = sinf(yaw_rad);
+
+    return (cy * xy_state.north.vel_mps + sy * xy_state.east.vel_mps) * 1000.0f;
+}
+
+float vel_esti_get_roll_vel(void)
+{
+    float yaw_rad = attitude_get_yaw() * DEG_TO_RAD_F;
+    float cy = cosf(yaw_rad);
+    float sy = sinf(yaw_rad);
+
+    return (-sy * xy_state.north.vel_mps + cy * xy_state.east.vel_mps) * 1000.0f;
+}

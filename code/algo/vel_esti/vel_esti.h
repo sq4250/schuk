@@ -30,5 +30,7 @@ float vel_esti_get_z_pos(void);             // mm
 float vel_esti_get_z_vel(void);             // mm/s
 float vel_esti_get_x_vel(void);             // mm/s, North
 float vel_esti_get_y_vel(void);             // mm/s, East
+float vel_esti_get_pitch_vel(void);         // mm/s, body X (forward)
+float vel_esti_get_roll_vel(void);          // mm/s, body Y (right)
 
 #endif
