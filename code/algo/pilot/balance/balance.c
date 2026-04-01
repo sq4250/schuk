@@ -1,7 +1,6 @@
 #include "balance.h"
 #include "attitude.h"
 #include "image_process.h"
-#include "algo/vel_esti/vel_esti.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -86,23 +85,31 @@ void balance_control_loop(void)
 
         tick_pitch_speed = 0;
 
-        balance_controller.actual_pitch_speed =
-            filter_lp1_calc(&balance_controller.pitch_speed_lpf, vel_esti_get_pitch_vel());
-
+        // 从摄像头读取位置偏移量作为速度环输入（实际是位置环）
+        RegionInfo region;
+        if (shared_image_region_read(&region, NULL) && region.found)
+        {
+            balance_controller.actual_pitch_speed = region.offset_y;
+        }
+        else
+        {
+            balance_controller.actual_pitch_speed = 0;
+        }
+        printf("%f\n", balance_controller.actual_pitch_speed);
+        
         balance_controller.err_pitch_speed = balance_controller.target_pitch_speed - balance_controller.actual_pitch_speed;
         raw_d_err = balance_controller.err_pitch_speed - balance_controller.pitch_speed_controller.last_error;
         d_err_speed = filter_lp1_calc(&balance_controller.pitch_speed_d_err_lpf, raw_d_err);
 
-        balance_controller.output_pitch_speed_angle =
-        pid_calculate(&balance_controller.pitch_speed_controller, balance_controller.err_pitch_speed, d_err_speed);
+        balance_controller.target_pitch_angle = pid_calculate(&balance_controller.pitch_speed_controller, balance_controller.err_pitch_speed, d_err_speed);
 
         pid_anti_windup(&balance_controller.pitch_speed_controller);
+        // printf("%f,%f\n", balance_controller.target_pitch_angle, balance_controller.actual_pitch_speed);
     }
 
     if (++tick_pitch_angle >= balance_controller.pitch_angle_controller.param.period
         || balance_controller.pitch_angle_controller.param.period == 0)
     {
-        float effective_target_pitch_angle;
         float err_angle;
         float raw_gyro;
         float d_err_angle;
@@ -115,14 +122,11 @@ void balance_control_loop(void)
         imu_data = attitude_get_imu_data();
 
         balance_controller.actual_pitch_angle = pitch_angle;
-        effective_target_pitch_angle = balance_controller.target_pitch_angle
-                                     + balance_controller.output_pitch_speed_angle;
-        err_angle = effective_target_pitch_angle - balance_controller.actual_pitch_angle;
+        err_angle = balance_controller.target_pitch_angle - balance_controller.actual_pitch_angle;
 
         raw_gyro = imu_data.gyro_y;
         d_err_angle = filter_lp1_calc(&balance_controller.pitch_angle_d_lpf, raw_gyro);
-        balance_controller.target_pitch_gyro =
-            pid_calculate(&balance_controller.pitch_angle_controller, err_angle, d_err_angle);
+        balance_controller.target_pitch_gyro = pid_calculate(&balance_controller.pitch_angle_controller, err_angle, d_err_angle);
     }
 
     if (++tick_pitch_gyro >= balance_controller.pitch_gyro_controller.param.period
@@ -159,22 +163,29 @@ void balance_control_loop(void)
 
         tick_roll_speed = 0;
 
-        balance_controller.actual_roll_speed =
-            filter_lp1_calc(&balance_controller.roll_speed_lpf, vel_esti_get_roll_vel());
+        // 从摄像头读取位置偏移量作为速度环输入（实际是位置环）
+        RegionInfo region;
+        if (shared_image_region_read(&region, NULL) && region.found)
+        {
+            balance_controller.actual_roll_speed = filter_lp1_calc(&balance_controller.roll_speed_lpf, (float)region.offset_x);
+        }
+        else
+        {
+            balance_controller.actual_roll_speed = 0;
+        }
 
         balance_controller.err_roll_speed = balance_controller.target_roll_speed - balance_controller.actual_roll_speed;
         raw_d_err = balance_controller.err_roll_speed - balance_controller.roll_speed_controller.last_error;
         d_err_speed = filter_lp1_calc(&balance_controller.roll_speed_d_err_lpf, raw_d_err);
 
-        balance_controller.output_roll_speed_angle =
-            pid_calculate(&balance_controller.roll_speed_controller, balance_controller.err_roll_speed, d_err_speed);
+        balance_controller.target_roll_angle = pid_calculate(&balance_controller.roll_speed_controller, balance_controller.err_roll_speed, d_err_speed);
+
         pid_anti_windup(&balance_controller.roll_speed_controller);
     }
 
     if (++tick_roll_angle >= balance_controller.roll_angle_controller.param.period
         || balance_controller.roll_angle_controller.param.period == 0)
     {
-        float effective_target_roll_angle;
         float err_angle;
         float raw_gyro;
         float d_err_angle;
@@ -187,15 +198,12 @@ void balance_control_loop(void)
         imu_data = attitude_get_imu_data();
 
         balance_controller.actual_roll_angle = roll_angle;
-        effective_target_roll_angle = balance_controller.target_roll_angle
-                                    + balance_controller.output_roll_speed_angle;
-        err_angle = effective_target_roll_angle - balance_controller.actual_roll_angle;
+        err_angle = balance_controller.target_roll_angle - balance_controller.actual_roll_angle;
 
         raw_gyro = imu_data.gyro_x;
         d_err_angle = filter_lp1_calc(&balance_controller.roll_angle_d_lpf, raw_gyro);
 
-        balance_controller.target_roll_gyro =
-            pid_calculate(&balance_controller.roll_angle_controller, err_angle, d_err_angle);
+        balance_controller.target_roll_gyro = pid_calculate(&balance_controller.roll_angle_controller, err_angle, d_err_angle);
     }
 
     if (++tick_roll_gyro >= balance_controller.roll_gyro_controller.param.period
@@ -219,8 +227,7 @@ void balance_control_loop(void)
         raw_d_err = err_gyro - balance_controller.roll_gyro_controller.last_error;
         d_err_gyro = filter_lp1_calc(&balance_controller.roll_gyro_d_err_lpf, raw_d_err);
 
-        balance_controller.output_roll_gyro =
-            pid_calculate(&balance_controller.roll_gyro_controller, err_gyro, d_err_gyro);
+        balance_controller.output_roll_gyro = pid_calculate(&balance_controller.roll_gyro_controller, err_gyro, d_err_gyro);
         pid_anti_windup(&balance_controller.roll_gyro_controller);
     }
 }

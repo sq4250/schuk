@@ -6,13 +6,12 @@
 #include "tfmini.h"
 #include "pmw3901.h"
 #include "zf_driver_pit.h"
-
+#include "rotate_comp.h"
 #include "printf_redirect.h"
 #include "uart_link.h"
 #include "receiver.h"
 #include "pilot.h"
 #include "test.h"
-#include "algo/vel_esti/vel_esti.h"
 #include "algo/zvel_esti/zvel_esti.h"
 #include "height.h"
 
@@ -82,30 +81,14 @@ static void system_device_init_cm7_0(void)
 
 static void system_algo_init_cm7_0(void)
 {
-    vel_esti_config_t vel_cfg = {
-        .accel_dt_s                      = 0.002f,
-        .flow_dt_s                       = 0.010f,
-        .flow_delay_s                    = 0.015f,
-
-        .flow_rad_per_count              = 0.0025f,
-        .flow_rot_comp_pitch_from_pitch  = 1.00f,
-        .flow_rot_comp_pitch_from_roll   = -0.04f,
-        .flow_rot_comp_roll_from_pitch   = 0.00f,
-        .flow_rot_comp_roll_from_roll    = -1.26f,
-
-        .flow_offset_x_m                 = 0.0f,
-        .flow_offset_y_m                 = 0.0f,
-        .flow_offset_z_m                 = 0.0f,
-        .flow_yaw_dir                    = FLOW_DIR_POS_Y_FWD,
-    };
 
     attitude_init(ATTITUDE_EKF);
     attitude_cal();
     tfmini_update(device_get(DEVICE_TFMINI));
-
+    
     // zvel_esti_init(20.0f, 0.1f, 40.0f, 1, 5);
     zvel_esti_init(100.0f, 0.1f, 30.0f, 1, 5);
-    vel_esti_init(&vel_cfg);
+    rotate_comp_init(3.8f, 3.8f, 0);
     pilot_init();
     system_test_set_mode(SYSTEM_TEST_MODE_OFF);
 }
@@ -115,8 +98,8 @@ static void system_pit_init_cm7_0(void)
     pit_ms_init(PIT_CH0, 1);    // attitude update
     pit_ms_init(PIT_CH1, 2);    // pilot control loop
     pit_ms_init(PIT_CH2, 5);    // TFmini update
-    pit_ms_init(PIT_CH10, 2);   // velocity estimator update
-    pit_ms_init(PIT_CH11, 10);  // PMW3901 update
+    // pit_ms_init(PIT_CH10, 10);   // xy 
+    pit_ms_init(PIT_CH11, 50);  // PMW3901 update
     pit_ms_init(PIT_CH12, 1);   // zvel_esti update
     pit_ms_init(PIT_CH13, 100); // system test service
 }

@@ -18,19 +18,17 @@ typedef struct
     float process_noise_vel;
     float process_noise_bias;
     float measure_noise_tof;
+
     float init_gravity;
+
     uint16 accel_period;
     uint16 tof_period;
-    uint32 last_tof_seq;
-    uint8 tof_vel_valid;
-
-    filter_bw2_t tof_pos_bw2;
-    float last_tof_position;
-
+    
     float offset_x;
     float offset_y;
     float offset_z;
     
+    filter_bw2_t tof_pos_bw2;
     device_handle_t* tof_device;
 } zvel_esti_t;
 

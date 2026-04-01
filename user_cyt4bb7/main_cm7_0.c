@@ -41,8 +41,10 @@
 #include "receiver.h"
 #include "init.h"
 #include "image_process.h"
-#include "algo/vel_esti/vel_esti.h"
-#include "algo/zvel_esti/zvel_esti.h"
+#include "filter.h"
+#include "device_manager.h"
+#include "pmw3901.h"
+#include "rotate_comp.h"
 
 int main(void)
 {
@@ -51,13 +53,13 @@ int main(void)
 
     system_init_cm7_0();
 
-    SYS_LOGI("CM7_0", "init done");     
+    SYS_LOGI("CM7_0", "init done");
 
     while (true)
     {
         receiver_service_all();
-        printf("%f,%f\n", vel_esti_get_pitch_vel(), vel_esti_get_roll_vel());
-        system_delay_ms(5);
+
+        system_delay_ms(50);
     }
 }
 
