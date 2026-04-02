@@ -14,7 +14,7 @@
                 <version>517</version>
                 <cstatargs>
                     <useExtraArgs>0</useExtraArgs>
-                    <extraArgs />
+                    <extraArgs></extraArgs>
                     <analyzeTimeoutEnabled>1</analyzeTimeoutEnabled>
                     <analyzeTimeout>600</analyzeTimeout>
                     <enableParallel>1</enableParallel>
@@ -1503,6 +1503,21 @@
                 </file>
             </group>
             <group>
+                <name>img_handler</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\marker_detection.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\marker_detection.h</name>
+                </file>
+            </group>
+            <group>
                 <name>pid</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\algo\pid\pid.c</name>
@@ -1548,21 +1563,21 @@
                 </file>
             </group>
             <group>
+                <name>rotate_comp</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\rotate_comp\rotate_comp.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\rotate_comp\rotate_comp.h</name>
+                </file>
+            </group>
+            <group>
                 <name>zvel_esti</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.c</name>
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.h</name>
-                </file>
-            </group>
-            <group>
-                <name>img_handler</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.h</name>
                 </file>
             </group>
         </group>
@@ -1740,12 +1755,12 @@
                 </file>
             </group>
             <group>
-                <name>tft180</name>
+                <name>tfmini</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\device\tft180\tft180.c</name>
+                    <name>$PROJ_DIR$\..\..\code\device\tfmini\tfmini.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\device\tft180\tft180.h</name>
+                    <name>$PROJ_DIR$\..\..\code\device\tfmini\tfmini.h</name>
                 </file>
             </group>
             <group>
@@ -1755,15 +1770,6 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\device\vl53l0x\vl53l0x.h</name>
-                </file>
-            </group>
-            <group>
-                <name>tfmini</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\tfmini\tfmini.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\tfmini\tfmini.h</name>
                 </file>
             </group>
         </group>
@@ -1788,6 +1794,9 @@
                 <name>initial</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\system\initial\init.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\initial\init_cm7_0.c</name>
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\system\initial\init_cm7_1.c</name>
@@ -2669,6 +2678,12 @@
         </file>
         <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_mt9v03x.h</name>
+        </file>
+        <file>
+            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_tft180.c</name>
+        </file>
+        <file>
+            <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_tft180.h</name>
         </file>
         <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_device\zf_device_tsl1401.c</name>

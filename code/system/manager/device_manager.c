@@ -38,9 +38,6 @@ void device_init(device_manager_t *manager_ptr)
     handles[DEVICE_LOG_LINK].device = &s_manager->log_link;
     handles[DEVICE_LOG_LINK].type = DEVICE_LOG_LINK;
 
-    handles[DEVICE_DISPLAY].device = &s_manager->display;
-    handles[DEVICE_DISPLAY].type = DEVICE_DISPLAY;
-
     handles[DEVICE_VL53L0X].device = &s_manager->vl53l0x;
     handles[DEVICE_VL53L0X].type = DEVICE_VL53L0X;
 

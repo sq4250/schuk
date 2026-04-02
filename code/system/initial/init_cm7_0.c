@@ -14,6 +14,7 @@
 #include "test.h"
 #include "algo/zvel_esti/zvel_esti.h"
 #include "height.h"
+#include "zf_device_tft180.h"
 
 static device_manager_t g_cm7_0_manager;
 static receiver_t s_console_receiver;
@@ -58,11 +59,11 @@ static void system_device_init_cm7_0(void)
 
     g_cm7_0_manager.tfmini = tfmini_init(P19_0, P19_1, TFMINI_DEFAULT_IIC_DELAY);
 
-    g_cm7_0_manager.pmw3901 = pmw3901_init(SPI_2,
-                                           SPI2_CLK_P15_2,
-                                           SPI2_MOSI_P15_1,
-                                           SPI2_MISO_P15_0,
-                                           P15_3);
+    // g_cm7_0_manager.pmw3901 = pmw3901_init(SPI_2,
+    //                                        SPI2_CLK_P15_2,
+    //                                        SPI2_MOSI_P15_1,
+    //                                        SPI2_MISO_P15_0,
+    //                                        P15_3);
 
     g_cm7_0_manager.motor_rb =
         motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH03_P02_4, NC, 50, 500, 900, 0);
@@ -99,7 +100,7 @@ static void system_pit_init_cm7_0(void)
     pit_ms_init(PIT_CH1, 2);    // pilot control loop
     pit_ms_init(PIT_CH2, 5);    // TFmini update
     // pit_ms_init(PIT_CH10, 10);   // xy 
-    pit_ms_init(PIT_CH11, 50);  // PMW3901 update
+    // pit_ms_init(PIT_CH11, 50);  // PMW3901 update
     pit_ms_init(PIT_CH12, 1);   // zvel_esti update
     pit_ms_init(PIT_CH13, 100); // system test service
 }
