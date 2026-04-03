@@ -172,11 +172,11 @@
                 </option>
                 <option>
                     <name>GenLocaleTags</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>GenLocaleDisplayOnly</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>DSPExtension</name>
@@ -278,15 +278,15 @@
                 </option>
                 <option>
                     <name>CCDiagRemark</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCDiagWarning</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCDiagError</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCObjPrefix</name>
@@ -315,7 +315,7 @@
                 </option>
                 <option>
                     <name>IExtraOptions</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCLangConformance</name>
@@ -351,7 +351,7 @@
                 </option>
                 <option>
                     <name>PreInclude</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCIncludePath2</name>
@@ -373,15 +373,19 @@
                     <state>$PROJ_DIR$\..\..\..\libraries\zf_device</state>
                     <state>$PROJ_DIR$\..\..\..\libraries\zf_components</state>
                     <state>$PROJ_DIR$\..\..\code</state>
-                    <state>$PROJ_DIR$\..\..\code\system\debug</state>
                     <state>$PROJ_DIR$\..\..\user_tc264</state>
                     <state>$PROJ_DIR$\..\..\code\system</state>
+                    <state>$PROJ_DIR$\..\..\code\device\tft180</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\flow_hanler</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\vel_esti</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\xyvel_esti</state>
                     <state>$PROJ_DIR$\..\..\code\algo\attitude</state>
                     <state>$PROJ_DIR$\..\..\code\algo\attitude\EKF</state>
                     <state>$PROJ_DIR$\..\..\code\algo\attitude\Madgwick</state>
                     <state>$PROJ_DIR$\..\..\code\algo\attitude\Mahony</state>
                     <state>$PROJ_DIR$\..\..\code\algo\attitude\SFLP</state>
                     <state>$PROJ_DIR$\..\..\code\algo\filter</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\img_handler</state>
                     <state>$PROJ_DIR$\..\..\code\algo\pid</state>
                     <state>$PROJ_DIR$\..\..\code\algo\pilot</state>
                     <state>$PROJ_DIR$\..\..\code\algo\pilot\balance</state>
@@ -404,10 +408,12 @@
                     <state>$PROJ_DIR$\..\..\code\device\imu\imu963ra</state>
                     <state>$PROJ_DIR$\..\..\code\device\key</state>
                     <state>$PROJ_DIR$\..\..\code\device\motor</state>
+                    <state>$PROJ_DIR$\..\..\code\device\pmw3901</state>
                     <state>$PROJ_DIR$\..\..\code\device\sd_card</state>
                     <state>$PROJ_DIR$\..\..\code\device\stp23l</state>
-                    <state>$PROJ_DIR$\..\..\code\device\tft180</state>
+                    <state>$PROJ_DIR$\..\..\code\device\tfmini</state>
                     <state>$PROJ_DIR$\..\..\code\device\vl53l0x</state>
+                    <state>$PROJ_DIR$\..\..\code\system\debug</state>
                     <state>$PROJ_DIR$\..\..\code\system\dispatcher</state>
                     <state>$PROJ_DIR$\..\..\code\system\initial</state>
                     <state>$PROJ_DIR$\..\..\code\system\log</state>
@@ -418,13 +424,6 @@
                     <state>$PROJ_DIR$\..\..\code\system\state</state>
                     <state>$PROJ_DIR$\..\..\code\system\test</state>
                     <state>$PROJ_DIR$\..\..\code\utils</state>
-                    <state>$PROJ_DIR$\..\..\code\device\pmw3901</state>
-                    <state>$PROJ_DIR$\..\..\code\algo\flow_hanler</state>
-                    <state>$PROJ_DIR$\..\..\code\algo\img_handler</state>
-                    <state>$PROJ_DIR$\..\..\code\device\tfmini</state>
-                    <state>$PROJ_DIR$\..\..\code\algo\vel_esti</state>
-                    <state>$PROJ_DIR$\..\..\code\algo\xyvel_esti</state>
-                    <state>$PROJ_DIR$\..\..\code\algo\rotate_comp</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -584,15 +583,15 @@
                 </option>
                 <option>
                     <name>AWarnOne</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AWarnRange1</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AWarnRange2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>ADebug</name>
@@ -604,7 +603,7 @@
                 </option>
                 <option>
                     <name>ADefines</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AList</name>
@@ -696,7 +695,7 @@
                 </option>
                 <option>
                     <name>AUserIncludes</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AExtraOptionsCheckV2</name>
@@ -704,7 +703,7 @@
                 </option>
                 <option>
                     <name>AExtraOptionsV2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AsmNoLiteralPool</name>
@@ -712,7 +711,7 @@
                 </option>
                 <option>
                     <name>PreInclude</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>A_32_64Device</name>
@@ -754,8 +753,8 @@
             <name>CUSTOM</name>
             <archiveVersion>3</archiveVersion>
             <data>
-                <extensions></extensions>
-                <cmdline></cmdline>
+                <extensions />
+                <cmdline />
                 <hasPrio>1</hasPrio>
                 <buildSequence>inputOutputBased</buildSequence>
             </data>
@@ -785,27 +784,27 @@
                 </option>
                 <option>
                     <name>IlinkKeepSymbols</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinaryFile</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinarySymbol</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinarySegment</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinaryAlign</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkDefines</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkConfigDefines</name>
@@ -846,7 +845,7 @@
                 </option>
                 <option>
                     <name>IlinkIcfFileSlave</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkEnableRemarks</name>
@@ -854,19 +853,19 @@
                 </option>
                 <option>
                     <name>IlinkSuppressDiags</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkTreatAsRem</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkTreatAsWarn</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkTreatAsErr</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkWarningsAreErrors</name>
@@ -878,7 +877,7 @@
                 </option>
                 <option>
                     <name>IlinkExtraOptions</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkLowLevelInterfaceSlave</name>
@@ -1027,11 +1026,11 @@
                 </option>
                 <option>
                     <name>IlinkStackControlFile</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkStackCallGraphFile</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CrcAlgorithm</name>
@@ -1053,7 +1052,7 @@
                 </option>
                 <option>
                     <name>IlinkIcfFile_AltDefault</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkEncInput</name>
@@ -1085,19 +1084,19 @@
                 </option>
                 <option>
                     <name>IlinkRawBinaryFile2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinarySymbol2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinarySegment2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinaryAlign2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkLogCrtRoutineSelection</name>
@@ -1125,7 +1124,7 @@
                 </option>
                 <option>
                     <name>IlinkWrapperFile</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkProcessor</name>
@@ -1146,7 +1145,7 @@
                 <debug>1</debug>
                 <option>
                     <name>IarchiveInputs</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IarchiveOverride</name>
@@ -1164,453 +1163,6 @@
             <data />
         </settings>
     </configuration>
-    <group>
-        <name>code</name>
-        <group>
-            <name>algo</name>
-            <group>
-                <name>attitude</name>
-                <group>
-                    <name>EKF</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\EKF_math.h</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\EKF_Platform.h</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\kalman_filter.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\kalman_filter.h</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\matrix.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\matrix.h</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\QuaternionEKF.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\QuaternionEKF.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>Madgwick</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\Madgwick\Madgwick.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\Madgwick\Madgwick.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>Mahony</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\Mahony\Mahony.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\Mahony\Mahony.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>rotate_comp</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\rotate_comp\rotate_comp.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\rotate_comp\rotate_comp.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>SFLP</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\SFLP\SFLP.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\attitude\SFLP\SFLP.h</name>
-                    </file>
-                </group>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\attitude\attitude.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\attitude\attitude.h</name>
-                </file>
-            </group>
-            <group>
-                <name>filter</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\filter\filter.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\filter\filter.h</name>
-                </file>
-            </group>
-            <group>
-                <name>img_handler</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.h</name>
-                </file>
-            </group>
-            <group>
-                <name>pid</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\pid\pid.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\pid\pid.h</name>
-                </file>
-            </group>
-            <group>
-                <name>pilot</name>
-                <group>
-                    <name>balance</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\pilot\balance\balance.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\pilot\balance\balance.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>height</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\pilot\height\height.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\pilot\height\height.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>turn</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\pilot\turn\turn.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\algo\pilot\turn\turn.h</name>
-                    </file>
-                </group>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\pilot\pilot.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\pilot\pilot.h</name>
-                </file>
-            </group>
-            <group>
-                <name>zvel_esti</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.h</name>
-                </file>
-            </group>
-        </group>
-        <group>
-            <name>device</name>
-            <group>
-                <name>beep</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\beep\beep.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\beep\beep.h</name>
-                </file>
-            </group>
-            <group>
-                <name>data_link</name>
-                <group>
-                    <name>bluetooth_ch9141</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\bluetooth_ch9141\bluetooth_ch9141.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\bluetooth_ch9141\bluetooth_ch9141.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>uart_link</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\uart_link\uart_link.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\uart_link\uart_link.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>wifi_spi</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_spi\wifi_spi.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_spi\wifi_spi.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>wifi_uart</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_uart\wifi_uart.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_uart\wifi_uart.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>wireless_uart</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wireless_uart\wireless_uart.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wireless_uart\wireless_uart.h</name>
-                    </file>
-                </group>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\data_link\data_link.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\data_link\data_link.h</name>
-                </file>
-            </group>
-            <group>
-                <name>imu</name>
-                <group>
-                    <name>icm20602</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\imu\icm20602\icm20602.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\imu\icm20602\icm20602.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>icm42688</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\imu\icm42688\icm42688.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\imu\icm42688\icm42688.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>imu660ra</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660ra\imu660ra.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660ra\imu660ra.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>imu660rb</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660rb\imu660rb.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660rb\imu660rb.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>imu660rc</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660rc\imu660rc.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660rc\imu660rc.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>imu963ra</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\imu\imu963ra\imu963ra.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\imu\imu963ra\imu963ra.h</name>
-                    </file>
-                </group>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\imu\imu.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\imu\imu.h</name>
-                </file>
-            </group>
-            <group>
-                <name>key</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\key\key.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\key\key.h</name>
-                </file>
-            </group>
-            <group>
-                <name>motor</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\motor\motor.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\motor\motor.h</name>
-                </file>
-            </group>
-            <group>
-                <name>pmw3901</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\pmw3901\pmw3901.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\pmw3901\pmw3901.h</name>
-                </file>
-            </group>
-            <group>
-                <name>sd_card</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\sd_card\sd_card.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\sd_card\sd_card.h</name>
-                </file>
-            </group>
-            <group>
-                <name>stp23l</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\stp23l\stp23l.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\stp23l\stp23l.h</name>
-                </file>
-            </group>
-            <group>
-                <name>tfmini</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\tfmini\tfmini.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\tfmini\tfmini.h</name>
-                </file>
-            </group>
-            <group>
-                <name>vl53l0x</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\vl53l0x\vl53l0x.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\vl53l0x\vl53l0x.h</name>
-                </file>
-            </group>
-        </group>
-        <group>
-            <name>system</name>
-            <group>
-                <name>debug</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\debug\debug_log.h</name>
-                </file>
-            </group>
-            <group>
-                <name>dispatcher</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\dispatcher\dispatcher.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\dispatcher\dispatcher.h</name>
-                </file>
-            </group>
-            <group>
-                <name>initial</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\initial\init.h</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\initial\init_cm7_0.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\initial\init_cm7_1.c</name>
-                </file>
-            </group>
-            <group>
-                <name>log</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\log\system_log.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\log\system_log.h</name>
-                </file>
-            </group>
-            <group>
-                <name>manager</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\manager\device_manager.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\manager\device_manager.h</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\manager\device_types.h</name>
-                </file>
-            </group>
-            <group>
-                <name>printf_redirect</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\printf_redirect\printf_redirect.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\printf_redirect\printf_redirect.h</name>
-                </file>
-            </group>
-            <group>
-                <name>receiver</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\receiver\receiver.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\receiver\receiver.h</name>
-                </file>
-            </group>
-            <group>
-                <name>shared_memory</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_memory.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_memory.h</name>
-                </file>
-            </group>
-            <group>
-                <name>state</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\state\state.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\state\state.h</name>
-                </file>
-            </group>
-            <group>
-                <name>test</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\test\test.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\test\test.h</name>
-                </file>
-            </group>
-        </group>
-        <group>
-            <name>utils</name>
-            <file>
-                <name>$PROJ_DIR$\..\..\code\utils\phys_const.h</name>
-            </file>
-            <file>
-                <name>$PROJ_DIR$\..\..\code\utils\utils.h</name>
-            </file>
-        </group>
-    </group>
     <group>
         <name>doc</name>
         <file>
@@ -2549,5 +2101,455 @@
         <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_driver\zf_driver_uart.h</name>
         </file>
+    </group>
+    <group>
+        <name>code</name>
+        <group>
+            <name>algo</name>
+            <group>
+                <name>attitude</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\attitude\attitude.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\attitude\attitude.h</name>
+                </file>
+                <group>
+                    <name>EKF</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\EKF_Platform.h</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\EKF_math.h</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\QuaternionEKF.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\QuaternionEKF.h</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\kalman_filter.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\kalman_filter.h</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\matrix.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\EKF\matrix.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>Madgwick</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\Madgwick\Madgwick.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\Madgwick\Madgwick.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>Mahony</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\Mahony\Mahony.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\Mahony\Mahony.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>SFLP</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\SFLP\SFLP.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\attitude\SFLP\SFLP.h</name>
+                    </file>
+                </group>
+            </group>
+            <group>
+                <name>filter</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\filter\filter.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\filter\filter.h</name>
+                </file>
+            </group>
+            <group>
+                <name>img_handler</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\marker_detection.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\marker_detection.h</name>
+                </file>
+            </group>
+            <group>
+                <name>pid</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\pid\pid.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\pid\pid.h</name>
+                </file>
+            </group>
+            <group>
+                <name>pilot</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\pilot\pilot.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\pilot\pilot.h</name>
+                </file>
+                <group>
+                    <name>balance</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\balance\balance.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\balance\balance.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>height</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\height\height.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\height\height.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>turn</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\turn\turn.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\algo\pilot\turn\turn.h</name>
+                    </file>
+                </group>
+            </group>
+            <group>
+                <name>zvel_esti</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.h</name>
+                </file>
+            </group>
+        </group>
+        <group>
+            <name>device</name>
+            <group>
+                <name>beep</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\beep\beep.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\beep\beep.h</name>
+                </file>
+            </group>
+            <group>
+                <name>data_link</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\data_link\data_link.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\data_link\data_link.h</name>
+                </file>
+                <group>
+                    <name>bluetooth_ch9141</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\data_link\bluetooth_ch9141\bluetooth_ch9141.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\data_link\bluetooth_ch9141\bluetooth_ch9141.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>uart_link</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\data_link\uart_link\uart_link.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\data_link\uart_link\uart_link.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>wifi_spi</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_spi\wifi_spi.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_spi\wifi_spi.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>wifi_uart</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_uart\wifi_uart.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_uart\wifi_uart.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>wireless_uart</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\data_link\wireless_uart\wireless_uart.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\data_link\wireless_uart\wireless_uart.h</name>
+                    </file>
+                </group>
+            </group>
+            <group>
+                <name>imu</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\imu\imu.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\imu\imu.h</name>
+                </file>
+                <group>
+                    <name>icm20602</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\icm20602\icm20602.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\icm20602\icm20602.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>icm42688</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\icm42688\icm42688.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\icm42688\icm42688.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>imu660ra</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660ra\imu660ra.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660ra\imu660ra.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>imu660rb</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660rb\imu660rb.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660rb\imu660rb.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>imu660rc</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660rc\imu660rc.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\imu660rc\imu660rc.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>imu963ra</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\imu963ra\imu963ra.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\device\imu\imu963ra\imu963ra.h</name>
+                    </file>
+                </group>
+            </group>
+            <group>
+                <name>key</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\key\key.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\key\key.h</name>
+                </file>
+            </group>
+            <group>
+                <name>motor</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\motor\motor.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\motor\motor.h</name>
+                </file>
+            </group>
+            <group>
+                <name>pmw3901</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\pmw3901\pmw3901.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\pmw3901\pmw3901.h</name>
+                </file>
+            </group>
+            <group>
+                <name>sd_card</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\sd_card\sd_card.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\sd_card\sd_card.h</name>
+                </file>
+            </group>
+            <group>
+                <name>stp23l</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\stp23l\stp23l.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\stp23l\stp23l.h</name>
+                </file>
+            </group>
+            <group>
+                <name>tfmini</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\tfmini\tfmini.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\tfmini\tfmini.h</name>
+                </file>
+            </group>
+            <group>
+                <name>vl53l0x</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\vl53l0x\vl53l0x.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\vl53l0x\vl53l0x.h</name>
+                </file>
+            </group>
+        </group>
+        <group>
+            <name>system</name>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\system\platform.h</name>
+            </file>
+            <group>
+                <name>debug</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\debug\debug_log.h</name>
+                </file>
+            </group>
+            <group>
+                <name>dispatcher</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\dispatcher\dispatcher.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\dispatcher\dispatcher.h</name>
+                </file>
+            </group>
+            <group>
+                <name>initial</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\initial\init.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\initial\init_cm7_0.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\initial\init_cm7_1.c</name>
+                </file>
+            </group>
+            <group>
+                <name>log</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\log\system_log.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\log\system_log.h</name>
+                </file>
+            </group>
+            <group>
+                <name>manager</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\manager\device_manager.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\manager\device_manager.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\manager\device_types.h</name>
+                </file>
+            </group>
+            <group>
+                <name>printf_redirect</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\printf_redirect\printf_redirect.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\printf_redirect\printf_redirect.h</name>
+                </file>
+            </group>
+            <group>
+                <name>receiver</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\receiver\receiver.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\receiver\receiver.h</name>
+                </file>
+            </group>
+            <group>
+                <name>rte</name>
+            </group>
+            <group>
+                <name>shared_memory</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_memory.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\shared_memory\shared_memory.h</name>
+                </file>
+            </group>
+            <group>
+                <name>state</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\state\state.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\state\state.h</name>
+                </file>
+            </group>
+            <group>
+                <name>test</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\test\test.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\test\test.h</name>
+                </file>
+            </group>
+        </group>
+        <group>
+            <name>utils</name>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\utils\phys_const.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\utils\utils.h</name>
+            </file>
+        </group>
     </group>
 </project>

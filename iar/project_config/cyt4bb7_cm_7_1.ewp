@@ -1297,15 +1297,6 @@
                 </file>
             </group>
             <group>
-                <name>rotate_comp</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\rotate_comp\rotate_comp.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\rotate_comp\rotate_comp.h</name>
-                </file>
-            </group>
-            <group>
                 <name>zvel_esti</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.c</name>

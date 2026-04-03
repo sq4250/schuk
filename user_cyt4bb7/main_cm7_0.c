@@ -44,7 +44,6 @@
 #include "filter.h"
 #include "device_manager.h"
 #include "pmw3901.h"
-#include "rotate_comp.h"
 
 int main(void)
 {

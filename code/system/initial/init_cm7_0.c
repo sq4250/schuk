@@ -6,7 +6,6 @@
 #include "tfmini.h"
 #include "pmw3901.h"
 #include "zf_driver_pit.h"
-#include "rotate_comp.h"
 #include "printf_redirect.h"
 #include "uart_link.h"
 #include "receiver.h"
@@ -89,7 +88,6 @@ static void system_algo_init_cm7_0(void)
     
     // zvel_esti_init(20.0f, 0.1f, 40.0f, 1, 5);
     zvel_esti_init(100.0f, 0.1f, 30.0f, 1, 5);
-    rotate_comp_init(3.8f, 3.8f, 0);
     pilot_init();
     system_test_set_mode(SYSTEM_TEST_MODE_OFF);
 }

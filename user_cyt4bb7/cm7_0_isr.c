@@ -48,7 +48,6 @@
 #include "tfmini.h"
 #include "pmw3901.h"
 #include "zvel_esti.h"
-#include "rotate_comp.h"
 #include "test.h"
 
 // **************************** PIT中断函数 ****************************
