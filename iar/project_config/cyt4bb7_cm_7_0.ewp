@@ -424,6 +424,7 @@
                     <state>$PROJ_DIR$\..\..\code\system\state</state>
                     <state>$PROJ_DIR$\..\..\code\system\test</state>
                     <state>$PROJ_DIR$\..\..\code\utils</state>
+                    <state>$PROJ_DIR$\..\..\code\algo\rotate_comp</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -2245,6 +2246,15 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\algo\zvel_esti\zvel_esti.h</name>
+                </file>
+            </group>
+            <group>
+                <name>rotate_comp</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\rotate_comp\rotate_comp.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\algo\rotate_comp\rotate_comp.h</name>
                 </file>
             </group>
         </group>

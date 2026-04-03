@@ -7,6 +7,9 @@
 #include "zf_device_mt9v03x.h"
 #include "init.h"
 #include "image_process.h"
+#include "shared_memory.h"
+#include "marker_detection.h"
+#include "attitude.h"
 
 int main(void)
 {
@@ -17,48 +20,31 @@ int main(void)
 
     SYS_LOGI("CM7_1", "init done");
 
+    detection_result_t img_result;
+    euler_angle_t attitude_data;
+
     uint32_t counter = 0;
     while (true)
     {
-        // 等待摄像头图像采集完成
-        // if(mt9v03x_finish_flag)
-        // {
-            // 1. 图像二值化
-            // image_binary(mt9v03x_image[0], MT9V03X_W, MT9V03X_H, BINARY_THRESHOLD);
+        if(mt9v03x_finish_flag) {
+            image_binary((uint8 *)mt9v03x_image, MT9V03X_W, MT9V03X_H, BINARY_THRESHOLD);
+            img_result = marker_detect((uint8_t (*)[IMG_W])mt9v03x_image);
 
-            // // 2. 查找最大白色连通域
-            // RegionInfo region;
-            // find_largest_region(mt9v03x_image[0], MT9V03X_W, MT9V03X_H, &region);
+            shared_detection_result_write(&img_result);
 
-            // // 3. 在图像上标记连通域
-            // mark_region(mt9v03x_image[0], MT9V03X_W, MT9V03X_H, &region);
+            // 读取姿态数据
+            if (shared_attitude_read(&attitude_data))
+            {
+                // 转换为以图像中心为原点的坐标系
+                int16_t x = img_result.v_center_x - (IMG_W / 2);
+                int16_t y = (IMG_H / 2) - img_result.v_center_y;
 
-            // 4. 在TFT180上显示处理后的图像
-            // tft180_displayimage03x((const uint8 *)mt9v03x_image, 160, 128);
-            // tft180_show_gray_image(0, 0, mt9v03x_image[0], MT9V03X_W, MT9V03X_H,
-            //                        tft180_width_max, tft180_height_max, 0);
+                // 输出结果
+                printf("%d,%d,%.2f,%.2f\n", x, y, attitude_data.roll, attitude_data.pitch);
+            }
 
-            // 5. 显示连通域信息
-            // if(region.found)
-            // {
-            //     tft180_show_string(0, 0, "Found:");
-            //     tft180_show_string(0, 10, "X:");
-            //     tft180_show_int(20, 10, region.center_x, 3);
-            //     tft180_show_string(50, 10, "Y:");
-            //     tft180_show_int(70, 10, region.center_y, 3);
-            //     tft180_show_string(0, 20, "Area:");
-            //     tft180_show_uint(35, 20, region.area, 5);
-            // }
-            // else
-            // {
-            //     tft180_show_string(0, 0, "No target");
-            // }
-
-            // 清除完成标志
-        //     mt9v03x_finish_flag = 0;
-        // }
-
-        system_delay_ms(10);
+            mt9v03x_finish_flag = 0;
+        }
     }
 }
 

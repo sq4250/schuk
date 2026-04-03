@@ -5,6 +5,9 @@
 #include "SFLP.h"
 #include "device_manager.h"
 
+// 定义共享内存对象
+SHARED_MEMORY_DEFINE(euler_angle_t, attitude);
+
 static euler_angle_t g_euler_angle;
 static euler_angle_t g_euler_angle_bias = {0.0f, 0.0f, 0.0f};
 
@@ -67,6 +70,9 @@ void attitude_cal(void)
     g_euler_angle.roll = current_ops->get_roll();
     g_euler_angle.pitch = current_ops->get_pitch();
     g_euler_angle.yaw = current_ops->get_yaw();
+
+    // 3. 写入共享内存
+    shared_attitude_write(&g_euler_angle);
 }
 
 float attitude_get_yaw(void)

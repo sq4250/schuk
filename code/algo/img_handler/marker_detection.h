@@ -14,6 +14,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include "shared_memory.h"
 
 /* ============================ 图像参数 ============================ */
 
@@ -28,14 +29,14 @@
 
 #define MIN_VALID_AREA      10
 
-#define V_AREA_MIN          10
+#define V_AREA_MIN          100
 #define V_AREA_MAX          1500
 #define V_HULL_PTS_MIN      3
 #define V_HULL_PTS_MAX      20
-#define V_MIXED_ROUNDNESS   0.65f
+#define V_ROUNDNESS_MAX     0.65f
 #define V_AXIS_RATIO_MIN    0.4f
 
-#define CIRCLE_AREA_MIN     10
+#define CIRCLE_AREA_MIN     100
 #define CIRCLE_AREA_MAX     500
 #define CIRCLE_AXIS_RATIO   0.8f
 
@@ -78,6 +79,7 @@ typedef struct {
 /* ============================ 函数声明 ============================ */
 
 detection_result_t marker_detect(uint8_t binary_img[IMG_H][IMG_W]);
-void marker_detection_print_result(const detection_result_t *result);
+
+SHARED_MEMORY_DECLARE(detection_result_t, detection_result);
 
 #endif /* MARKER_DETECTION_H */

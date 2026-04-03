@@ -1,9 +1,9 @@
 /**
  * @file marker_detection.c
  * @brief V形与圆形标志检测（优化版）
- *
+ * 
  * 适配带FPU的MCU（TC264、CYT4BB7等）
- *
+ * 
  * 优化内容：
  * 1. 连通域：并查集按秩合并 + 全局路径压缩
  * 2. 轮廓追踪：查表法优化方向计算
@@ -13,7 +13,8 @@
 #include "marker_detection.h"
 #include <string.h>
 #include <math.h>
-#include <stdio.h>
+
+SHARED_MEMORY_DEFINE(detection_result_t, detection_result);
 
 #define V_DIR_SEARCH_DEPTH  50
 
@@ -22,16 +23,16 @@
 typedef struct {
     uint8_t parent[MAX_LABELS + 1];
     uint8_t rank[MAX_LABELS + 1];
-} union_find_t;
+} UnionFind;
 
 /* ============================ 全局缓冲区 ============================ */
 
-static uint8_t g_label_img[IMG_H][IMG_W];
-static component_info_t g_components[MAX_LABELS + 1];
-static marker_point_t g_contour[MAX_CONTOUR];
-static marker_point_t g_hull[MAX_HULL];
-static uint16_t g_contour_len;
-static uint16_t g_hull_len;
+static uint8_t label_img[IMG_H][IMG_W];
+static component_info_t components[MAX_LABELS + 1];
+static marker_point_t contour[MAX_CONTOUR];
+static marker_point_t hull[MAX_HULL];
+static uint16_t contour_len;
+static uint16_t hull_len;
 
 /* ============================ 辅助函数 ============================ */
 
@@ -71,14 +72,14 @@ static inline float compute_axis_ratio(const component_info_t *c) {
 
 /* ============================ 并查集（按秩合并优化） ============================ */
 
-static void union_find_init(union_find_t *uf) {
+static void uf_init(UnionFind *uf) {
     for (uint16_t i = 0; i <= MAX_LABELS; i++) {
         uf->parent[i] = (uint8_t)i;
         uf->rank[i] = 0;
     }
 }
 
-static uint8_t union_find_find(union_find_t *uf, uint8_t x) {
+static uint8_t uf_find(UnionFind *uf, uint8_t x) {
     uint8_t root = x;
     while (uf->parent[root] != root) {
         root = uf->parent[root];
@@ -91,11 +92,11 @@ static uint8_t union_find_find(union_find_t *uf, uint8_t x) {
     return root;
 }
 
-static void union_find_union(union_find_t *uf, uint8_t a, uint8_t b) {
-    uint8_t ra = union_find_find(uf, a);
-    uint8_t rb = union_find_find(uf, b);
+static void uf_union(UnionFind *uf, uint8_t a, uint8_t b) {
+    uint8_t ra = uf_find(uf, a);
+    uint8_t rb = uf_find(uf, b);
     if (ra == rb) return;
-
+    
     if (uf->rank[ra] < uf->rank[rb]) {
         uf->parent[ra] = rb;
     } else if (uf->rank[ra] > uf->rank[rb]) {
@@ -106,36 +107,36 @@ static void union_find_union(union_find_t *uf, uint8_t a, uint8_t b) {
     }
 }
 
-static void union_find_flatten(union_find_t *uf) {
+static void uf_flatten(UnionFind *uf) {
     for (uint16_t i = 1; i <= MAX_LABELS; i++) {
-        uf->parent[i] = union_find_find(uf, (uint8_t)i);
+        uf->parent[i] = uf_find(uf, (uint8_t)i);
     }
 }
 
 /* ============================ 连通组件标记（优化版） ============================ */
 
-static uint16_t label_components(uint8_t binary_img[IMG_H][IMG_W], detection_result_t *res) {
-    union_find_t uf;
-    union_find_init(&uf);
+static uint16_t label_components(detection_result_t *res, uint8_t binary_img[IMG_H][IMG_W]) {
+    UnionFind uf;
+    uf_init(&uf);
     
     uint16_t next_label = 1;
     bool overflow = false;
     
-    memset(g_label_img, 0, sizeof(g_label_img));
+    memset(label_img, 0, sizeof(label_img));
     
     for (int16_t y = 0; y < IMG_H; y++) {
         for (int16_t x = 0; x < IMG_W; x++) {
             if (binary_img[y][x] == 0) continue;
             
             uint8_t neighbors[4], cnt = 0;
-            if (x > 0 && y > 0 && g_label_img[y-1][x-1]) neighbors[cnt++] = g_label_img[y-1][x-1];
-            if (y > 0 && g_label_img[y-1][x]) neighbors[cnt++] = g_label_img[y-1][x];
-            if (x < IMG_W-1 && y > 0 && g_label_img[y-1][x+1]) neighbors[cnt++] = g_label_img[y-1][x+1];
-            if (x > 0 && g_label_img[y][x-1]) neighbors[cnt++] = g_label_img[y][x-1];
+            if (x > 0 && y > 0 && label_img[y-1][x-1]) neighbors[cnt++] = label_img[y-1][x-1];
+            if (y > 0 && label_img[y-1][x]) neighbors[cnt++] = label_img[y-1][x];
+            if (x < IMG_W-1 && y > 0 && label_img[y-1][x+1]) neighbors[cnt++] = label_img[y-1][x+1];
+            if (x > 0 && label_img[y][x-1]) neighbors[cnt++] = label_img[y][x-1];
             
             if (cnt == 0) {
                 if (next_label < MAX_LABELS) {
-                    g_label_img[y][x] = next_label++;
+                    label_img[y][x] = next_label++;
                 } else {
                     overflow = true;
                 }
@@ -144,42 +145,42 @@ static uint16_t label_components(uint8_t binary_img[IMG_H][IMG_W], detection_res
                 for (uint8_t i = 1; i < cnt; i++) {
                     if (neighbors[i] < min_label) min_label = neighbors[i];
                 }
-                g_label_img[y][x] = min_label;
+                label_img[y][x] = min_label;
                 for (uint8_t i = 0; i < cnt; i++) {
-                    if (neighbors[i] != min_label) union_find_union(&uf, min_label, neighbors[i]);
+                    if (neighbors[i] != min_label) uf_union(&uf, min_label, neighbors[i]);
                 }
             }
         }
     }
     
-    union_find_flatten(&uf);
-
+    uf_flatten(&uf);
+    
     static uint8_t remap[MAX_LABELS + 1];
     uint8_t new_label = 0;
     memset(remap, 0, sizeof(remap));
-
-    memset(&g_components[1], 0, MAX_LABELS * sizeof(component_info_t));
+    
+    memset(&components[1], 0, MAX_LABELS * sizeof(component_info_t));
     for (uint16_t i = 1; i <= MAX_LABELS; i++) {
-        g_components[i].bbox_xmin = IMG_W;
-        g_components[i].bbox_ymin = IMG_H;
-        g_components[i].bbox_xmax = -1;
-        g_components[i].bbox_ymax = -1;
+        components[i].bbox_xmin = IMG_W;
+        components[i].bbox_ymin = IMG_H;
+        components[i].bbox_xmax = -1;
+        components[i].bbox_ymax = -1;
     }
     
     for (int16_t y = 0; y < IMG_H; y++) {
         for (int16_t x = 0; x < IMG_W; x++) {
-            uint8_t lbl = g_label_img[y][x];
+            uint8_t lbl = label_img[y][x];
             if (lbl == 0) continue;
-
+            
             uint8_t root = uf.parent[lbl];
             if (remap[root] == 0) {
                 if (new_label < MAX_LABELS) remap[root] = ++new_label;
                 else continue;
             }
             uint8_t new_lbl = remap[root];
-            g_label_img[y][x] = new_lbl;
-
-            component_info_t *c = &g_components[new_lbl];
+            label_img[y][x] = new_lbl;
+            
+            component_info_t *c = &components[new_lbl];
             c->area++;
             c->sum_x += x;
             c->sum_y += y;
@@ -192,9 +193,9 @@ static uint16_t label_components(uint8_t binary_img[IMG_H][IMG_W], detection_res
             if (y > c->bbox_ymax) c->bbox_ymax = y;
         }
     }
-
+    
     for (uint16_t i = 1; i <= new_label; i++) {
-        g_components[i].valid = (g_components[i].area >= MIN_VALID_AREA);
+        components[i].valid = (components[i].area >= MIN_VALID_AREA);
     }
     
     res->label_overflow = overflow;
@@ -220,14 +221,14 @@ static inline int8_t get_back_dir(int16_t cur_x, int16_t cur_y, int16_t prev_x, 
 }
 
 static uint16_t trace_contour(uint8_t label, marker_point_t *out_pts) {
-    component_info_t *c = &g_components[label];
+    component_info_t *c = &components[label];
     int16_t start_x = -1, start_y = -1;
     bool check_left_edge = true;
     
     for (int16_t y = c->bbox_ymin; y <= c->bbox_ymax && start_x < 0; y++) {
         for (int16_t x = c->bbox_xmin; x <= c->bbox_xmax; x++) {
-            if (g_label_img[y][x] == label) {
-                if (!check_left_edge || x == 0 || g_label_img[y][x-1] != label) {
+            if (label_img[y][x] == label) {
+                if (!check_left_edge || x == 0 || label_img[y][x-1] != label) {
                     start_x = x;
                     start_y = y;
                     break;
@@ -261,7 +262,7 @@ static uint16_t trace_contour(uint8_t label, marker_point_t *out_pts) {
             int16_t nx = cur_x + dx8[dir];
             int16_t ny = cur_y + dy8[dir];
             
-            if (nx >= 0 && nx < IMG_W && ny >= 0 && ny < IMG_H && g_label_img[ny][nx] == label) {
+            if (nx >= 0 && nx < IMG_W && ny >= 0 && ny < IMG_H && label_img[ny][nx] == label) {
                 prev_x = cur_x;
                 prev_y = cur_y;
                 cur_x = nx;
@@ -384,24 +385,34 @@ static bool is_circle(component_info_t *c) {
     return compute_axis_ratio(c) >= CIRCLE_AXIS_RATIO;
 }
 
-static bool is_v_shape(uint16_t label, float *out_roundness) {
-    component_info_t *c = &g_components[label];
+static float compute_contour_area(marker_point_t *pts, uint16_t n) {
+    if (n < 3) return 0.0f;
+    int32_t area2 = 0;
+    for (uint16_t i = 0; i < n; i++) {
+        uint16_t j = (i + 1) % n;
+        area2 += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
+    }
+    return fabsf((float)area2) * 0.5f;
+}
 
+static bool is_v_shape(uint16_t label, float *out_roundness) {
+    component_info_t *c = &components[label];
+    
     if (c->area < V_AREA_MIN || c->area > V_AREA_MAX) return false;
     if (compute_axis_ratio(c) < V_AXIS_RATIO_MIN) return false;
-
-    g_contour_len = trace_contour((uint8_t)label, g_contour);
-    if (g_contour_len < 3) return false;
-
-    convex_hull(g_contour, g_contour_len, g_hull, &g_hull_len);
-    if (g_hull_len < V_HULL_PTS_MIN || g_hull_len > V_HULL_PTS_MAX) return false;
-
-    float hull_area = compute_hull_area(g_hull, g_hull_len);
-    float perimeter = compute_perimeter(g_contour, g_contour_len);
     
-    *out_roundness = (perimeter > 0.001f) ? (4.0f * 3.14159f * hull_area) / (perimeter * perimeter) : 0.0f;
+    contour_len = trace_contour((uint8_t)label, contour);
+    if (contour_len < 3) return false;
     
-    return (*out_roundness <= V_MIXED_ROUNDNESS);
+    convex_hull(contour, contour_len, hull, &hull_len);
+    if (hull_len < V_HULL_PTS_MIN || hull_len > V_HULL_PTS_MAX) return false;
+    
+    float contour_area = compute_contour_area(contour, contour_len);
+    float perimeter = compute_perimeter(contour, contour_len);
+    
+    *out_roundness = (perimeter > 0.001f) ? (4.0f * 3.14159f * contour_area) / (perimeter * perimeter) : 0.0f;
+    
+    return (*out_roundness <= V_ROUNDNESS_MAX);
 }
 
 /* ============================ V形方向计算 ============================ */
@@ -444,7 +455,7 @@ static void compute_v_direction(
                 int16_t py = (int16_t)roundf(mid_y + sign * d * perp_dy);
                 
                 if (px >= bbox_xmin && px <= bbox_xmax && py >= bbox_ymin && py <= bbox_ymax) {
-                    if (g_label_img[py][px] == label) {
+                    if (label_img[py][px] == label) {
                         if (d > max_dist) {
                             max_dist = d;
                             best_mid_x = mid_x;
@@ -488,17 +499,18 @@ static void compute_v_direction(
 static uint16_t sort_by_area(uint16_t num_labels, uint16_t *indices) {
     uint16_t count = 0;
     for (uint16_t i = 1; i <= num_labels; i++) {
-        if (g_components[i].valid) indices[count++] = i;
+        if (components[i].valid) indices[count++] = i;
     }
-
-    for (uint16_t i = 0; i < count; i++) {
-        for (uint16_t j = i + 1; j < count; j++) {
-            if (g_components[indices[i]].area < g_components[indices[j]].area) {
-                uint16_t tmp = indices[i];
-                indices[i] = indices[j];
-                indices[j] = tmp;
-            }
+    
+    for (uint16_t i = 1; i < count; i++) {
+        uint16_t key = indices[i];
+        int16_t j = (int16_t)i - 1;
+        
+        while (j >= 0 && components[indices[j]].area < components[key].area) {
+            indices[j + 1] = indices[j];
+            j--;
         }
+        indices[j + 1] = key;
     }
     return count;
 }
@@ -507,8 +519,8 @@ static uint16_t sort_by_area(uint16_t num_labels, uint16_t *indices) {
 
 detection_result_t marker_detect(uint8_t binary_img[IMG_H][IMG_W]) {
     detection_result_t result = {0};
-
-    uint16_t num_labels = label_components(binary_img, &result);
+    
+    uint16_t num_labels = label_components(&result, binary_img);
     if (num_labels == 0) return result;
     
     uint16_t sorted_indices[MAX_LABELS];
@@ -516,8 +528,8 @@ detection_result_t marker_detect(uint8_t binary_img[IMG_H][IMG_W]) {
     
     for (uint16_t i = 0; i < count; i++) {
         uint16_t label = sorted_indices[i];
-        component_info_t *c = &g_components[label];
-
+        component_info_t *c = &components[label];
+        
         if (result.v_found) {
             if (is_circle(c) && result.circle_count < MAX_LABELS) {
                 result.circles[result.circle_count++] = (marker_point_t){
@@ -527,27 +539,27 @@ detection_result_t marker_detect(uint8_t binary_img[IMG_H][IMG_W]) {
             }
             continue;
         }
-
+        
         float roundness;
         if (is_v_shape(label, &roundness)) {
             result.v_found = true;
             result.v_center_x = (int16_t)(c->sum_x / c->area);
             result.v_center_y = (int16_t)(c->sum_y / c->area);
-
+            
             compute_v_direction(
-                g_hull, g_hull_len,
+                hull, hull_len,
                 result.v_center_x, result.v_center_y,
                 (uint8_t)label,
                 c->bbox_xmin, c->bbox_xmax,
                 c->bbox_ymin, c->bbox_ymax,
                 &result.v_dir_x, &result.v_dir_y
             );
-
-            result.v_hull_len = g_hull_len;
-            memcpy(result.v_hull, g_hull, g_hull_len * sizeof(marker_point_t));
-
-            result.v_contour_len = g_contour_len;
-            memcpy(result.v_contour, g_contour, g_contour_len * sizeof(marker_point_t));
+            
+            result.v_hull_len = hull_len;
+            memcpy(result.v_hull, hull, hull_len * sizeof(marker_point_t));
+            
+            result.v_contour_len = contour_len;
+            memcpy(result.v_contour, contour, contour_len * sizeof(marker_point_t));
         } else if (is_circle(c) && result.circle_count < MAX_LABELS) {
             result.circles[result.circle_count++] = (marker_point_t){
                 (int16_t)(c->sum_x / c->area),
@@ -555,30 +567,6 @@ detection_result_t marker_detect(uint8_t binary_img[IMG_H][IMG_W]) {
             };
         }
     }
-
+    
     return result;
-}
-
-/* ============================ 结果打印函数 ============================ */
-
-void marker_detection_print_result(const detection_result_t *result) {
-    if (result->v_found) {
-        printf("[Marker] V-shape found at (%d, %d), dir=(%d, %d)\n",
-               result->v_center_x, result->v_center_y,
-               result->v_dir_x, result->v_dir_y);
-    } else {
-        printf("[Marker] V-shape not found\n");
-    }
-
-    if (result->circle_count > 0) {
-        printf("[Marker] Found %d circles: ", result->circle_count);
-        for (uint16_t i = 0; i < result->circle_count; i++) {
-            printf("(%d,%d) ", result->circles[i].x, result->circles[i].y);
-        }
-        printf("\n");
-    }
-
-    if (result->label_overflow) {
-        printf("[Marker] Warning: label overflow\n");
-    }
 }

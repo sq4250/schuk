@@ -85,17 +85,8 @@ void balance_control_loop(void)
 
         tick_pitch_speed = 0;
 
-        // 从摄像头读取位置偏移量作为速度环输入（实际是位置环）
-        RegionInfo region;
-        if (shared_image_region_read(&region, NULL) && region.found)
-        {
-            balance_controller.actual_pitch_speed = region.offset_y;
-        }
-        else
-        {
-            balance_controller.actual_pitch_speed = 0;
-        }
-        printf("%f\n", balance_controller.actual_pitch_speed);
+        // 速度环反馈量置零
+        balance_controller.actual_pitch_speed = 0;
         
         balance_controller.err_pitch_speed = balance_controller.target_pitch_speed - balance_controller.actual_pitch_speed;
         raw_d_err = balance_controller.err_pitch_speed - balance_controller.pitch_speed_controller.last_error;
@@ -163,16 +154,7 @@ void balance_control_loop(void)
 
         tick_roll_speed = 0;
 
-        // 从摄像头读取位置偏移量作为速度环输入（实际是位置环）
-        RegionInfo region;
-        if (shared_image_region_read(&region, NULL) && region.found)
-        {
-            balance_controller.actual_roll_speed = filter_lp1_calc(&balance_controller.roll_speed_lpf, (float)region.offset_x);
-        }
-        else
-        {
-            balance_controller.actual_roll_speed = 0;
-        }
+        balance_controller.actual_roll_speed = 0;
 
         balance_controller.err_roll_speed = balance_controller.target_roll_speed - balance_controller.actual_roll_speed;
         raw_d_err = balance_controller.err_roll_speed - balance_controller.roll_speed_controller.last_error;

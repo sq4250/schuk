@@ -3,6 +3,7 @@
 
 #include "zf_common_typedef.h"
 #include "imu.h"
+#include "shared_memory.h"
 
 typedef struct
 {
@@ -45,5 +46,8 @@ euler_angle_t attitude_get_angle_bias(void);
 
 // 获取本轮姿态解算使用的 IMU 数据
 imu_data_t attitude_get_imu_data(void);
+
+// 共享内存声明
+SHARED_MEMORY_DECLARE(euler_angle_t, attitude);
 
 #endif

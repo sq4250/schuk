@@ -44,123 +44,136 @@ static inline void shared_mem_barrier(void)
     __DMB();
 }
 
-// ======================== 内部拷贝 ========================
-static void shared_mem_write_bytes_internal(volatile void *addr, const void *src, uint32 size)
+// ======================== 三缓冲写入（生产者）========================
+void shared_mem_write_triple_buffer(volatile uint32 *write_idx_addr,
+                                    volatile uint32 *latest_idx_addr,
+                                    volatile uint32 *read_idx_addr,
+                                    volatile void *buffer0_addr,
+                                    volatile void *buffer1_addr,
+                                    volatile void *buffer2_addr,
+                                    const void *src,
+                                    uint32 size)
 {
     const uint8 *src_bytes;
     volatile uint8 *dst_bytes;
     uint32 index;
+    uint32 write_idx;
+    uint32 old_latest;
 
-    if ((addr == NULL) || (src == NULL) || (size == 0u))
+    if ((write_idx_addr == NULL) || (latest_idx_addr == NULL) || (read_idx_addr == NULL)
+        || (buffer0_addr == NULL) || (buffer1_addr == NULL) || (buffer2_addr == NULL)
+        || (src == NULL) || (size == 0u))
     {
         return;
     }
 
-    src_bytes = (const uint8 *)src;
-    dst_bytes = (volatile uint8 *)addr;
+    // 读取当前写入索引
+    write_idx = *write_idx_addr;
 
+    // 选择目标buffer
+    if (write_idx == 0u)
+    {
+        dst_bytes = (volatile uint8 *)buffer0_addr;
+    }
+    else if (write_idx == 1u)
+    {
+        dst_bytes = (volatile uint8 *)buffer1_addr;
+    }
+    else
+    {
+        dst_bytes = (volatile uint8 *)buffer2_addr;
+    }
+
+    src_bytes = (const uint8 *)src;
+
+    // 写入数据
     for (index = 0u; index < size; ++index)
     {
         dst_bytes[index] = src_bytes[index];
     }
 
     shared_mem_barrier();
-    shared_mem_clean_addr(addr, size);
+    shared_mem_clean_addr((volatile void *)dst_bytes, size);
+
+    // 交换：把写完的buffer变成latest，把旧的latest变成新的write
+    old_latest = *latest_idx_addr;
+
+    *latest_idx_addr = write_idx;  // 发布新数据
+    shared_mem_barrier();
+    shared_mem_clean_addr((volatile void *)latest_idx_addr, (uint32)sizeof(uint32));
+
+    *write_idx_addr = old_latest;  // 下次写入用旧的latest buffer
+    shared_mem_barrier();
+    shared_mem_clean_addr((volatile void *)write_idx_addr, (uint32)sizeof(uint32));
 }
 
-static void shared_mem_read_bytes_internal(const volatile void *addr, void *dst, uint32 size)
+// ======================== 三缓冲读取（消费者）========================
+bool shared_mem_read_triple_buffer(volatile uint32 *write_idx_addr,
+                                   volatile uint32 *latest_idx_addr,
+                                   volatile uint32 *read_idx_addr,
+                                   const volatile void *buffer0_addr,
+                                   const volatile void *buffer1_addr,
+                                   const volatile void *buffer2_addr,
+                                   void *dst,
+                                   uint32 size)
 {
     const volatile uint8 *src_bytes;
     uint8 *dst_bytes;
     uint32 index;
+    uint32 latest_idx;
+    uint32 read_idx;
+    uint32 old_read;
 
-    if ((addr == NULL) || (dst == NULL) || (size == 0u))
+    if ((write_idx_addr == NULL) || (latest_idx_addr == NULL) || (read_idx_addr == NULL)
+        || (buffer0_addr == NULL) || (buffer1_addr == NULL) || (buffer2_addr == NULL)
+        || (dst == NULL) || (size == 0u))
     {
-        return;
+        return false;
     }
 
-    shared_mem_invalidate_addr((volatile void *)addr, size);
+    // 读取latest索引
+    shared_mem_invalidate_addr((volatile void *)latest_idx_addr, (uint32)sizeof(uint32));
+    shared_mem_barrier();
+    latest_idx = *latest_idx_addr;
+
+    // 读取当前read索引
+    read_idx = *read_idx_addr;
+
+    // 判断是否有新数据
+    if (latest_idx == read_idx)
+    {
+        return false;  // 没有新数据
+    }
+
+    // 交换：把latest变成read，把旧的read变成新的latest（给生产者用）
+    old_read = read_idx;
+    *read_idx_addr = latest_idx;
+    *latest_idx_addr = old_read;
+
+    // 选择源buffer
+    if (latest_idx == 0u)
+    {
+        src_bytes = (const volatile uint8 *)buffer0_addr;
+    }
+    else if (latest_idx == 1u)
+    {
+        src_bytes = (const volatile uint8 *)buffer1_addr;
+    }
+    else
+    {
+        src_bytes = (const volatile uint8 *)buffer2_addr;
+    }
+
+    // 读取数据
+    shared_mem_invalidate_addr((volatile void *)src_bytes, size);
     shared_mem_barrier();
 
-    src_bytes = (const volatile uint8 *)addr;
     dst_bytes = (uint8 *)dst;
 
     for (index = 0u; index < size; ++index)
     {
         dst_bytes[index] = src_bytes[index];
     }
-}
 
-// ======================== latest-only 共享快照 ========================
-bool shared_mem_read_latest_bytes(const volatile uint32 *seq_addr,
-                                  const volatile void *data_addr,
-                                  void *dst,
-                                  uint32 size,
-                                  uint32 *seq_out)
-{
-    uint32 seq_begin;
-    uint32 seq_end;
-
-    if ((seq_addr == NULL) || (data_addr == NULL) || (dst == NULL) || (size == 0u))
-    {
-        return false;
-    }
-
-    do
-    {
-        shared_mem_invalidate_addr((volatile void *)seq_addr, (uint32)sizeof(uint32));
-        shared_mem_barrier();
-
-        seq_begin = *seq_addr;
-        if (0u == seq_begin)
-        {
-            return false;
-        }
-        if (seq_begin & 1u)
-        {
-            continue;
-        }
-
-        shared_mem_read_bytes_internal(data_addr, dst, size);
-        shared_mem_barrier();
-
-        shared_mem_invalidate_addr((volatile void *)seq_addr, (uint32)sizeof(uint32));
-        shared_mem_barrier();
-        seq_end = *seq_addr;
-    } while ((seq_begin != seq_end) || (seq_end & 1u));
-
-    if (seq_out != NULL)
-    {
-        *seq_out = seq_end;
-    }
-
-    return true;
-}
-
-void shared_mem_write_latest_bytes(volatile uint32 *seq_addr,
-                                   volatile void *data_addr,
-                                   const void *src,
-                                   uint32 size)
-{
-    uint32 current_seq;
-    uint32 next_seq;
-
-    if ((seq_addr == NULL) || (data_addr == NULL) || (src == NULL) || (size == 0u))
-    {
-        return;
-    }
-
-    current_seq = *seq_addr;
-    next_seq = (current_seq & ~1u) + 1u;
-
-    *seq_addr = next_seq;
-    shared_mem_barrier();
-    shared_mem_clean_addr((volatile void *)seq_addr, (uint32)sizeof(uint32));
-
-    shared_mem_write_bytes_internal(data_addr, src, size);
-
-    next_seq++;
-    *seq_addr = next_seq;
-    shared_mem_barrier();
-    shared_mem_clean_addr((volatile void *)seq_addr, (uint32)sizeof(uint32));
+    return true;  // 读到新数据
 }
