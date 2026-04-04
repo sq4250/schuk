@@ -58,5 +58,6 @@ imu_data_t attitude_get_imu_data(void);
 
 // 共享内存声明
 SHARED_MEMORY_DECLARE(euler_angle_t, attitude);
+SHARED_MEMORY_DECLARE(quaternion_t, attitude_quaternion);
 
 #endif

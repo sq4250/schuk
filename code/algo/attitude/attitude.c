@@ -9,6 +9,7 @@
 
 // 定义共享内存对象
 SHARED_MEMORY_DEFINE(euler_angle_t, attitude);
+SHARED_MEMORY_DEFINE(quaternion_t, attitude_quaternion);
 
 static euler_angle_t g_euler_angle;
 static quaternion_t g_quaternion = {1.0f, 0.0f, 0.0f, 0.0f};
@@ -85,7 +86,8 @@ void attitude_cal(void)
     g_euler_angle.yaw   = RAD_TO_DEG_F * atan2f(q1 * q2 + q0 * q3, 0.5f - q2 * q2 - q3 * q3);
 
     // 3. 写入共享内存
-    shared_attitude_write(&g_euler_angle);
+    // shared_attitude_write(&g_euler_angle);
+    // shared_attitude_quaternion_write(&g_quaternion);
 }
 
 const quaternion_t* attitude_get_quaternion(void)

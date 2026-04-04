@@ -76,10 +76,17 @@ typedef struct {
     bool label_overflow;
 } detection_result_t;
 
+typedef struct {
+    bool valid;
+    int16_t x;
+    int16_t y;
+} target_point_t;
+
 /* ============================ 函数声明 ============================ */
 
 detection_result_t marker_detect(uint8_t binary_img[IMG_H][IMG_W]);
-
+void marker_draw_v_shape(const detection_result_t *result);
 SHARED_MEMORY_DECLARE(detection_result_t, detection_result);
+SHARED_MEMORY_DECLARE(target_point_t, target_point);
 
 #endif /* MARKER_DETECTION_H */

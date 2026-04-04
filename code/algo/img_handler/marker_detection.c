@@ -11,10 +11,13 @@
  */
 
 #include "marker_detection.h"
+#include "zf_common_font.h"
+#include "zf_device_tft180.h"
 #include <string.h>
 #include <math.h>
 
 SHARED_MEMORY_DEFINE(detection_result_t, detection_result);
+SHARED_MEMORY_DEFINE(target_point_t, target_point);
 
 #define V_DIR_SEARCH_DEPTH  50
 
@@ -569,4 +572,77 @@ detection_result_t marker_detect(uint8_t binary_img[IMG_H][IMG_W]) {
     }
     
     return result;
+}
+
+void marker_draw_v_shape(const detection_result_t *result)
+{
+    if (!result->v_found)
+        return;
+
+    // 计算显示坐标（缩放）
+    int16_t display_x = (result->v_center_x * 160) / IMG_W;
+    int16_t display_y = (result->v_center_y * 128) / IMG_H;
+
+    // 边界检查
+    if (display_x >= 0 && display_x < 160 && display_y >= 0 && display_y < 128)
+    {
+        // 绘制V形中心
+        tft180_draw_point(display_x, display_y, RGB565_GREEN);
+
+        // 绘制方向箭头（带边界检查）
+        int16_t end_x = display_x + (result->v_dir_x * 20) / 1000;
+        int16_t end_y = display_y + (result->v_dir_y * 20) / 1000;
+
+        // 限制箭头终点在屏幕范围内
+        if (end_x < 0) end_x = 0;
+        if (end_x >= 160) end_x = 159;
+        if (end_y < 0) end_y = 0;
+        if (end_y >= 128) end_y = 127;
+
+        tft180_draw_line(display_x, display_y, end_x, end_y, RGB565_GREEN);
+    }
+
+    // 绘制V形凸包
+    if (result->v_hull_len >= 3)
+    {
+        for (uint16_t i = 0; i < result->v_hull_len; i++)
+        {
+            uint16_t next_i = (i + 1) % result->v_hull_len;
+
+            // 计算凸包边的两个端点（缩放）
+            int16_t x1 = (result->v_hull[i].x * 160) / IMG_W;
+            int16_t y1 = (result->v_hull[i].y * 128) / IMG_H;
+            int16_t x2 = (result->v_hull[next_i].x * 160) / IMG_W;
+            int16_t y2 = (result->v_hull[next_i].y * 128) / IMG_H;
+
+            // 边界检查
+            if (x1 >= 0 && x1 < 160 && y1 >= 0 && y1 < 128 &&
+                x2 >= 0 && x2 < 160 && y2 >= 0 && y2 < 128)
+            {
+                tft180_draw_line(x1, y1, x2, y2, RGB565_BLUE);
+            }
+        }
+    }
+
+    // 绘制V形轮廓
+    if (result->v_contour_len >= 2)
+    {
+        for (uint16_t i = 0; i < result->v_contour_len; i++)
+        {
+            uint16_t next_i = (i + 1) % result->v_contour_len;
+
+            // 计算轮廓边的两个端点（缩放）
+            int16_t x1 = (result->v_contour[i].x * 160) / IMG_W;
+            int16_t y1 = (result->v_contour[i].y * 128) / IMG_H;
+            int16_t x2 = (result->v_contour[next_i].x * 160) / IMG_W;
+            int16_t y2 = (result->v_contour[next_i].y * 128) / IMG_H;
+
+            // 边界检查
+            if (x1 >= 0 && x1 < 160 && y1 >= 0 && y1 < 128 &&
+                x2 >= 0 && x2 < 160 && y2 >= 0 && y2 < 128)
+            {
+                tft180_draw_line(x1, y1, x2, y2, RGB565_RED);
+            }
+        }
+    }
 }

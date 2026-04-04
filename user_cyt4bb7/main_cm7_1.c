@@ -7,9 +7,7 @@
 #include "zf_device_mt9v03x.h"
 #include "init.h"
 #include "image_process.h"
-#include "shared_memory.h"
 #include "marker_detection.h"
-#include "attitude.h"
 
 int main(void)
 {
@@ -21,27 +19,36 @@ int main(void)
     SYS_LOGI("CM7_1", "init done");
 
     detection_result_t img_result;
-    euler_angle_t attitude_data;
+    target_point_t target_point = {0};
 
-    uint32_t counter = 0;
     while (true)
     {
-        if(mt9v03x_finish_flag) {
+        if(mt9v03x_finish_flag)
+        {
+            // 显示灰度图像（可选）
+            #if 1
+            tft180_show_gray_image(0, 0, (const uint8 *)mt9v03x_image, MT9V03X_W, MT9V03X_H,
+                                  tft180_width_max, tft180_height_max, 0);
+            #endif
+            // 1. 图像二值化
             image_binary((uint8 *)mt9v03x_image, MT9V03X_W, MT9V03X_H, BINARY_THRESHOLD);
             img_result = marker_detect((uint8_t (*)[IMG_W])mt9v03x_image);
 
-            shared_detection_result_write(&img_result);
-
-            // 读取姿态数据
-            if (shared_attitude_read(&attitude_data))
+            // 2. 仅发布目标点给 CM7_0，姿态修正放在 0 核执行
+            target_point.valid = img_result.v_found;
+            if (img_result.v_found)
             {
-                // 转换为以图像中心为原点的坐标系
-                int16_t x = img_result.v_center_x - (IMG_W / 2);
-                int16_t y = (IMG_H / 2) - img_result.v_center_y;
-
-                // 输出结果
-                printf("%d,%d,%.2f,%.2f\n", x, y, attitude_data.roll, attitude_data.pitch);
+                target_point.x = img_result.v_center_x - 94; // 图像中心校准
+                target_point.y = img_result.v_center_y - 60;
             }
+            else
+            {
+                target_point.x = 0;
+                target_point.y = 0;
+            }
+            shared_target_point_write(&target_point);
+
+    
 
             mt9v03x_finish_flag = 0;
         }
