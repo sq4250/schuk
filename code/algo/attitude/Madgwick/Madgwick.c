@@ -122,16 +122,17 @@ static float Madgwick_invSqrt(float x)
 // ============================================================================
 static void madgwick_init_op(void) { MadgwickAHRS_init(); }
 static void madgwick_update_op(imu_data_t data) { MadgwickAHRS_update(data); }
-static float madgwick_get_roll_op(void) { return MadgwickAHRS_get_roll(); }
-static float madgwick_get_pitch_op(void) { return MadgwickAHRS_get_pitch(); }
-static float madgwick_get_yaw_op(void) { return MadgwickAHRS_get_yaw(); }
+static void madgwick_get_quaternion_op(float *q) {
+    q[0] = s_madgwickAHRS_info.q0;
+    q[1] = s_madgwickAHRS_info.q1;
+    q[2] = s_madgwickAHRS_info.q2;
+    q[3] = s_madgwickAHRS_info.q3;
+}
 
 static const attitude_ops_t madgwick_ops = {
     .init = madgwick_init_op,
     .update = madgwick_update_op,
-    .get_roll = madgwick_get_roll_op,
-    .get_pitch = madgwick_get_pitch_op,
-    .get_yaw = madgwick_get_yaw_op
+    .get_quaternion = madgwick_get_quaternion_op
 };
 
 const attitude_ops_t* Madgwick_get_ops(void) { return &madgwick_ops; }

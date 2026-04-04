@@ -4,11 +4,14 @@
 #include "Mahony.h"
 #include "SFLP.h"
 #include "device_manager.h"
+#include "phys_const.h"
+#include <math.h>
 
 // 定义共享内存对象
 SHARED_MEMORY_DEFINE(euler_angle_t, attitude);
 
 static euler_angle_t g_euler_angle;
+static quaternion_t g_quaternion = {1.0f, 0.0f, 0.0f, 0.0f};
 static euler_angle_t g_euler_angle_bias = {0.0f, 0.0f, 0.0f};
 
 static const attitude_ops_t *current_ops = NULL;
@@ -66,13 +69,28 @@ void attitude_cal(void)
     // 1. 算法更新
     current_ops->update(data);
 
-    // 2. 角度读取 (尚未包含 bias)
-    g_euler_angle.roll = current_ops->get_roll();
-    g_euler_angle.pitch = current_ops->get_pitch();
-    g_euler_angle.yaw = current_ops->get_yaw();
+    // 2. 四元数读取
+    if (current_ops->get_quaternion) {
+        current_ops->get_quaternion((float*)&g_quaternion);
+    }
+    
+    // 3. 欧拉角转换 (保持同 EKF 逻辑一致，统一处理)
+    float q0 = g_quaternion.q0;
+    float q1 = g_quaternion.q1;
+    float q2 = g_quaternion.q2;
+    float q3 = g_quaternion.q3;
+
+    g_euler_angle.roll  = RAD_TO_DEG_F * atan2f(q0 * q1 + q2 * q3, 0.5f - q1 * q1 - q2 * q2);
+    g_euler_angle.pitch = RAD_TO_DEG_F * asinf(-2.0f * (q1 * q3 - q0 * q2));
+    g_euler_angle.yaw   = RAD_TO_DEG_F * atan2f(q1 * q2 + q0 * q3, 0.5f - q2 * q2 - q3 * q3);
 
     // 3. 写入共享内存
     shared_attitude_write(&g_euler_angle);
+}
+
+const quaternion_t* attitude_get_quaternion(void)
+{
+    return &g_quaternion;
 }
 
 float attitude_get_yaw(void)

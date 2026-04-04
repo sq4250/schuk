@@ -12,6 +12,14 @@ typedef struct
     float yaw;
 } euler_angle_t;
 
+typedef struct
+{
+    float q0;
+    float q1;
+    float q2;
+    float q3;
+} quaternion_t;
+
 typedef enum
 {
     ATTITUDE_EKF,
@@ -24,9 +32,7 @@ typedef enum
 typedef struct {
     void (*init)(void);
     void (*update)(imu_data_t data);
-    float (*get_roll)(void);
-    float (*get_pitch)(void);
-    float (*get_yaw)(void);
+    void (*get_quaternion)(float *q); // 输出四元数 q0, q1, q2, q3
 } attitude_ops_t;
 
 // 初始化姿态解算
@@ -34,6 +40,9 @@ void attitude_init(Attitude_algorithm algo);
 
 // 循环调用更新姿态
 void attitude_cal(void);
+
+// 获取四元数
+const quaternion_t* attitude_get_quaternion(void);
 
 // 获取校正后的输出姿态角
 float attitude_get_yaw(void);

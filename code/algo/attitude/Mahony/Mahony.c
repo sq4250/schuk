@@ -175,16 +175,17 @@ static void mahony_init_op(void) {
     }
 }
 static void mahony_update_op(imu_data_t data) { MahonyAHRS_update(data); }
-static float mahony_get_roll_op(void) { return MahonyAHRS_get_roll(); }
-static float mahony_get_pitch_op(void) { return MahonyAHRS_get_pitch(); }
-static float mahony_get_yaw_op(void) { return MahonyAHRS_get_yaw(); }
+static void mahony_get_quaternion_op(float *q) {
+    q[0] = s_mahonyAHRS_info.q0;
+    q[1] = s_mahonyAHRS_info.q1;
+    q[2] = s_mahonyAHRS_info.q2;
+    q[3] = s_mahonyAHRS_info.q3;
+}
 
 static const attitude_ops_t mahony_ops = {
     .init = mahony_init_op,
     .update = mahony_update_op,
-    .get_roll = mahony_get_roll_op,
-    .get_pitch = mahony_get_pitch_op,
-    .get_yaw = mahony_get_yaw_op
+    .get_quaternion = mahony_get_quaternion_op
 };
 
 const attitude_ops_t* Mahony_get_ops(void) { return &mahony_ops; }

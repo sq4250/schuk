@@ -540,16 +540,17 @@ static void ekf_init_op(void) {
     IMU_QuaternionEKF_Init(5, 20, 100, 0.9, 0.001f, 0);
 }
 static void ekf_update_op(imu_data_t data) { IMU_QuaternionEKF_Update(data); }
-static float ekf_get_roll_op(void) { return EKF_get_roll(); }
-static float ekf_get_pitch_op(void) { return EKF_get_pitch(); }
-static float ekf_get_yaw_op(void) { return EKF_get_yaw(); }
+static void ekf_get_quaternion_op(float *q) {
+    q[0] = QEKF_INS.q[0];
+    q[1] = QEKF_INS.q[1];
+    q[2] = QEKF_INS.q[2];
+    q[3] = QEKF_INS.q[3];
+}
 
 static const attitude_ops_t ekf_ops = {
     .init = ekf_init_op,
     .update = ekf_update_op,
-    .get_roll = ekf_get_roll_op,
-    .get_pitch = ekf_get_pitch_op,
-    .get_yaw = ekf_get_yaw_op
+    .get_quaternion = ekf_get_quaternion_op
 };
 
 const attitude_ops_t* EKF_get_ops(void) { return &ekf_ops; }
