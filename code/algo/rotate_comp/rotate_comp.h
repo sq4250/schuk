@@ -20,6 +20,9 @@ typedef struct {
     filter_bw2_t bw2_x;
     filter_bw2_t bw2_y;
 
+    filter_ab_t ab_x;
+    filter_ab_t ab_y;
+
     float dt;
 } rotate_comp_t;
 

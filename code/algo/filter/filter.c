@@ -122,3 +122,37 @@ float filter_bw2_calc(volatile filter_bw2_t *filter, float input)
 
     return out;
 }
+
+void filter_ab_init(volatile filter_ab_t *filter, float alpha, float beta, float dt) {
+    filter->alpha = alpha;
+    filter->beta = beta;
+    filter->dt = dt;
+    filter->pos = 0.0f;
+    filter->vel = 0.0f;
+}
+
+/**
+ * @brief Alpha-Beta 滤波计算
+ */
+float filter_ab_calc(volatile filter_ab_t *filter, float input) {
+    // 1. 预测当前时刻的状态 (基于上一时刻的位置和速度)
+    float pred_pos = filter->pos + (filter->vel * filter->dt);
+    
+    // 2. 计算残差 (测量值与预测值之差)
+    float residual = input - pred_pos;
+    
+    // 3. 修正状态
+    // 更新位置估计
+    filter->pos = pred_pos + (filter->alpha * residual);
+    // 更新速度估计 (注意 beta 作用在残差/dt 上)
+    filter->vel = filter->vel + (filter->beta * residual / filter->dt);
+    
+    return filter->pos;
+}
+
+/**
+ * @brief 获取当前估计的速度
+ */
+float filter_ab_get_vel(volatile filter_ab_t *filter) {
+    return filter->vel;
+}

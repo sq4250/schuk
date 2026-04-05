@@ -110,16 +110,20 @@ void target_point_update(void) {
     quaternion_t quat = *attitude_get_quaternion();
     transform_and_extract(quat, (float)rotate_comp.target_point.x, (float)rotate_comp.target_point.y, &rotate_comp.comp_point.x, &rotate_comp.comp_point.y);
 
-    rotate_comp.comp_point.x = filter_bw2_calc(&rotate_comp.bw2_x, rotate_comp.comp_point.x);
-    rotate_comp.comp_point.y = filter_bw2_calc(&rotate_comp.bw2_y, rotate_comp.comp_point.y);
+    // rotate_comp.comp_point.x = filter_bw2_calc(&rotate_comp.bw2_x, rotate_comp.comp_point.x);
+    // rotate_comp.comp_point.y = filter_bw2_calc(&rotate_comp.bw2_y, rotate_comp.comp_point.y);
+    rotate_comp.comp_point.x = filter_ab_calc(&rotate_comp.ab_x, rotate_comp.comp_point.x);
+    rotate_comp.comp_point.y = filter_ab_calc(&rotate_comp.ab_y, rotate_comp.comp_point.y);
 
-    if (rotate_comp.dt > 0.0f) {
-        rotate_comp.comp_vel.x = (rotate_comp.comp_point.x - rotate_comp.lst_comp_point.x) / rotate_comp.dt;
-        rotate_comp.comp_vel.y = (rotate_comp.comp_point.y - rotate_comp.lst_comp_point.y) / rotate_comp.dt;
-    } else {
-        rotate_comp.comp_vel.x = 0.0f;
-        rotate_comp.comp_vel.y = 0.0f;
-    }
+    rotate_comp.comp_vel.x = filter_ab_get_vel(&rotate_comp.ab_x);
+    rotate_comp.comp_vel.y = filter_ab_get_vel(&rotate_comp.ab_y);
+    // if (rotate_comp.dt > 0.0f) {
+    //     rotate_comp.comp_vel.x = (rotate_comp.comp_point.x - rotate_comp.lst_comp_point.x) / rotate_comp.dt;
+    //     rotate_comp.comp_vel.y = (rotate_comp.comp_point.y - rotate_comp.lst_comp_point.y) / rotate_comp.dt;
+    // } else {
+    //     rotate_comp.comp_vel.x = 0.0f;
+    //     rotate_comp.comp_vel.y = 0.0f;
+    // }
 
     rotate_comp.lst_comp_point = rotate_comp.comp_point;
 }
@@ -127,6 +131,9 @@ void target_point_update(void) {
 void rotate_comp_init(float sample_freq_hz, float cutoff_freq_hz, float dt_s) {
     filter_bw2_init(&rotate_comp.bw2_x, sample_freq_hz, cutoff_freq_hz);
     filter_bw2_init(&rotate_comp.bw2_y, sample_freq_hz, cutoff_freq_hz);
+
+    filter_ab_init(&rotate_comp.ab_x, sample_freq_hz, cutoff_freq_hz, dt_s);
+    filter_ab_init(&rotate_comp.ab_y, sample_freq_hz, cutoff_freq_hz, dt_s);
 
     rotate_comp.dt = dt_s;
 }
