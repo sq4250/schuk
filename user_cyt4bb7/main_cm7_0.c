@@ -40,12 +40,9 @@
 #include "zf_common_headfile.h"
 #include "receiver.h"
 #include "init.h"
-#include "image_process.h"
-#include "filter.h"
 #include "device_manager.h"
 #include "pmw3901.h"
 #include "marker_detection.h"
-#include "attitude.h"
 #include "rotate_comp.h"
 
 int main(void)
@@ -58,20 +55,12 @@ int main(void)
     SYS_LOGI("CM7_0", "init done");
 
     target_point_t target_point = {0};
-    quaternion_t quat = {0};
-
-    // 二阶巴特沃斯滤波器：先滤位移，再差分求速度
-    filter_bw2_t bw2_x = {0};
-    filter_bw2_t bw2_y = {0};
     const float sample_freq_hz = 50.0f;   // 20ms循环频率
     const float cutoff_freq_hz = 5.0f;    // 位移截止频率，先用 5Hz 作为折中值
     const float dt_s = 0.02f;
-    float last_x_f = 0.0f;
-    float last_y_f = 0.0f;
     static uint32 last_frame_tick = 0;
 
-    filter_bw2_init(&bw2_x, sample_freq_hz, cutoff_freq_hz);
-    filter_bw2_init(&bw2_y, sample_freq_hz, cutoff_freq_hz);
+    rotate_comp_init(sample_freq_hz, cutoff_freq_hz, dt_s);
 
     timer_init(TC_TIME2_CH0, TIMER_MS);
     timer_start(TC_TIME2_CH0);
@@ -87,31 +76,27 @@ int main(void)
             float frame_dt_ms = (last_frame_tick == 0) ? 0.0f : (float)frame_dt_tick;
             last_frame_tick = now_tick;
 
+            target_point_update();
+
             if (target_point.valid)
             {
-                quat = *attitude_get_quaternion();
-                float out_x = 0.0f;
-                float out_y = 0.0f;
-                transform_and_extract(quat, (float)target_point.x, (float)target_point.y, &out_x, &out_y);
-
-                float x_f = filter_bw2_calc(&bw2_x, out_x);
-                float y_f = filter_bw2_calc(&bw2_y, out_y);
-                float vx = (x_f - last_x_f) / dt_s;
-                float vy = (y_f - last_y_f) / dt_s;
-                last_x_f = x_f;
-                last_y_f = y_f;
-
-                // 输出：帧间隔(ms) + 滤波位移 + 差分速度
-                printf("%.2f,%d,%d,%.2f,%.2f,%.2f,%.2f\n", frame_dt_ms, target_point.x, target_point.y, x_f, y_f, vx, vy);
+                printf("%.2f,%d,%d,%.2f,%.2f,%.2f,%.2f\n",
+                       frame_dt_ms,
+                       target_point.x,
+                       target_point.y,
+                       rotate_comp_get_x(),
+                       rotate_comp_get_y(),
+                       rotate_comp_get_vx(),
+                       rotate_comp_get_vy());
             }
             else
             {
-                // 丢失目标时重置滤波状态，防止恢复目标时速度突跳
-                filter_bw2_init(&bw2_x, sample_freq_hz, cutoff_freq_hz);
-                filter_bw2_init(&bw2_y, sample_freq_hz, cutoff_freq_hz);
-                last_x_f = 0.0f;
-                last_y_f = 0.0f;
-                printf("%.2f,0,0,0,0,0,0\n", frame_dt_ms);
+                printf("%.2f,0,0,%.2f,%.2f,%.2f,%.2f\n",
+                       frame_dt_ms,
+                       rotate_comp_get_x(),
+                       rotate_comp_get_y(),
+                       rotate_comp_get_vx(),
+                       rotate_comp_get_vy());
             }
         }
 

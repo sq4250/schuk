@@ -1249,12 +1249,6 @@
             <group>
                 <name>img_handler</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\algo\img_handler\image_process.h</name>
-                </file>
-                <file>
                     <name>$PROJ_DIR$\..\..\code\algo\img_handler\marker_detection.c</name>
                 </file>
                 <file>
@@ -1618,6 +1612,9 @@
         </group>
         <group>
             <name>utils</name>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\utils\common.h</name>
+            </file>
             <file>
                 <name>$PROJ_DIR$\..\..\code\utils\phys_const.h</name>
             </file>

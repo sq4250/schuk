@@ -6,7 +6,6 @@
 #include "zf_device_tft180.h"
 #include "zf_device_mt9v03x.h"
 #include "init.h"
-#include "image_process.h"
 #include "marker_detection.h"
 
 int main(void)
@@ -34,12 +33,12 @@ int main(void)
             image_binary((uint8 *)mt9v03x_image, MT9V03X_W, MT9V03X_H, BINARY_THRESHOLD);
             img_result = marker_detect((uint8_t (*)[IMG_W])mt9v03x_image);
 
-            // 2. 仅发布目标点给 CM7_0，姿态修正放在 0 核执行
+            // 仅发布目标点给 CM7_0，姿态修正放在 0 核执行
             target_point.valid = img_result.v_found;
             if (img_result.v_found)
             {
-                target_point.x = img_result.v_center_x - 94; // 图像中心校准
-                target_point.y = img_result.v_center_y - 60;
+                target_point.x = img_result.v_center_x - 94; // 暂保留原校准值
+                target_point.y = img_result.v_center_y - 60; // 暂保留原校准值
             }
             else
             {
