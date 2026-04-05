@@ -23,6 +23,11 @@ typedef struct {
     filter_ab_t ab_x;
     filter_ab_t ab_y;
 
+    filter_median_t median_x;
+    filter_median_t median_y;
+
+    filter_bw2_t bw2_vel_x;
+    filter_bw2_t bw2_vel_y;
     float dt;
 } rotate_comp_t;
 

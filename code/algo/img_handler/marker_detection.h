@@ -24,18 +24,18 @@
 
 /* ============================ 检测参数 ============================ */
 
-#define BINARY_THRESHOLD    128
+#define BINARY_THRESHOLD    230
 #define MAX_LABELS          255
 #define MAX_CONTOUR         512
 #define MAX_HULL            MAX_CONTOUR
 
 #define MIN_VALID_AREA      10
-#define V_AREA_MIN          100
+#define V_AREA_MIN          50
 #define V_AREA_MAX          1500
 #define V_HULL_PTS_MIN      3
-#define V_HULL_PTS_MAX      20
-#define V_ROUNDNESS_MAX     0.65f
-#define V_AXIS_RATIO_MIN    0.4f
+#define V_HULL_PTS_MAX      30
+#define V_ROUNDNESS_MAX     0.55f
+#define V_AXIS_RATIO_MIN    0.45f
 #define CIRCLE_AREA_MIN     100
 #define CIRCLE_AREA_MAX     500
 #define CIRCLE_AXIS_RATIO   0.8f
