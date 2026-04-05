@@ -110,15 +110,15 @@ void target_point_update(void) {
 
     quaternion_t quat = *attitude_get_quaternion();
     // 先应用中值滤波消图像跳变
-    rotate_comp.target_point.x = (int16_t)filter_median_calc(&rotate_comp.median_x, (float)rotate_comp.target_point.x);
-    rotate_comp.target_point.y = (int16_t)filter_median_calc(&rotate_comp.median_y, (float)rotate_comp.target_point.y);
+    // rotate_comp.target_point.x = (int16_t)filter_median_calc(&rotate_comp.median_x, (float)rotate_comp.target_point.x);
+    // rotate_comp.target_point.y = (int16_t)filter_median_calc(&rotate_comp.median_y, (float)rotate_comp.target_point.y);
     
     // 补偿
     transform_and_extract(quat, rotate_comp.target_point.x, rotate_comp.target_point.y, &rotate_comp.comp_point.x, &rotate_comp.comp_point.y);
 
     // 巴特沃斯滤波消除高频噪声
-    // rotate_comp.comp_point.x = filter_bw2_calc(&rotate_comp.bw2_x, rotate_comp.comp_point.x);
-    // rotate_comp.comp_point.y = filter_bw2_calc(&rotate_comp.bw2_y, rotate_comp.comp_point.y);
+    rotate_comp.comp_point.x = filter_bw2_calc(&rotate_comp.bw2_x, rotate_comp.comp_point.x);
+    rotate_comp.comp_point.y = filter_bw2_calc(&rotate_comp.bw2_y, rotate_comp.comp_point.y);
 
     // Alpha-Beta 滤波器平滑输出并估计速度
     rotate_comp.comp_point.x = filter_ab_calc(&rotate_comp.ab_x, rotate_comp.comp_point.x);
@@ -146,8 +146,8 @@ void rotate_comp_init(float sample_freq_hz, float cutoff_freq_hz, float dt_s) {
     filter_bw2_init(&rotate_comp.bw2_x, 50, 5);
     filter_bw2_init(&rotate_comp.bw2_y, 50, 5);
 
-    filter_ab_init(&rotate_comp.ab_x, 0.5, 0.5, 0.02f);
-    filter_ab_init(&rotate_comp.ab_y, 0.5, 0.5, 0.02f);
+    filter_ab_init(&rotate_comp.ab_x, 0.7, 0.1, 0.02f);
+    filter_ab_init(&rotate_comp.ab_y, 0.7, 0.1, 0.02f);
 
     filter_median_init(&rotate_comp.median_x, 3);
     filter_median_init(&rotate_comp.median_y, 3);
