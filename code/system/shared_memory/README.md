@@ -1,257 +1,118 @@
 # 共享内存说明
 
-## 目标
+这个模块用于双核之间传递**结构体快照**。当前设计目标是：
 
-这个模块只负责一件事：在双核之间传递**业务共享数据**。
+- 读端尽可能获取一份**完整且最新的数据**
+- 在生产者与消费者频率不一致时避免读到半包
+- 允许跳过中间帧，但不要求保留全部历史数据
 
-当前统一采用 `latest-only` 语义：
+当前实现选择**三缓冲**而不是双缓冲，核心原因在于：三缓冲能够将“正在写入的数据”“当前最新可读的数据”“读端上一次消费的数据”明确分离，从而降低读写互相阻塞或覆盖的可能性，使状态切换更稳定、语义更清晰。
 
-1. 一个共享对象只有一个写端。
-2. 读端只关心“当前最新的完整值”。
-3. 中间旧值允许被直接覆盖。
-4. 如果业务需要历史数据，由读端自己在本地缓存。
-5. `printf/system_log` 不走这套接口，日志链路和业务共享内存分开。
+因此，这套实现更适合**单写端、单读端、只关心最新完整快照**的场景；如果业务要求“每一帧都必须处理”，那么当前三缓冲方案并不合适。
 
-这套语义适合姿态、估计量、状态量、传感器快照这类“只要最新值”的场景。
+当前实现依赖以下三个基础机制：
 
----
+1. 三缓冲切换
+2. cache clean / invalidate
+3. `__DMB()` 内存屏障
 
-## 文件
-
-当前目录只保留两个核心文件：
-
-```text
-shared_memory.h   对外接口、宏、使用入口
-shared_memory.c   底层实现（cache 同步、一致性校验）
-```
-
-也就是说，这个模块现在只保留“机制”，不再额外维护一套共享对象列表。
-具体共享对象应该定义在离业务最近的模块里。
+写端遵循“先写数据，再发布索引”的顺序；读端遵循“先确认最新索引，再读取对应 buffer”的顺序。因此，读端不会直接访问写端尚未完成写入的 buffer。
 
 ---
 
-## 核心接口
+## 使用样例
 
-见 [shared_memory.h](/C:/Users/31903/Desktop/Polit/project/code/system/shared_memory/shared_memory.h)：
+底层接口如下：
 
 ```c
-bool shared_mem_read_latest_bytes(...);
-void shared_mem_write_latest_bytes(...);
-
-SHARED_MEMORY_DECLARE(type, name)
-SHARED_MEMORY_DEFINE(type, name)
+bool shared_mem_read_triple_buffer(...);
+void shared_mem_write_triple_buffer(...);
 ```
 
-日常业务代码一般**不要直接调用** `shared_mem_read_latest_bytes()` / `shared_mem_write_latest_bytes()`。
-上层应该优先使用：
+上层通常不直接操作底层接口，而是通过宏生成共享对象：
 
 ```c
 SHARED_MEMORY_DECLARE(type, name)
 SHARED_MEMORY_DEFINE(type, name)
 ```
 
-生成出来的接口形态固定为：
+生成后的接口形态为：
 
 ```c
-bool shared_xxx_read(type *out_value, uint32 *seq_out);
+bool shared_xxx_read(type *out_value);
 void shared_xxx_write(const type *value);
 ```
 
-说明：
-
-1. `shared_xxx_write(...)`：发布一个新的最新快照。
-2. `shared_xxx_read(...)`：读取当前最新的完整快照。
-3. `seq_out` 可以传 `NULL`。
-4. 如果写端还从未发布过数据，`shared_xxx_read(...)` 会返回 `false`。
-
----
-
-## 推荐用法
-
-### 场景一：共享对象只在一个 `.c` 文件里使用
-
-这是最简单、也最推荐的方式。
-
-直接在这个 `.c` 文件里：
-
-1. 定义类型
-2. 定义共享对象
-3. 直接调用读写接口
-
-示例：
+下面是一个最小使用示例：
 
 ```c
-#include "shared_memory.h"
+typedef struct {
+    bool valid;
+    int16_t x;
+    int16_t y;
+} target_point_t;
 
-typedef struct
+SHARED_MEMORY_DECLARE(target_point_t, target_point);
+SHARED_MEMORY_DEFINE(target_point_t, target_point);
+```
+
+写端：
+
+```c
+shared_target_point_write(&target_point);
+```
+
+读端：
+
+```c
+target_point_t point;
+if (shared_target_point_read(&point))
 {
-    float roll;
-    float pitch;
-    float yaw;
-} shared_attitude_t;
-
-SHARED_MEMORY_DEFINE(shared_attitude_t, attitude)
-```
-
-这样会自动生成两个函数：
-
-```c
-bool shared_attitude_read(shared_attitude_t *out_value, uint32 *seq_out);
-void shared_attitude_write(const shared_attitude_t *value);
-```
-
-写端使用：
-
-```c
-shared_attitude_t att;
-
-att.roll = roll;
-att.pitch = pitch;
-att.yaw = yaw;
-shared_attitude_write(&att);
-```
-
-读端使用：
-
-```c
-shared_attitude_t att;
-
-if (shared_attitude_read(&att, NULL))
-{
-    // 这里拿到的是当前最新完整值
+    // 拿到一份新的完整目标点
 }
 ```
 
 ---
 
-### 场景二：共享对象要跨多个文件使用
+## 实现原理
 
-这时候建议拆成：
-
-1. 一个头文件：放类型定义和 `SHARED_MEMORY_DECLARE(...)`
-2. 一个 `.c` 文件：放 `SHARED_MEMORY_DEFINE(...)`
-
-例如：
-
-头文件：
+每个共享对象内部都维护三块 buffer 和三个索引：
 
 ```c
-// attitude_shared.h
-#ifndef _ATTITUDE_SHARED_H_
-#define _ATTITUDE_SHARED_H_
-
-#include "shared_memory.h"
-
 typedef struct
 {
-    float roll;
-    float pitch;
-    float yaw;
-} shared_attitude_t;
-
-SHARED_MEMORY_DECLARE(shared_attitude_t, attitude);
-
-#endif
+    uint32 write_idx;
+    uint32 latest_idx;
+    uint32 read_idx;
+    type buffer[3];
+} shared_xxx_payload_t;
 ```
 
-定义文件：
+各字段含义如下：
 
-```c
-// attitude_shared.c
-#include "attitude_shared.h"
+- `write_idx`：写端下一次写入的目标 buffer
+- `latest_idx`：当前最新且完整可读的数据所在 buffer
+- `read_idx`：读端上一次成功消费的数据所在 buffer
 
-SHARED_MEMORY_DEFINE(shared_attitude_t, attitude)
+写入流程可以概括为：
+
+```text
+1. 写端将数据写入 write_idx 指向的 buffer
+2. 执行 cache clean
+3. 将该 buffer 发布为新的 latest_idx
+4. 将旧的 latest_idx 回收为新的 write_idx
 ```
 
-之后其他文件只要：
+读取流程可以概括为：
 
-```c
-#include "attitude_shared.h"
+```text
+1. 比较 latest_idx 与 read_idx 是否相同
+2. 若不同，则说明存在新的完整数据
+3. 读端切换到 latest_idx 指向的 buffer
+4. 执行 invalidate cache 后拷出完整数据
+5. 返回 true
 ```
 
-就可以直接调用：
-
-```c
-shared_attitude_write(&att);
-shared_attitude_read(&att, NULL);
-```
+因此，读端获取的是“当前最新的一份完整数据”，而不是一个逐帧保序的消息队列。
 
 ---
-
-## `seq_out` 有什么用
-
-`shared_xxx_read(..., &seq)` 里的 `seq_out` 主要有两个用途：
-
-1. 判断这次读到的是不是一次“新发布”的数据。
-2. 统计自己中间跳过了多少次发布。
-
-如果业务只需要“拿最新值然后用”，那就直接传 `NULL`：
-
-```c
-shared_attitude_read(&att, NULL);
-```
-
-只有在你真的要做“新数据检测”时，才需要关心 `seq_out`。
-
----
-
-## 为什么这套是安全的
-
-这套 latest-only 方案不是简单的裸全局变量，而是做了完整的一致性处理：
-
-1. 共享对象被放到 `.system_shared_data` 段。
-2. 每个共享对象独占一个 cache line，并按 cache line 对齐补齐，避免不同共享对象互相污染。
-3. 写端发布顺序是：`seq 变奇数 -> 写 data -> seq 变偶数`。
-4. 读端会在读数据前后都检查 `seq`，防止读到半包。
-5. `shared_memory.c` 内部会显式做 `DCache clean/invalidate`，保证双核可见性。
-
-所以即便：
-
-1. 两个核心频率不一致
-2. 写端比读端快很多
-3. 读端会跳过很多中间值
-
-读端拿到的仍然是“当前最新的完整值”，而不是撕裂数据。
-
----
-
-## 适合什么场景
-
-适合：
-
-1. 姿态估计结果
-2. TOF 距离快照
-3. 速度/高度估计量
-4. 控制状态量
-5. 只关心最新值、不需要保序消费的数据
-
-不适合：
-
-1. 必须一条不漏消费的消息流
-2. 必须严格按时间顺序处理的命令队列
-3. 日志字节流
-
-这些场景应该使用别的机制，不要强行套这套 latest-only 共享快照。
-
----
-
-## 注意事项
-
-1. `SHARED_MEMORY_DEFINE(type, name)` 只能出现一次，因为它会真正定义共享对象实体。
-2. `SHARED_MEMORY_DECLARE(type, name)` 可以放在头文件里，供多个文件引用。
-3. 不要向上层暴露裸共享存储符号，上层只调用 `shared_xxx_read/write()`。
-4. 不要把日志链路混进业务共享内存。
-5. 如果将来某个业务需要“历史”，请在读取端自己缓存，不要改坏这套 latest-only 语义。
-
----
-
-## 当前建议
-
-后续新加的双核业务共享数据，统一按下面这个模式写：
-
-1. 定义业务类型
-2. 用 `SHARED_MEMORY_DECLARE/DEFINE` 生成接口
-3. 写端只负责 `shared_xxx_write(&data)`
-4. 读端只负责 `shared_xxx_read(&data, NULL)` 或 `shared_xxx_read(&data, &seq)`
-
-保持这个约定，代码会最简洁，也最不容易乱。

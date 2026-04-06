@@ -4,9 +4,9 @@
 
 这个驱动把 `VL53L0X/DL1A` 适配到了工程里的 `device_manager`。
 
-当前版本的设计思路比较简单：
+当前版本的设计思路是：
 
-- 只保留软件 I2C
+- 使用软件 I2C
 - 初始化返回一个普通的 `vl53l0x_obj_t`
 - 运行时统一通过 `device_handle_t *` 访问
 - 接口采用“更新”和“读取”分离的模式
@@ -16,13 +16,13 @@
 - 固定一个上下文负责 `vl53l0x_update()`
 - 其他地方只调用 `vl53l0x_read()`
 
-不要在多个中断里同时调用 `vl53l0x_update()`。
+不要在多个中断或多个上下文里同时调用 `vl53l0x_update()`。
 
 ## 对外接口
 
 头文件位置：
 
-`project/code/device/vl53l0x/vl53l0x.h`
+- [vl53l0x.h](code/device/vl53l0x/vl53l0x.h)
 
 ```c
 vl53l0x_obj_t vl53l0x_init(gpio_pin_enum scl_pin,
@@ -30,13 +30,13 @@ vl53l0x_obj_t vl53l0x_init(gpio_pin_enum scl_pin,
                            gpio_pin_enum xshut_pin);
 
 void vl53l0x_update(device_handle_t *handle);
-uint16 vl53l0x_read(device_handle_t *handle, uint8 *range_status);
+uint16 vl53l0x_read(device_handle_t *handle, uint8 *updated);
 void vl53l0x_int_handler(void);
 ```
 
 ## 对象结构
 
-当前 `vl53l0x_obj_t` 只保留了基础引脚配置和缓存数据：
+当前 `vl53l0x_obj_t` 保留引脚配置与最近一次缓存结果：
 
 ```c
 typedef struct
@@ -47,6 +47,7 @@ typedef struct
 
     volatile uint16 dis;
     volatile uint8 status;
+    volatile uint8 updated;
 } vl53l0x_obj_t;
 ```
 
@@ -55,6 +56,7 @@ typedef struct
 - `scl_pin`、`sda_pin`、`xshut_pin`：初始化时使用的引脚
 - `dis`：最近一次缓存的距离值，单位 mm
 - `status`：最近一次缓存状态
+- `updated`：是否有新的测距结果被刷新到缓存
 
 状态定义：
 
@@ -62,11 +64,11 @@ typedef struct
 - `VL53L0X_STATUS_NOT_READY`：当前还没有新的有效值
 - `VL53L0X_STATUS_HW_ERROR`：设备初始化失败，或者句柄无效
 
-## 使用方法
+## 当前接口语义
 
 ### 1. 初始化
 
-一般在 `system_device_init()` 中初始化，然后交给 `device_manager` 注册。
+一般在设备初始化阶段创建对象，再视项目需要交给 `device_manager` 注册。
 
 示例：
 
@@ -83,36 +85,41 @@ device_handle_t *vl53l0x_dev = device_get(DEVICE_VL53L0X);
 
 ### 2. 更新
 
-`vl53l0x_update()` 会真正访问传感器，通过软件 I2C 读取数据，并刷新对象里的缓存值。
+`vl53l0x_update()` 会真正访问传感器，通过软件 I2C 触发测距并刷新对象缓存。
 
 ```c
 vl53l0x_update(vl53l0x_dev);
 ```
 
-这个接口不返回值。更新结果会直接写入对象缓存，后续通过 `vl53l0x_read()` 读取。
+这个接口不返回距离值，更新结果会写入对象内部缓存。
 
 推荐：
 
-- 放在一个固定的周期中断里调用
-- 不要在多个中断里同时调用
+- 放在固定周期任务中调用
+- 不要在多个中断或多个任务里并发调用
 
 ### 3. 读取
 
-`vl53l0x_read()` 只读取缓存，不访问总线。
+`vl53l0x_read()` 读取的是最近一次缓存结果，不负责完整刷新总线数据。
 
 ```c
-uint8 status;
-uint16 dis = vl53l0x_read(vl53l0x_dev, &status);
+uint8 updated = 0;
+uint16 dis = vl53l0x_read(vl53l0x_dev, &updated);
 ```
 
-是否可用由 `status` 决定。
+其中：
 
-## 推荐的中断模型
+- 返回值 `dis` 是当前缓存距离
+- 第二参数 `updated` 表示这次读取前是否有新的缓存结果
+
+如果不关心这个标志，可以传 `NULL`。
+
+## 推荐的调用模型
 
 推荐分工：
 
-- 更新中断：只调用 `vl53l0x_update()`
-- 读取/打印/控制逻辑：只调用 `vl53l0x_read()`
+- 更新侧：周期性调用 `vl53l0x_update()`
+- 业务侧：通过 `vl53l0x_read()` 读取缓存结果
 
 示例：
 
@@ -133,13 +140,18 @@ void pit0_ch1_isr(void)
 }
 ```
 
-这和当前测试代码是一致的：
+这表示一种推荐接入方式，不代表当前仓库主线已经这样启用。
 
-- `project/user_cyt4bb7/cm7_0_isr.c`
-- `project/code/system/initial/init.c`
+## 当前项目中的接入状态
+
+- `DEVICE_VL53L0X` 已经在 `device_manager` 的设备 ID 中定义
+- `device_manager_t` 中也预留了 `vl53l0x_obj_t` 槽位
+- 但当前主线初始化代码 `init_cm7_0.c` / `init_cm7_1.c` 并没有实际启用 VL53L0X
+
+所以这份文档描述的是当前驱动能力与推荐接入方式，而不是当前主线运行时一定已经接上该传感器。
 
 ## 说明
 
-- `vl53l0x_read()` 是纯缓存读取。如果没有调用 `vl53l0x_update()`，数据不会变化。
-- 上层判断数据是否可用时，直接看 `status` 就够了。
-- 如果以后需要支持“多个消费者判断是否来了新样本”，更建议增加样本计数器，而不是再加一个单 bit 标志位。
+- `vl53l0x_read()` 读取的是缓存值；如果上层长期不调用 `vl53l0x_update()`，距离值不会刷新。
+- `updated` 适合给上层做“是否来了新样本”的判断。
+- 如果后续需要支持多个消费者独立判断新数据，单个 `updated` 标志可能不够，更适合改成样本计数或序号模型。

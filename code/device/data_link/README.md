@@ -13,6 +13,7 @@
 | `wifi_uart/` | WiFi 透传模块（UART 版） | UART + RTS 流控 |
 | `wireless_uart/` | 逐飞无线串口模块 | UART + RTS 流控 |
 | `wifi_spi/` | 逐飞 WiFi SPI 模块 | SPI 轮询 |
+| `uart_link/` | 通用 UART 数据链路 | UART |
 
 ---
 
@@ -104,7 +105,7 @@ printf("Hello from IMU: %.2f\n", data);
 ## 与 Device Manager 集成
 
 ```c
-// init.c
+// 设备初始化阶段示例
 wifi_spi_config_t comm_cfg = {
     .spi_index = SPI_3,
     // ...
@@ -116,4 +117,5 @@ device_manager_t manager = {
 };
 ```
 
-切换通信硬件后，receiver、printf 重定向等上层模块**完全不需要修改**。
+当前项目里 `printf_redirect` 主要绑定的是 `log_link`，`receiver` 则按具体接入方式绑定对应的 `data_link_t`。
+切换通信硬件后，只要上层继续依赖 `data_link_t` 抽象，业务解析逻辑通常不需要修改。

@@ -21,7 +21,7 @@ struct device_handle_t {
 
 ### 2. 统一注册
 
-`device_init(device_manager_t *manager)` 会把 `device_manager_t` 中已经实例化好的对象注册到全局设备表。
+`device_init(device_manager_t *manager)` 会把 `device_manager_t` 中已经实例化好的对象绑定到全局句柄表。
 
 当前主要设备 ID 定义见 `device_types.h`：
 
@@ -34,17 +34,51 @@ struct device_handle_t {
 - `DEVICE_LOG_LINK`
 - `DEVICE_DISPLAY`
 - `DEVICE_VL53L0X`
+- `DEVICE_TFMINI`
+- `DEVICE_PMW3901`
 
-### 3. 双核各自维护自己的设备树
+### 3. 当前设备对象布局
 
-当前 `CYT4BB7` 双核下：
+当前 `device_manager_t` 包含：
 
-- `CM7_0` 只注册控制相关设备，例如四路电机、调试串口
-- `CM7_1` 只注册感知相关设备，例如 IMU、VL53L0X
+```c
+typedef struct
+{
+    motor_obj_t motor_lf;
+    motor_obj_t motor_lb;
+    motor_obj_t motor_rf;
+    motor_obj_t motor_rb;
+    imu_obj_t imu;
+    data_link_t comm;
+    data_link_t log_link;
+    vl53l0x_obj_t vl53l0x;
+    tfmini_obj_t tfmini;
+    pmw3901_obj_t pmw3901;
+} device_manager_t;
+```
 
-也就是说，`device_manager` 是“当前核本地设备表”，不是跨核共享对象池。
+其中：
 
-跨核数据传递请走 `RTE`，不要试图在 0 核直接访问 1 核的 IMU / TOF 实例。
+- `comm` 是通用通信链路槽位
+- `log_link` 是当前单独给日志/`printf_redirect` 使用的链路槽位
+- `VL53L0X`、`TFmini`、`PMW3901` 虽然都在 manager 里有位置，但是否可用取决于当前核是否实际初始化了对应对象
+
+### 4. 当前双核实际情况
+
+当前仓库里的主线实现并不是“两核都完整维护一套 device_manager”。
+
+实际情况是：
+
+- `CM7_0` 在 `init_cm7_0.c` 中初始化并注册了 IMU、TFmini、四路电机、日志链路等对象
+- `CM7_1` 当前在 `init_cm7_1.c` 中只直接初始化 camera / TFT，没有调用 `device_init()` 去注册一套本地设备表
+
+所以这里要把 `device_manager` 理解成：
+
+> 当前核如果选择使用统一设备表，就把本核已初始化对象挂进去。
+
+它不是跨核共享对象池。
+
+跨核业务数据在当前项目里主要通过 `code/system/shared_memory/` 传递，而不是依赖 `device_get()` 跨核取对象。
 
 ---
 
@@ -55,45 +89,38 @@ struct device_handle_t {
 - `system_init_cm7_0()`
 - `system_init_cm7_1()`
 
-### CM7_0 示例
+### CM7_0 当前主线示例
 
 ```c
 static device_manager_t g_cm7_0_manager;
 
 static void system_device_init_cm7_0(void)
 {
-    g_cm7_0_manager.motor_rb =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH03_P02_4, NC, 50, 500, 800, 0);
+    g_cm7_0_manager.imu = imu_init(...);
+    g_cm7_0_manager.tfmini = tfmini_init(...);
 
-    g_cm7_0_manager.motor_lb =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH12_P01_0, NC, 50, 500, 800, 0);
-
-    g_cm7_0_manager.motor_rf =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH11_P01_1, NC, 50, 500, 800, 0);
-
-    g_cm7_0_manager.motor_lf =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH13_P00_3, NC, 50, 500, 800, 0);
+    g_cm7_0_manager.motor_rb = motor_init(...);
+    g_cm7_0_manager.motor_lb = motor_init(...);
+    g_cm7_0_manager.motor_rf = motor_init(...);
+    g_cm7_0_manager.motor_lf = motor_init(...);
 
     device_init(&g_cm7_0_manager);
 }
 ```
 
-### CM7_1 示例
+当前 `CM7_0` 里，日志链路也会单独初始化并绑定到 `printf_redirect`。
+
+### CM7_1 当前主线情况
+
+当前 `CM7_1` 没有通过 `device_manager` 注册 IMU / VL53L0X / 其他传感器对象，而是直接做：
 
 ```c
-static device_manager_t g_cm7_1_manager;
-
-static void system_device_init_cm7_1(void)
-{
-    g_cm7_1_manager.imu = imu_init(imu660ra_get_ops(), SPI_1,
-                                   SPI1_CLK_P12_2, SPI1_MOSI_P12_1,
-                                   SPI1_MISO_P12_0, P12_3);
-
-    g_cm7_1_manager.vl53l0x = vl53l0x_init(P19_0, P19_1, P19_2);
-
-    device_init(&g_cm7_1_manager);
-}
+mt9v03x_init();
+tft180_init();
+tft180_clear();
 ```
+
+如果以后要把 `CM7_1` 的设备也统一纳入 `device_manager`，那属于后续扩展，不是当前主线实现。
 
 ---
 
@@ -104,7 +131,7 @@ static void system_device_init_cm7_1(void)
 ```c
 device_handle_t *motor_lf = device_get(DEVICE_MOTOR_LF);
 device_handle_t *imu_dev = device_get(DEVICE_IMU);
-device_handle_t *tof_dev = device_get(DEVICE_VL53L0X);
+device_handle_t *tfmini_dev = device_get(DEVICE_TFMINI);
 ```
 
 ### 调用设备接口
@@ -114,7 +141,7 @@ motor_set_duty(motor_lf, 200);
 
 imu_data_t imu_data = imu_get_data(imu_dev);
 
-uint16 distance = vl53l0x_read(tof_dev, NULL);
+uint16 distance = tfmini_get_distance(tfmini_dev);
 ```
 
 ---
@@ -122,6 +149,15 @@ uint16 distance = vl53l0x_read(tof_dev, NULL);
 ## 推荐约定
 
 1. 设备对象只在初始化阶段实例化一次。
-2. 业务层只保留 `device_handle_t *`，不要到处传具体底层对象类型。
-3. 双核工程中，跨核访问一律走 `RTE`，不要把 `device_get()` 当作跨核通信工具。
-4. 若设备未注册，`device_get()` 返回的句柄虽然存在，但上层仍应在使用前检查 `handle`、`handle->device` 以及 `handle->type`。
+2. 业务层优先保留 `device_handle_t *`，不要到处传具体底层对象类型。
+3. `device_get()` 只表示“从当前全局设备表按 ID 取句柄”，不是跨核通信工具。
+4. 跨核业务数据优先走 `code/system/shared_memory/`。
+5. 若设备当前未完成初始化，上层在使用前仍应检查 `handle`、`handle->device` 以及 `handle->type`。
+
+---
+
+## 说明
+
+- `device_init()` 当前实现是把 manager 中的对象地址静态绑定到 `handles[DEVICE_COUNT]`，查询成本是 O(1)。
+- `DEVICE_COMM` 与 `DEVICE_LOG_LINK` 都会在 `device_init()` 中调用 `data_link_attach()`。
+- 文档中的 `CM7_1` 设备注册模式如果出现，应理解为可选模式或未来扩展，不代表当前仓库主线已经这样实现。
