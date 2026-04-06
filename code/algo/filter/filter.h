@@ -78,5 +78,58 @@ void filter_bw2_init(volatile filter_bw2_t *filter, float sample_freq_hz, float 
  */
 float filter_bw2_calc(volatile filter_bw2_t *filter, float input);
 
+/******************************************************************************
+ * Alpha-Beta 滤波器 (Alpha-Beta Filter)
+ * 用于同时估计系统的状态(位置)和状态变化率(速度)，具有预测和滞后补偿能力
+ ******************************************************************************/
+typedef struct {
+    float alpha;    // 位置滤波系数 (0~1)
+    float beta;     // 速度滤波系数 (0~1)
+    float dt;       // 采样周期 (单位: s)
+    
+    float pos;      // 估计的位置状态 (Position)
+    float vel;      // 估计的速度状态 (Velocity)
+} filter_ab_t;
+
+/**
+ * @brief 初始化 Alpha-Beta 滤波器
+ * @param filter 滤波器对象
+ * @param alpha  位置增益 (通常取 0.5 左右，视噪声而定)
+ * @param beta   速度增益 (通常取值较小，如 0.1)
+ * @param dt     采样周期 (秒)
+ */
+void filter_ab_init(volatile filter_ab_t *filter, float alpha, float beta, float dt);
+
+/**
+ * @brief Alpha-Beta 滤波计算
+ * @param filter 滤波器对象
+ * @param input  本次新采集的测量值
+ * @return 滤波后的位置数据
+ */
+float filter_ab_calc(volatile filter_ab_t *filter, float input);
+float filter_ab_get_vel(volatile filter_ab_t *filter);
+
+/******************************************************************************
+ * 中值滤波器 (Median Filter)
+ * 适用于去除偶发的尖峰噪声，非线性滤波器，不会引入相位延迟
+ ******************************************************************************/
+typedef struct {
+    float buffer[8];    // 内置缓冲区，最大支持 8 个点（足够处理绝大多数跳动）
+    uint8 size;         // 实际使用的窗口大小
+    uint8 index;        // 当前写入位置
+    uint8 count;        // 已写入样本数量（用于启动阶段）
+} filter_median_t;
+
+/**
+ * @brief 初始化中值滤波器
+ * @param size 实际窗口大小 (建议取 3, 5, 7)
+ */
+void filter_median_init(volatile filter_median_t *filter, uint8 size);
+
+/**
+ * @brief 中值滤波计算
+ */
+float filter_median_calc(volatile filter_median_t *filter, float input);
+
 
 #endif
