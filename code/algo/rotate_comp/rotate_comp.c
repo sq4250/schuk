@@ -110,8 +110,8 @@ void target_point_update(void) {
 
     quaternion_t quat = *attitude_get_quaternion();
     // 先应用中值滤波消图像跳变
-    // rotate_comp.target_point.x = (int16_t)filter_median_calc(&rotate_comp.median_x, (float)rotate_comp.target_point.x);
-    // rotate_comp.target_point.y = (int16_t)filter_median_calc(&rotate_comp.median_y, (float)rotate_comp.target_point.y);
+    rotate_comp.target_point.x = (int16_t)filter_median_calc(&rotate_comp.median_x, (float)rotate_comp.target_point.x);
+    rotate_comp.target_point.y = (int16_t)filter_median_calc(&rotate_comp.median_y, (float)rotate_comp.target_point.y);
     
     // 补偿
     transform_and_extract(quat, rotate_comp.target_point.x, rotate_comp.target_point.y, &rotate_comp.comp_point.x, &rotate_comp.comp_point.y);

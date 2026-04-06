@@ -62,43 +62,43 @@ int main(void)
 
     rotate_comp_init(sample_freq_hz, cutoff_freq_hz, dt_s);
 
-    timer_init(TC_TIME2_CH0, TIMER_MS);
-    timer_start(TC_TIME2_CH0);
+    // timer_init(TC_TIME2_CH0, TIMER_MS);
+    // timer_start(TC_TIME2_CH0);
 
     while (true)
     {
         receiver_service_all();
 
-        if (shared_target_point_read(&target_point))
-        {
-            uint32 now_tick = timer_get(TC_TIME2_CH0);
-            uint32 frame_dt_tick = now_tick - last_frame_tick;
-            float frame_dt_ms = (last_frame_tick == 0) ? 0.0f : (float)frame_dt_tick;
-            last_frame_tick = now_tick;
+        // if (shared_target_point_read(&target_point))
+        // {
+        //     uint32 now_tick = timer_get(TC_TIME2_CH0);
+        //     uint32 frame_dt_tick = now_tick - last_frame_tick;
+        //     float frame_dt_ms = (last_frame_tick == 0) ? 0.0f : (float)frame_dt_tick;
+        //     last_frame_tick = now_tick;
 
-            target_point_update();
+        //     target_point_update();
 
-            if (target_point.valid)
-            {
-                printf("%.2f,%d,%d,%.2f,%.2f,%.2f,%.2f\n",
-                       frame_dt_ms,
-                       target_point.x,
-                       target_point.y,
-                       rotate_comp_get_x(),
-                       rotate_comp_get_y(),
-                       rotate_comp_get_vx(),
-                       rotate_comp_get_vy());
-            }
-            else
-            {
-                printf("%.2f,0,0,%.2f,%.2f,%.2f,%.2f\n",
-                       frame_dt_ms,
-                       rotate_comp_get_x(),
-                       rotate_comp_get_y(),
-                       rotate_comp_get_vx(),
-                       rotate_comp_get_vy());
-            }
-        }
+        //     if (target_point.valid)
+        //     {
+        //         printf("%.2f,%d,%d,%.2f,%.2f,%.2f,%.2f\n",
+        //                frame_dt_ms,
+        //                target_point.x,
+        //                target_point.y,
+        //                rotate_comp_get_x(),
+        //                rotate_comp_get_y(),
+        //                rotate_comp_get_vx(),
+        //                rotate_comp_get_vy());
+        //     }
+        //     else
+        //     {
+        //         printf("%.2f,0,0,%.2f,%.2f,%.2f,%.2f\n",
+        //                frame_dt_ms,
+        //                rotate_comp_get_x(),
+        //                rotate_comp_get_y(),
+        //                rotate_comp_get_vx(),
+        //                rotate_comp_get_vy());
+        //     }
+        // }
 
         // 修改调用频率为20ms
         system_delay_ms(20);

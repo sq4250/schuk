@@ -162,7 +162,9 @@ void zvel_esti_init(float process_noise_vel,
     esti.tof_period = tof_period;
     esti.tof_device = device_get(DEVICE_TFMINI);
 
-    filter_bw2_init(&esti.tof_pos_bw2, 1000.0f / (float)esti.tof_period, 50.0f);
+    filter_bw2_init(&esti.tof_pos_bw2, 1000.0f / (float)esti.tof_period, 10.0f);
+    filter_bw2_init(&esti.output_vel_bw2, 1000.0f / (float)esti.accel_period, 10.0f);
+    filter_bw2_init(&esti.accel_bw2, 1000.0f / (float)esti.accel_period, 10.0f);
 
     gravity_norm = sqrtf(imu_data.accel_x * imu_data.accel_x +
                          imu_data.accel_y * imu_data.accel_y +
@@ -200,7 +202,7 @@ float zvel_esti_read_position(void)
 
 float zvel_esti_read(void)
 {
-    return esti.velocity;
+    return filter_bw2_calc(&esti.output_vel_bw2, esti.velocity);
 }
 
 float zvel_esti_read_accel(void)

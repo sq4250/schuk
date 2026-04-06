@@ -28,7 +28,10 @@ typedef struct
     float offset_y;
     float offset_z;
     
+    filter_bw2_t accel_bw2;
     filter_bw2_t tof_pos_bw2;
+    filter_bw2_t output_vel_bw2;
+
     device_handle_t* tof_device;
 } zvel_esti_t;
 

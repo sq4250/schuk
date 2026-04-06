@@ -56,7 +56,7 @@ static void system_device_init_cm7_0(void)
                                    SPI1_MISO_P12_0, P12_3);
     imu_set_orientation(&g_cm7_0_manager.imu, IMU_AXIS_Y_POS, IMU_AXIS_Z_POS);
 
-    g_cm7_0_manager.tfmini = tfmini_init(P19_0, P19_1, TFMINI_DEFAULT_IIC_DELAY);
+    g_cm7_0_manager.tfmini = tfmini_init(P19_2, P19_1, TFMINI_DEFAULT_IIC_DELAY);
 
     // g_cm7_0_manager.pmw3901 = pmw3901_init(SPI_2,
     //                                        SPI2_CLK_P15_2,
@@ -95,10 +95,10 @@ static void system_algo_init_cm7_0(void)
 static void system_pit_init_cm7_0(void)
 {
     pit_ms_init(PIT_CH0, 1);    // attitude update
-    pit_ms_init(PIT_CH1, 2);    // pilot control loop
+    pit_ms_init(PIT_CH1, 1);    // pilot control loop
     pit_ms_init(PIT_CH2, 5);    // TFmini update
     // pit_ms_init(PIT_CH10, 10);   // xy 
     // pit_ms_init(PIT_CH11, 50);  // PMW3901 update
     pit_ms_init(PIT_CH12, 1);   // zvel_esti update
-    pit_ms_init(PIT_CH13, 100); // system test service
+    // pit_ms_init(PIT_CH13, 100); // system test service
 }
