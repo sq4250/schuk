@@ -105,6 +105,9 @@ static void transform_and_extract(quaternion_t q, int16_t x, int16_t y, float *o
 
 void target_point_update(void) {
     if (!shared_target_point_read(&rotate_comp.target_point) || !rotate_comp.target_point.valid) {
+        // 目标丢失时保持上一帧位置，速度强制为 0，避免使用陈旧速度值
+        rotate_comp.comp_vel.x = 0.0f;
+        rotate_comp.comp_vel.y = 0.0f;
         return;
     }
 
@@ -146,8 +149,8 @@ void rotate_comp_init(float sample_freq_hz, float cutoff_freq_hz, float dt_s) {
     filter_bw2_init(&rotate_comp.bw2_x, 50, 5);
     filter_bw2_init(&rotate_comp.bw2_y, 50, 5);
 
-    filter_ab_init(&rotate_comp.ab_x, 0.7, 0.1, 0.02f);
-    filter_ab_init(&rotate_comp.ab_y, 0.7, 0.1, 0.02f);
+    filter_ab_init(&rotate_comp.ab_x, 0.7, 0.1, 0.015f);
+    filter_ab_init(&rotate_comp.ab_y, 0.7, 0.1, 0.015f);
 
     filter_median_init(&rotate_comp.median_x, 3);
     filter_median_init(&rotate_comp.median_y, 3);

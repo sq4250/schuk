@@ -107,6 +107,51 @@ void height_reset(void)
     height_controller.sensor_valid = 0U;
 }
 
+static void height_control_height() {
+    float measured_height = 0.0f;
+    float d_err_height;
+    uint8 sensor_valid = 0U;
+
+    // 读取高度传感器
+    if (!height_read_measurement(&measured_height, &sensor_valid) || !sensor_valid) { // 传感器数据无效
+        height_controller.target_velocity = 0.0f;
+        return;
+    } else if(measured_height >= HEIGHT_LIMIT_MM) { // 高度超限
+        height_controller.target_velocity = 0.0f;
+        return;
+    } 
+
+    // TODO: 这里需要添加跳跃突变的处理逻辑
+    height_controller.actual_height = filter_lp1_calc(&height_controller.height_lpf, measured_height);
+    height_controller.err_height = height_controller.target_height - height_controller.actual_height;
+    d_err_height = filter_lp1_calc(&height_controller.height_d_lpf, -zvel_esti_read());
+
+    height_controller.target_velocity = pid_calculate(&height_controller.height_controller, height_controller.err_height, d_err_height);
+
+    pid_anti_windup(&height_controller.height_controller);
+}
+
+static void height_control_velocity() {
+    float measured_acceleration = 0.0f;
+    float d_err_velocity;
+    // 读取垂直加速度
+    if (height_read_vertical_acceleration(&measured_acceleration))
+    {
+        d_err_velocity = filter_lp1_calc(&height_controller.velocity_d_err_lpf, measured_acceleration);
+    }
+    else
+    {
+        d_err_velocity = 0.0f;
+    }
+    height_controller.actual_velocity = filter_lp1_calc(&height_controller.velocity_lpf, zvel_esti_read());
+    height_controller.err_velocity = height_controller.target_velocity - height_controller.actual_velocity;
+    height_controller.output_throttle = pid_calculate(&height_controller.velocity_controller, height_controller.err_velocity, -d_err_velocity);
+
+    // printf("%.1f, %.1f\n", height_controller.actual_velocity, height_controller.output_throttle);
+
+    pid_anti_windup(&height_controller.velocity_controller);
+}
+
 void height_control_loop(void)
 {
     static uint16 tick_height = 0;
@@ -121,53 +166,16 @@ void height_control_loop(void)
     if (++tick_height >= height_controller.height_controller.param.period
         || height_controller.height_controller.param.period == 0)
     {
-        float measured_height = 0.0f;
-        float d_err_height;
-        uint8 sensor_valid = 0U;
-
         tick_height = 0;
-
-        // 读取高度传感器
-        if (!height_read_measurement(&measured_height, &sensor_valid) || !sensor_valid) { // 传感器数据无效
-            height_controller.target_velocity = 0.0f;
-        } else if(measured_height >= HEIGHT_LIMIT_MM) { // 高度超限
-            height_controller.target_velocity = 0.0f;
-        } else {
-            height_controller.actual_height = filter_lp1_calc(&height_controller.height_lpf, measured_height);
-            height_controller.err_height = height_controller.target_height - height_controller.actual_height;
-            d_err_height = filter_lp1_calc(&height_controller.height_d_lpf, -zvel_esti_read());
-
-            height_controller.target_velocity = pid_calculate(&height_controller.height_controller, height_controller.err_height, d_err_height);
-        }
-
-        pid_anti_windup(&height_controller.height_controller);
+        height_control_height();
     }
 
     // 速度环
     if (++tick_velocity >= height_controller.velocity_controller.param.period
         || height_controller.velocity_controller.param.period == 0)
     {
-        float measured_acceleration = 0.0f;
-        float d_err_velocity;
-
         tick_velocity = 0;
-
-        // 读取垂直加速度
-        if (height_read_vertical_acceleration(&measured_acceleration))
-        {
-            d_err_velocity = filter_lp1_calc(&height_controller.velocity_d_err_lpf, measured_acceleration);
-        }
-        else
-        {
-            d_err_velocity = 0.0f;
-        }
-        height_controller.actual_velocity = filter_lp1_calc(&height_controller.velocity_lpf, zvel_esti_read());
-        height_controller.err_velocity = height_controller.target_velocity - height_controller.actual_velocity;
-        height_controller.output_throttle = pid_calculate(&height_controller.velocity_controller, height_controller.err_velocity, -d_err_velocity);
-
-        // printf("%.1f, %.1f\n", height_controller.actual_velocity, height_controller.output_throttle);
-
-        pid_anti_windup(&height_controller.velocity_controller);
+        height_control_velocity();
     }
 }
 

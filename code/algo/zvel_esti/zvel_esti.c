@@ -88,6 +88,7 @@ void zvel_esti_update(void)
     float cp = cosf(pitch_rad);
     float cos_tilt = cr * cp;
     float dz;
+    static uint16 lock_tick = 0;
 
     if (esti.tof_device == NULL) {
         return;
@@ -99,20 +100,36 @@ void zvel_esti_update(void)
     dz = esti.offset_x * sinf(pitch_rad) -
          esti.offset_y * sinf(roll_rad) * cosf(pitch_rad) +
          esti.offset_z * (cosf(roll_rad) * cosf(pitch_rad)); // 计算安装偏移对测距的影响
-    tof_pos += dz;
-    tof_pos = filter_bw2_calc(&esti.tof_pos_bw2, tof_pos); // 滤波平滑数据
+    float raw_tof_pos = tof_pos + dz; // 拿到未经滤波的真实高度
 
-    // 计算残差
-    float y = tof_pos - esti.position;
+    // 始终把 raw_tof_pos 送给滤波器更新历史状态，避免锁定结束后输出滞后的旧数据引起残差炸裂
+    // 用未经滤波的数据看有没有遭遇突变（比如从台阶飞过）
+    float y_raw = raw_tof_pos - esti.position;
 
-    // 计算卡尔曼增益
-    // H = [1, 0, 0] 因为我们只直接观测到了位置
-    // S = H*P*H' + R = P[0][0] + R
+    if(fabsf(y_raw) > Y_LIMIT) {
+        lock_tick = LOCK_TIMES;
+    }
+    
+    // 计算原始的卡尔曼增益
     float S = esti.P[0][0] + esti.measure_noise_tof;
     float K[3];
     K[0] = esti.P[0][0] / S; // 位置增益
     K[1] = esti.P[1][0] / S; // 速度增益
     K[2] = esti.P[2][0] / S; // 零偏增益
+
+    tof_pos = filter_bw2_calc(&esti.tof_pos_bw2, raw_tof_pos);
+    float y = tof_pos - esti.position; // 正常模式用平滑残差
+
+    if (lock_tick > 0U) {
+        lock_tick--;
+        // 突变保护
+        // 既然遇到了高度突变，强行把“对速度和零偏的增益设为0”，这样速度完全不受假残差的影响
+        K[1] = 0.0f;
+        K[2] = 0.0f;
+        // 同时放大位置增益，让位置快速（按照设定的权重）跟随真实的台面高度
+        K[0] = LOCK_UPDATE_ALPHA;
+        y = y_raw; // 锁定期间直接对齐未滤波的坚实表面，避免被滞后的滤波器拖后腿
+    }
 
     // 更新状态向量
     esti.position += K[0] * y;
@@ -202,7 +219,8 @@ float zvel_esti_read_position(void)
 
 float zvel_esti_read(void)
 {
-    return filter_bw2_calc(&esti.output_vel_bw2, esti.velocity);
+    // return filter_bw2_calc(&esti.output_vel_bw2, esti.velocity);
+    return esti.velocity;
 }
 
 float zvel_esti_read_accel(void)

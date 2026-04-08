@@ -97,7 +97,7 @@ static void system_pit_init_cm7_0(void)
     pit_ms_init(PIT_CH0, 1);    // attitude update
     pit_ms_init(PIT_CH1, 1);    // pilot control loop
     pit_ms_init(PIT_CH2, 5);    // TFmini update
-    // pit_ms_init(PIT_CH10, 10);   // xy 
+    pit_ms_init(PIT_CH10, 15);   // target point
     // pit_ms_init(PIT_CH11, 50);  // PMW3901 update
     pit_ms_init(PIT_CH12, 1);   // zvel_esti update
     // pit_ms_init(PIT_CH13, 100); // system test service

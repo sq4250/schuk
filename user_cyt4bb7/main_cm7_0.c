@@ -78,26 +78,11 @@ int main(void)
 
         //     target_point_update();
 
-        //     if (target_point.valid)
-        //     {
-        //         printf("%.2f,%d,%d,%.2f,%.2f,%.2f,%.2f\n",
-        //                frame_dt_ms,
-        //                target_point.x,
-        //                target_point.y,
-        //                rotate_comp_get_x(),
-        //                rotate_comp_get_y(),
-        //                rotate_comp_get_vx(),
-        //                rotate_comp_get_vy());
-        //     }
-        //     else
-        //     {
-        //         printf("%.2f,0,0,%.2f,%.2f,%.2f,%.2f\n",
-        //                frame_dt_ms,
-        //                rotate_comp_get_x(),
-        //                rotate_comp_get_y(),
-        //                rotate_comp_get_vx(),
-        //                rotate_comp_get_vy());
-        //     }
+                // printf("%.2f,%.2f,%.2f,%.2f\n",
+                //        rotate_comp_get_x(),
+                //        rotate_comp_get_y(),
+                //        rotate_comp_get_vx(),
+                //        rotate_comp_get_vy());
         // }
 
         // 修改调用频率为20ms

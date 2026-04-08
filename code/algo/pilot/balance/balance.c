@@ -2,6 +2,7 @@
 #include "attitude.h"
 #include <math.h>
 #include <stdio.h>
+#include "rotate_comp.h"
 
 static volatile balance_controller_t balance_controller;
 
@@ -85,7 +86,7 @@ void balance_control_loop(void)
         tick_pitch_speed = 0;
 
         // 速度环反馈量置零
-        balance_controller.actual_pitch_speed = 0;
+        balance_controller.actual_pitch_speed = rotate_comp_get_vy();
         
         balance_controller.err_pitch_speed = balance_controller.target_pitch_speed - balance_controller.actual_pitch_speed;
         raw_d_err = balance_controller.err_pitch_speed - balance_controller.pitch_speed_controller.last_error;
@@ -153,7 +154,7 @@ void balance_control_loop(void)
 
         tick_roll_speed = 0;
 
-        balance_controller.actual_roll_speed = 0;
+        balance_controller.actual_roll_speed = rotate_comp_get_vx();
 
         balance_controller.err_roll_speed = balance_controller.target_roll_speed - balance_controller.actual_roll_speed;
         raw_d_err = balance_controller.err_roll_speed - balance_controller.roll_speed_controller.last_error;
