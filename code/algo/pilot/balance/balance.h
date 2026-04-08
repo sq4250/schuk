@@ -35,6 +35,8 @@ typedef struct {
     filter_lp1_t roll_speed_lpf;
     filter_lp1_t pitch_speed_d_err_lpf;
     filter_lp1_t roll_speed_d_err_lpf;
+    filter_bw2_t pitch_speed_d_err_bw2;
+    filter_bw2_t roll_speed_d_err_bw2;
 } balance_controller_t;
 
 void balance_init(void);

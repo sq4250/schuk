@@ -5,7 +5,7 @@
 #include "pid.h"
 #include "filter.h"
 
-#define HEIGHT_LIMIT_MM             (1500.0f) // 最大高度限制，单位毫米
+#define HEIGHT_LIMIT_MM             (2000.0f) // 最大高度限制，单位毫米
 
 typedef struct {
     pid_t velocity_controller;

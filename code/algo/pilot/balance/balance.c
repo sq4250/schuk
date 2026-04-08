@@ -18,6 +18,8 @@ void balance_init(void)
     filter_lp1_init(&balance_controller.roll_speed_lpf, 0.8f);
     filter_lp1_init(&balance_controller.pitch_speed_d_err_lpf, 0.2f);
     filter_lp1_init(&balance_controller.roll_speed_d_err_lpf, 0.2f);
+    filter_bw2_init(&balance_controller.pitch_speed_d_err_bw2, 66.0f, 5.0f);
+    filter_bw2_init(&balance_controller.roll_speed_d_err_bw2, 66.0f, 5.0f);
 }
 
 void balance_reset(void)
@@ -90,12 +92,12 @@ void balance_control_loop(void)
         
         balance_controller.err_pitch_speed = balance_controller.target_pitch_speed - balance_controller.actual_pitch_speed;
         raw_d_err = balance_controller.err_pitch_speed - balance_controller.pitch_speed_controller.last_error;
-        d_err_speed = filter_lp1_calc(&balance_controller.pitch_speed_d_err_lpf, raw_d_err);
+        // d_err_speed = filter_lp1_calc(&balance_controller.pitch_speed_d_err_lpf, raw_d_err);
+        d_err_speed = filter_bw2_calc(&balance_controller.pitch_speed_d_err_bw2, raw_d_err);
 
         balance_controller.target_pitch_angle = pid_calculate(&balance_controller.pitch_speed_controller, balance_controller.err_pitch_speed, d_err_speed);
 
         pid_anti_windup(&balance_controller.pitch_speed_controller);
-        // printf("%f,%f\n", balance_controller.target_pitch_angle, balance_controller.actual_pitch_speed);
     }
 
     if (++tick_pitch_angle >= balance_controller.pitch_angle_controller.param.period
@@ -158,11 +160,15 @@ void balance_control_loop(void)
 
         balance_controller.err_roll_speed = balance_controller.target_roll_speed - balance_controller.actual_roll_speed;
         raw_d_err = balance_controller.err_roll_speed - balance_controller.roll_speed_controller.last_error;
-        d_err_speed = filter_lp1_calc(&balance_controller.roll_speed_d_err_lpf, raw_d_err);
+        // d_err_speed = filter_lp1_calc(&balance_controller.roll_speed_d_err_lpf, raw_d_err);
+        d_err_speed = filter_bw2_calc(&balance_controller.roll_speed_d_err_bw2, raw_d_err);
 
         balance_controller.target_roll_angle = pid_calculate(&balance_controller.roll_speed_controller, balance_controller.err_roll_speed, d_err_speed);
 
         pid_anti_windup(&balance_controller.roll_speed_controller);
+
+        // printf("%f,%f,%f,%f\n", balance_controller.target_pitch_angle, balance_controller.actual_pitch_speed,
+        //                         balance_controller.target_roll_angle, balance_controller.actual_roll_speed);
     }
 
     if (++tick_roll_angle >= balance_controller.roll_angle_controller.param.period

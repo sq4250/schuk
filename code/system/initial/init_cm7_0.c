@@ -65,16 +65,16 @@ static void system_device_init_cm7_0(void)
     //                                        P15_3);
 
     g_cm7_0_manager.motor_rb =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH03_P02_4, NC, 50, 500, 900, 0);
+        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH03_P02_4, NC, 50, 500, 1000, 0);
 
     g_cm7_0_manager.motor_lb =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH12_P01_0, NC, 50, 500, 900, 0);
+        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH12_P01_0, NC, 50, 500, 1000, 0);
 
     g_cm7_0_manager.motor_rf =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH11_P01_1, NC, 50, 500, 900, 0);
+        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH11_P01_1, NC, 50, 500, 1000, 0);
 
     g_cm7_0_manager.motor_lf =
-        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH13_P00_3, NC, 50, 500, 900, 0);
+        motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH13_P00_3, NC, 50, 500, 1000, 0);
 
     device_init(&g_cm7_0_manager);
 }
