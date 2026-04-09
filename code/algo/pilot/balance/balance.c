@@ -18,8 +18,12 @@ void balance_init(void)
     filter_lp1_init(&balance_controller.roll_speed_lpf, 0.8f);
     filter_lp1_init(&balance_controller.pitch_speed_d_err_lpf, 0.2f);
     filter_lp1_init(&balance_controller.roll_speed_d_err_lpf, 0.2f);
-    filter_bw2_init(&balance_controller.pitch_speed_d_err_bw2, 66.0f, 5.0f);
-    filter_bw2_init(&balance_controller.roll_speed_d_err_bw2, 66.0f, 5.0f);
+    filter_bw2_init(&balance_controller.pitch_speed_bw2, 66.0f, 20.0f);
+    filter_bw2_init(&balance_controller.roll_speed_bw2, 66.0f, 20.0f);
+    filter_bw2_init(&balance_controller.pitch_speed_d_err_bw2, 66.0f, 3.0f);
+    filter_bw2_init(&balance_controller.roll_speed_d_err_bw2, 66.0f, 3.0f);
+    filter_bw2_init(&balance_controller.pitch_position_d_bw2, 40.0f, 10.0f);
+    filter_bw2_init(&balance_controller.roll_position_d_bw2, 40.0f, 10.0f);
 }
 
 void balance_reset(void)
@@ -92,9 +96,10 @@ void balance_control_loop(void)
 
         balance_controller.actual_pitch_position = rotate_comp_get_y();
         float err = balance_controller.target_pitch_position - balance_controller.actual_pitch_position;
-        float raw_d_err = err - balance_controller.pitch_position_controller.last_error;
+        // float raw_d_err = err - balance_controller.pitch_position_controller.last_error;
+        float d_err = filter_bw2_calc(&balance_controller.pitch_position_d_bw2, -rotate_comp_get_vy());
 
-        balance_controller.target_pitch_speed = pid_calculate(&balance_controller.pitch_position_controller, err, raw_d_err);
+        balance_controller.target_pitch_speed = pid_calculate(&balance_controller.pitch_position_controller, err, d_err);
         pid_anti_windup(&balance_controller.pitch_position_controller);
     }
 
@@ -105,7 +110,8 @@ void balance_control_loop(void)
         tick_pitch_speed = 0;
 
         // 速度环反馈量置零
-        balance_controller.actual_pitch_speed = rotate_comp_get_vy();
+        // balance_controller.actual_pitch_speed = rotate_comp_get_vy();
+        balance_controller.actual_pitch_speed = filter_bw2_calc(&balance_controller.pitch_speed_bw2, rotate_comp_get_vy());
         
         float err = balance_controller.target_pitch_speed - balance_controller.actual_pitch_speed;
         float raw_d_err = err - balance_controller.pitch_speed_controller.last_error;
@@ -172,9 +178,9 @@ void balance_control_loop(void)
 
         balance_controller.actual_roll_position = rotate_comp_get_x();
         float err = balance_controller.target_roll_position - balance_controller.actual_roll_position;
-        float raw_d_err = err - balance_controller.roll_position_controller.last_error;
+        float d_err = filter_bw2_calc(&balance_controller.roll_position_d_bw2, -rotate_comp_get_vx());
 
-        balance_controller.target_roll_speed = pid_calculate(&balance_controller.roll_position_controller, err, raw_d_err);
+        balance_controller.target_roll_speed = pid_calculate(&balance_controller.roll_position_controller, err, d_err);
         pid_anti_windup(&balance_controller.roll_position_controller);
     }
     
@@ -183,7 +189,7 @@ void balance_control_loop(void)
     {
         tick_roll_speed = 0;
 
-        balance_controller.actual_roll_speed = rotate_comp_get_vx();
+        balance_controller.actual_roll_speed = filter_bw2_calc(&balance_controller.roll_speed_bw2, rotate_comp_get_vx());
 
         float err = balance_controller.target_roll_speed - balance_controller.actual_roll_speed;
         float raw_d_err = err - balance_controller.roll_speed_controller.last_error;
