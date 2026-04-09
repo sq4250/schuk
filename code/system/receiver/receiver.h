@@ -44,7 +44,7 @@ typedef enum
 #define RECEIVER_ATTITUDE_BIAS_PAYLOAD_LEN (12)
 #define RECEIVER_HEIGHT_PAYLOAD_LEN  (4)
 #define RECEIVER_PILOT_PAYLOAD_LEN   (4)
-#define RECEIVER_PID_COUNT           (10)
+#define RECEIVER_PID_COUNT           (12)
 
 // 应答状态定义
 #define RECEIVER_ACK_SUCCESS         (0x00)

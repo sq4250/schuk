@@ -12,18 +12,20 @@ typedef struct {
     pid_t roll_angle_controller;
     pid_t pitch_speed_controller;
     pid_t roll_speed_controller;
+    pid_t pitch_position_controller;
+    pid_t roll_position_controller;
 
     float target_pitch_gyro, target_roll_gyro;
     float target_pitch_angle, target_roll_angle;
     float target_pitch_speed, target_roll_speed;
+    float target_pitch_position, target_roll_position;
 
     float actual_pitch_gyro, actual_roll_gyro;
     float actual_pitch_angle, actual_roll_angle;
     float actual_pitch_speed, actual_roll_speed;
+    float actual_pitch_position, actual_roll_position;
 
     float output_pitch_gyro, output_roll_gyro;
-    float output_pitch_speed_angle, output_roll_speed_angle;
-    float err_pitch_speed, err_roll_speed;
 
     filter_bw2_t pitch_gyro_lpf;
     filter_bw2_t roll_gyro_lpf;
@@ -63,11 +65,16 @@ void balance_set_roll_gyro_pid(const pid_param_t *param);
 void balance_set_pitch_speed_pid(const pid_param_t *param);
 void balance_set_roll_speed_pid(const pid_param_t *param);
 
+void balance_set_pitch_position_pid(const pid_param_t *param);
+void balance_set_roll_position_pid(const pid_param_t *param);
+
 volatile pid_param_t *balance_get_pitch_angle_pid(void);
 volatile pid_param_t *balance_get_pitch_gyro_pid(void);
 volatile pid_param_t *balance_get_roll_angle_pid(void);
 volatile pid_param_t *balance_get_roll_gyro_pid(void);
 volatile pid_param_t *balance_get_pitch_speed_pid(void);
 volatile pid_param_t *balance_get_roll_speed_pid(void);
+volatile pid_param_t *balance_get_pitch_position_pid(void);
+volatile pid_param_t *balance_get_roll_position_pid(void);
 
 #endif
