@@ -78,10 +78,13 @@ void height_init(void)
     tfmini_dev = device_get(DEVICE_TFMINI);
 
     filter_lp1_init(&height_controller.velocity_lpf, 0.5f);
-    filter_lp1_init(&height_controller.velocity_d_err_lpf, 0.1f);
+    filter_lp1_init(&height_controller.velocity_d_lpf, 0.1f);
     filter_lp1_init(&height_controller.height_lpf, 0.1f);
     filter_lp1_init(&height_controller.height_d_lpf, 0.2f);
-    filter_bw2_init(&height_controller.velocity_bw2, 500.0f, 35.0f);
+    filter_bw2_init(&height_controller.height_d_bw2, 100.0f, 5.0f);
+    filter_bw2_init(&height_controller.velocity_bw2, 200.0f, 10.0f);
+    filter_bw2_init(&height_controller.velocity_d_bw2, 200.0f, 30.0f);
+    filter_bw2_init(&height_controller.height_bw2, 100.0f, 10.0f);
 
     height_controller.sensor_valid = 0U;
 }
@@ -97,11 +100,9 @@ void height_reset(void)
     height_controller.actual_height = 0.0f;
 
     height_controller.output_throttle = 0.0f;
-    height_controller.err_height = 0.0f;
-    height_controller.err_velocity = 0.0f;
 
     height_controller.velocity_lpf.last_out = 0.0f;
-    height_controller.velocity_d_err_lpf.last_out = 0.0f;
+    height_controller.velocity_d_lpf.last_out = 0.0f;
     height_controller.height_lpf.last_out = 0.0f;
     height_controller.height_d_lpf.last_out = 0.0f;
     height_controller.sensor_valid = 0U;
@@ -109,7 +110,6 @@ void height_reset(void)
 
 static void height_control_height() {
     float measured_height = 0.0f;
-    float d_err_height;
     uint8 sensor_valid = 0U;
 
     // 读取高度传感器
@@ -122,30 +122,36 @@ static void height_control_height() {
     } 
 
     // TODO: 这里需要添加跳跃突变的处理逻辑
-    height_controller.actual_height = filter_lp1_calc(&height_controller.height_lpf, measured_height);
-    height_controller.err_height = height_controller.target_height - height_controller.actual_height;
-    d_err_height = filter_lp1_calc(&height_controller.height_d_lpf, -zvel_esti_read());
+    // height_controller.actual_height = filter_lp1_calc(&height_controller.height_lpf, measured_height);
+    height_controller.actual_height = filter_bw2_calc(&height_controller.height_bw2, measured_height);
+    float err = height_controller.target_height - height_controller.actual_height;
+    // d_err_height = filter_lp1_calc(&height_controller.height_d_lpf, -zvel_esti_read());
+    float d_err = filter_bw2_calc(&height_controller.height_d_bw2, -zvel_esti_read());
 
-    height_controller.target_velocity = pid_calculate(&height_controller.height_controller, height_controller.err_height, d_err_height);
+    height_controller.target_velocity = pid_calculate(&height_controller.height_controller, err, d_err);
 
     pid_anti_windup(&height_controller.height_controller);
 }
 
 static void height_control_velocity() {
     float measured_acceleration = 0.0f;
-    float d_err_velocity;
+    float d_err;
     // 读取垂直加速度
     if (height_read_vertical_acceleration(&measured_acceleration))
     {
-        d_err_velocity = filter_lp1_calc(&height_controller.velocity_d_err_lpf, measured_acceleration);
+        // d_err = filter_lp1_calc(&height_controller.velocity_d_lpf, measured_acceleration);
+        d_err = filter_bw2_calc(&height_controller.velocity_d_bw2, measured_acceleration);
     }
     else
     {
-        d_err_velocity = 0.0f;
+        d_err = 0.0f;
     }
-    height_controller.actual_velocity = filter_lp1_calc(&height_controller.velocity_lpf, zvel_esti_read());
-    height_controller.err_velocity = height_controller.target_velocity - height_controller.actual_velocity;
-    height_controller.output_throttle = pid_calculate(&height_controller.velocity_controller, height_controller.err_velocity, -d_err_velocity);
+    // height_controller.actual_velocity = filter_lp1_calc(&height_controller.velocity_lpf, zvel_esti_read());
+    height_controller.actual_velocity = filter_bw2_calc(&height_controller.velocity_bw2, zvel_esti_read());
+    // height_controller.actual_velocity = zvel_esti_read();
+
+    float err = height_controller.target_velocity - height_controller.actual_velocity;
+    height_controller.output_throttle = pid_calculate(&height_controller.velocity_controller, err, -d_err);
 
     // printf("%.1f, %.1f\n", height_controller.actual_velocity, height_controller.output_throttle);
 
@@ -182,11 +188,6 @@ void height_control_loop(void)
 float height_get_throttle_output(void)
 {
     return height_controller.output_throttle;
-}
-
-float height_get_err_height(void)
-{
-    return height_controller.err_height;
 }
 
 float height_get_actual_height(void)

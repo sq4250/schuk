@@ -18,15 +18,16 @@ typedef struct {
     float actual_height;
 
     float output_throttle;
-    float err_height;
-    float err_velocity;
     uint8 sensor_valid;
 
     filter_lp1_t velocity_lpf;
     filter_bw2_t velocity_bw2;
-    filter_lp1_t velocity_d_err_lpf;
+    filter_bw2_t velocity_d_bw2;
+    filter_lp1_t velocity_d_lpf;
     filter_lp1_t height_lpf;
     filter_lp1_t height_d_lpf;
+    filter_bw2_t height_d_bw2;
+    filter_bw2_t height_bw2;
 } height_controller_t;
 
 void height_init(void);

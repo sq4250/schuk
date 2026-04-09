@@ -7,6 +7,10 @@
 #include "utils.h"
 
 #define PILOT_DEFAULT_DISARM_DUTY (500.0f)
+#define PILOT_HOVER_DUTY_H600_MM  (600.0f)
+#define PILOT_HOVER_DUTY_H1100_MM (1100.0f)
+#define PILOT_HOVER_DUTY_AT_600   (720.0f)
+#define PILOT_HOVER_DUTY_AT_1100  (730.0f)
 
 typedef struct
 {
@@ -31,6 +35,7 @@ static pilot_controller_t pilot_controller = {
 };
 
 static void pilot_apply_control(float pitch_out, float roll_out, float turn_out, float base_vel, float height_out);
+static float pilot_get_hover_duty(float target_height_mm);
 
 static float pilot_get_redundancy(const motor_obj_t *motor, float common_duty)
 {
@@ -84,6 +89,26 @@ static float pilot_get_adjust_limit(float common_duty)
     }
 
     return adjust_limit;
+}
+
+static float pilot_get_hover_duty(float target_height_mm)
+{
+    float ratio;
+
+    if (target_height_mm <= PILOT_HOVER_DUTY_H600_MM)
+    {
+        return PILOT_HOVER_DUTY_AT_600;
+    }
+
+    if (target_height_mm >= PILOT_HOVER_DUTY_H1100_MM)
+    {
+        return PILOT_HOVER_DUTY_AT_1100;
+    }
+
+    ratio = (target_height_mm - PILOT_HOVER_DUTY_H600_MM) /
+            (PILOT_HOVER_DUTY_H1100_MM - PILOT_HOVER_DUTY_H600_MM);
+
+    return PILOT_HOVER_DUTY_AT_600 + ratio * (PILOT_HOVER_DUTY_AT_1100 - PILOT_HOVER_DUTY_AT_600);
 }
 
 static void pilot_apply_control(float pitch_out, float roll_out, float turn_out, float base_vel, float height_out)
@@ -158,6 +183,7 @@ void pilot_control_loop(void)
     float common_duty;
     float adjust_limit;
     float remaining_limit;
+    float hover_duty;
 
     pilot_enabled = state_get_flag();
     if (!pilot_enabled)
@@ -190,7 +216,8 @@ void pilot_control_loop(void)
     roll_out = balance_get_roll_output();
     turn_out = turn_get_output();
     height_out = height_get_throttle_output();
-    common_duty = pilot_controller.config.hover_duty + height_out;
+    hover_duty = pilot_get_hover_duty(height_get_target());
+    common_duty = hover_duty + height_out;
     adjust_limit = pilot_get_adjust_limit(common_duty);
 
     if (adjust_limit > 0.0f)
@@ -218,20 +245,10 @@ void pilot_control_loop(void)
         turn_out = 0.0f;
     }
 
-    pilot_apply_control(pitch_out, roll_out, turn_out, pilot_controller.config.hover_duty, height_out);
+    pilot_apply_control(pitch_out, roll_out, turn_out, hover_duty, height_out);
 }
 
 void pilot_set_hover_duty(float hover_duty)
 {
-    if (hover_duty < 0.0f)
-    {
-        return;
-    }
-
-    pilot_controller.config.hover_duty = hover_duty;
-}
-
-float pilot_get_hover_duty(void)
-{
-    return pilot_controller.config.hover_duty;
+    (void)hover_duty;
 }

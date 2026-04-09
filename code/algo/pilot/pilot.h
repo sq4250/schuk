@@ -10,7 +10,6 @@ typedef struct
 void pilot_init(void);
 void pilot_control_loop(void);
 void pilot_set_hover_duty(float hover_duty);
-float pilot_get_hover_duty(void);
 
 #endif
 
