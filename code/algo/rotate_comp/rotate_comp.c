@@ -99,8 +99,9 @@ static void transform_and_extract(quaternion_t q, int16_t x, int16_t y, float *o
     vec3_f_t v = {0, 0, 1};
     vec3_f_t result = quat_rotate_vec(combined, v);
 
-    *out_x = -result.y;
-    *out_y = -result.x;
+    float inv_z = 1.0f / (absf(result.z) + 1e-6f);
+    *out_x = -result.y * inv_z;
+    *out_y = -result.x * inv_z;
 }
 
 void target_point_update(void) {
