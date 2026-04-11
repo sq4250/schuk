@@ -36,9 +36,9 @@
 #define V_HULL_PTS_MAX      30
 #define V_ROUNDNESS_MAX     0.55f
 #define V_AXIS_RATIO_MIN    0.45f
-#define CIRCLE_AREA_MIN     100
-#define CIRCLE_AREA_MAX     500
-#define CIRCLE_AXIS_RATIO   0.8f
+#define CIRCLE_AREA_MIN     40
+#define CIRCLE_AREA_MAX     1500
+#define CIRCLE_AXIS_RATIO   0.55f
 #define V_DIR_SEARCH_DEPTH  50
 
 /* ============================ 数据结构 ============================ */

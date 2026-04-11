@@ -646,4 +646,12 @@ void marker_draw_v_shape(const detection_result_t *result)
             }
         }
     }
+
+    // if (result->circle_count <= 0) return;
+    for (uint16 i = 0; i < result->circle_count; ++i) {
+        int16 x = (result->circles[i].x * 160) / IMG_W;
+        int16 y = (result->circles[i].y * 128) / IMG_H;
+        tft180_draw_line(x, 1,   x, 127, RGB565_CYAN);
+        tft180_draw_line(1, y, 159,   y, RGB565_CYAN);
+    }
 }
