@@ -10,6 +10,9 @@
 #define CAR_CMD_VEL                     (0x20)
 #define CAR_COMM_SERVICE_READ_CHUNK     (32)
 #define CAR_COMM_MANAGER_MAX_INSTANCES  (8)
+#define CAR_MSG_BASE_PAYLOAD_LEN        (20u)
+#define CAR_MSG_POINT_BYTES             (8u)
+#define CAR_MSG_MAX_PAYLOAD_LEN         (CAR_MSG_BASE_PAYLOAD_LEN + (uint16)CAR_MSG_POINT_MAX * CAR_MSG_POINT_BYTES)
 
 typedef struct
 {
@@ -112,6 +115,16 @@ static uint8 car_comm_register_instance(car_comm_t *comm)
 
     s_car_comms[s_car_comm_count++] = comm;
     return 0;
+}
+
+car_comm_t *car_comm_get_default(void)
+{
+    if (0u == s_car_comm_count)
+    {
+        return NULL;
+    }
+
+    return s_car_comms[0];
 }
 
 static uint32 car_comm_send_raw(car_comm_core_t *core, const uint8 *buf, uint32 len)
@@ -241,13 +254,30 @@ uint8 car_comm_init(car_comm_t *comm, data_link_t *link)
 uint32 car_comm_send_msg(car_comm_t *comm, const car_msg_t *msg)
 {
     car_comm_core_t *core = car_comm_get_core(comm);
+    uint8 payload[CAR_MSG_MAX_PAYLOAD_LEN];
+    uint16 payload_len;
 
     if ((NULL == core) || (NULL == msg) || (msg->point_n > CAR_MSG_POINT_MAX))
     {
         return 0;
     }
 
-    return car_comm_send_cmd(core, CAR_CMD_MSG, (const uint8 *)msg, (uint16)sizeof(car_msg_t));
+    memset(payload, 0, sizeof(payload));
+
+    memcpy(&payload[0], &msg->pos.x, sizeof(float));
+    memcpy(&payload[4], &msg->pos.y, sizeof(float));
+    memcpy(&payload[8], &msg->dir.x, sizeof(float));
+    memcpy(&payload[12], &msg->dir.y, sizeof(float));
+    payload[16] = msg->point_n;
+
+    if (msg->point_n > 0u)
+    {
+        memcpy(&payload[20], &msg->points[0], (uint32)msg->point_n * CAR_MSG_POINT_BYTES);
+    }
+
+    payload_len = (uint16)(CAR_MSG_BASE_PAYLOAD_LEN + (uint16)msg->point_n * CAR_MSG_POINT_BYTES);
+
+    return car_comm_send_cmd(core, CAR_CMD_MSG, payload, payload_len);
 }
 
 uint8 car_comm_read_vel(car_comm_t *comm, tuple_f_t *vel)

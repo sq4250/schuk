@@ -26,6 +26,7 @@ extern "C"
 #endif
 
 uint8 car_comm_init(car_comm_t *comm, data_link_t *link);
+car_comm_t *car_comm_get_default(void);
 uint32 car_comm_send_msg(car_comm_t *comm, const car_msg_t *msg);
 uint8 car_comm_read_vel(car_comm_t *comm, tuple_f_t *vel);
 void car_comm_service_all(void);

@@ -47,8 +47,8 @@ typedef struct {
     bool v_found;
     int16_t v_center_x;
     int16_t v_center_y;
-    int16_t v_dir_x;
-    int16_t v_dir_y;
+    float v_dir_x;
+    float v_dir_y;
     tuple_i16_t v_hull[MAX_HULL];
     uint16_t v_hull_len;
     tuple_i16_t v_contour[MAX_CONTOUR];

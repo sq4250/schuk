@@ -27,12 +27,12 @@ static uart_link_config_t s_log_link_cfg = {
     .rx_pin = UART0_RX_P00_0,
 };
 
-// static uart_link_config_t s_comm_link_cfg = {
-//     .uart_index = UART_2,
-//     .baud_rate = 115200,
-//     .tx_pin = UART2_TX_P10_1,
-//     .rx_pin = UART2_RX_P10_0,
-// };
+static uart_link_config_t s_comm_link_cfg = {
+    .uart_index = UART_4,
+    .baud_rate = 115200,
+    .tx_pin = UART4_TX_P14_1,
+    .rx_pin = UART4_RX_P14_0,
+};
 
 static void system_msg_init_cm7_0(void);
 static void system_device_init_cm7_0(void);
@@ -52,13 +52,13 @@ static void system_msg_init_cm7_0(void)
     receiver_manager_clear();
 
     g_cm7_0_manager.log_link = data_link_init(uart_link_get_ops(), &s_log_link_cfg);
-    // g_cm7_0_manager.comm = data_link_init(uart_link_get_ops(), &s_comm_link_cfg);
+    g_cm7_0_manager.comm = data_link_init(uart_link_get_ops(), &s_comm_link_cfg);
     printf_redirect_bind(&g_cm7_0_manager.log_link, s_log_link_cfg.uart_index);
 
     receiver_init(&s_console_receiver, &g_cm7_0_manager.log_link);
     receiver_manager_register(&s_console_receiver);
 
-    // car_comm_init(&s_car_comm, &g_cm7_0_manager.comm);
+    car_comm_init(&s_car_comm, &g_cm7_0_manager.comm);
 }
 
 static void system_device_init_cm7_0(void)

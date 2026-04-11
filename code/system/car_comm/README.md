@@ -24,13 +24,13 @@
 
 | cmd | 方向 | 含义 | payload 长度 |
 |---|---|---|---:|
-| `0x10` | 飞控 -> 车 | 导航消息 `car_msg_t` | `60` |
+| `0x10` | 飞控 -> 车 | 导航消息 `car_msg_t` | `20 ~ 60` |
 | `0x20` | 车 -> 飞控 | 速度反馈 `tuple_f_t vel` | `8` |
 
 ### 接收方需要遵守的规则
 
 - 帧格式双向统一，都是 `0xAA 0x55 + cmd + len + payload + xor`
-- 收到 `0x10` 时，长度必须是 `60`
+- 收到 `0x10` 时，长度必须满足 `len = 20 + 8 * point_n`，且 `point_n <= 5`
 - 发送 `0x20` 时，长度必须是 `8`
 - 收到校验错误、长度错误、未知命令时，直接丢弃即可
 - 协议里不定义额外回包；正常收帧后不需要再发确认帧
@@ -76,7 +76,11 @@ checksum = cmd ^ len ^ payload[0] ^ payload[1] ^ ...
 
 ## 3. `0x10`：飞控发给车的导航消息
 
-飞控侧发送入口见 [car_comm.c](car_comm.c)，发送 payload 使用的是 `sizeof(car_msg_t)`。
+飞控侧发送入口见 [car_comm.c](car_comm.c)。`0x10` payload 使用变长编码：
+
+`payload_len = 20 + point_n * 8`，其中 `0 <= point_n <= 5`。
+
+固定头部 20 字节后，仅发送 `point_n` 个点的数据。
 结构体定义见 [car_comm.h](car_comm.h)：
 
 ```c
@@ -101,8 +105,9 @@ typedef struct
 
 ### 当前实际 payload 布局
 
-当前飞控侧是**直接发送结构体内存**，因此接收方不要直接做结构体强转，而应该按固定偏移解析。
-按当前实现和常见 4 字节对齐规则，`0x10` payload 固定是 `60` 字节：
+接收方不要直接做结构体强转，而应该按固定偏移解析。
+
+`0x10` payload 头部固定为 `20` 字节：
 
 | 偏移 | 长度 | 含义 |
 |---|---:|---|
@@ -112,16 +117,13 @@ typedef struct
 | `12` | 4 | `dir.y` |
 | `16` | 1 | `point_n` |
 | `17` | 3 | 保留 / 填充字节，忽略即可 |
-| `20` | 4 | `points[0].x` |
-| `24` | 4 | `points[0].y` |
-| `28` | 4 | `points[1].x` |
-| `32` | 4 | `points[1].y` |
-| `36` | 4 | `points[2].x` |
-| `40` | 4 | `points[2].y` |
-| `44` | 4 | `points[3].x` |
-| `48` | 4 | `points[3].y` |
-| `52` | 4 | `points[4].x` |
-| `56` | 4 | `points[4].y` |
+
+后续点数据区从偏移 `20` 开始，每个点 `8` 字节：
+
+| 偏移 | 长度 | 含义 |
+|---|---:|---|
+| `20 + i*8 + 0` | 4 | `points[i].x` |
+| `20 + i*8 + 4` | 4 | `points[i].y` |
 
 ### 字段语义
 
@@ -132,11 +134,12 @@ typedef struct
 
 ### 接收方收到 `0x10` 后应该怎么做
 
-1. 先检查 `len == 60`
-2. 按固定偏移把 `pos / dir / point_n / points[]` 解出来
+1. 先检查 `len` 最小为 `20`，最大为 `60`
+2. 按固定偏移解出 `pos / dir / point_n`
 3. 检查 `point_n <= 5`
-4. 只使用 `points[0 .. point_n - 1]`
-5. 如果长度不对或 `point_n` 越界，直接丢弃该帧
+4. 检查 `len == 20 + 8 * point_n`
+5. 按 `point_n` 读取点，忽略不存在的数据
+6. 如果长度不对或 `point_n` 越界，直接丢弃该帧
 
 ### 数据兼容性注意事项
 
@@ -178,14 +181,14 @@ typedef struct
 
 如果你在车端实现这个协议，最少做这两件事就够了：
 
-1. 能稳定接收并解析 `0x10` 的 60 字节导航消息
+1. 能稳定接收并解析 `0x10` 的变长导航消息（20~60 字节）
 2. 能按协议格式发送 `0x20` 的 8 字节速度消息
 
 推荐实现方式：
 
 - 写一个独立的“收一帧”状态机
 - 统一做帧头检查、长度检查、XOR 校验
-- `0x10` 用固定偏移解析，不要做结构体裸强转
+- `0x10` 先读 `point_n` 再校验 `len == 20 + 8 * point_n`
 - `0x20` 按固定 8 字节组包发送
 - 未知命令、错误长度、坏校验全部直接丢弃
 
@@ -261,7 +264,8 @@ static uint16_t car_proto_pack_frame(uint8_t cmd,
 
 #define CAR_CMD_MSG         (0x10)
 #define CAR_MSG_POINT_MAX   (5)
-#define CAR_CMD_MSG_LEN     (60)
+#define CAR_CMD_MSG_LEN_MIN (20)
+#define CAR_CMD_MSG_LEN_MAX (60)
 
 typedef struct
 {
@@ -288,8 +292,9 @@ static uint8_t car_proto_decode_msg(const uint8_t *payload, uint16_t len, car_na
 {
     uint8_t i;
     uint16_t point_offset;
+    uint16_t expected_len;
 
-    if ((NULL == payload) || (NULL == out) || (len != CAR_CMD_MSG_LEN))
+    if ((NULL == payload) || (NULL == out) || (len < CAR_CMD_MSG_LEN_MIN) || (len > CAR_CMD_MSG_LEN_MAX))
     {
         return 0;
     }
@@ -305,7 +310,13 @@ static uint8_t car_proto_decode_msg(const uint8_t *payload, uint16_t len, car_na
         return 0;
     }
 
-    for (i = 0; i < CAR_MSG_POINT_MAX; i++)
+    expected_len = (uint16_t)(CAR_CMD_MSG_LEN_MIN + out->point_n * 8u);
+    if (len != expected_len)
+    {
+        return 0;
+    }
+
+    for (i = 0; i < out->point_n; i++)
     {
         point_offset = (uint16_t)(20 + i * 8);
         out->points[i].x = car_proto_read_f32(&payload[point_offset + 0]);
@@ -400,7 +411,8 @@ if (frame_len > 0)
 1. 能从连续字节流中正确找出 `0xAA 0x55`
 2. 能按 `len` 等待完整 payload
 3. 能正确计算并校验 XOR
-4. 收到 `0x10` 时只接受 `len == 60`
+4. 收到 `0x10` 时检查 `20 <= len <= 60`
 5. `point_n > 5` 时会丢弃该帧
-6. 发送 `0x20` 时 payload 固定 8 字节
-7. 对坏校验、坏长度、未知命令直接丢弃
+6. 收到 `0x10` 时检查 `len == 20 + 8 * point_n`
+7. 发送 `0x20` 时 payload 固定 8 字节
+8. 对坏校验、坏长度、未知命令直接丢弃

@@ -437,10 +437,11 @@ static void compute_v_direction(
     uint8 label,
     int16 bbox_xmin, int16 bbox_xmax,
     int16 bbox_ymin, int16 bbox_ymax,
-    int16 *dir_x, int16 *dir_y
+    float *dir_x, float *dir_y
 ) {
     if (hull_n < 2) {
-        *dir_x = *dir_y = 0;
+        *dir_x = 0.0f;
+        *dir_y = 0.0f;
         return;
     }
     
@@ -504,8 +505,8 @@ static void compute_v_direction(
         dy /= len;
     }
     
-    *dir_x = (int16)(dx * 1000.0f);
-    *dir_y = (int16)(dy * 1000.0f);
+    *dir_x = dx;
+    *dir_y = dy;
 }
 
 /* ============================ 组件排序 ============================ */
@@ -597,8 +598,8 @@ void marker_draw_v_shape(const detection_result_t *result)
     {
         tft180_draw_point(display_x, display_y, RGB565_GREEN);
 
-        int16 end_x = display_x + (result->v_dir_x * 20) / 1000;
-        int16 end_y = display_y + (result->v_dir_y * 20) / 1000;
+        int16 end_x = (int16)(display_x + result->v_dir_x * 20.0f);
+        int16 end_y = (int16)(display_y + result->v_dir_y * 20.0f);
 
         if (end_x < 0) end_x = 0;
         if (end_x >= 160) end_x = 159;

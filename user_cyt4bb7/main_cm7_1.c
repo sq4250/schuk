@@ -18,7 +18,6 @@ int main(void)
     SYS_LOGI("CM7_1", "init done");
 
     detection_result_t img_result;
-    target_point_t target_point = {0};
 
     while (true)
     {
@@ -32,22 +31,7 @@ int main(void)
             // 1. 图像二值化
             image_binary((uint8 *)mt9v03x_image, MT9V03X_W, MT9V03X_H, BINARY_THRESHOLD);
             img_result = marker_detect((uint8_t (*)[IMG_W])mt9v03x_image);
-
-            // 仅发布目标点给 CM7_0，姿态修正放在 0 核执行
-            target_point.valid = img_result.v_found;    
-            if (img_result.v_found)
-            {
-                target_point.x = img_result.v_center_x - 94; // 暂保留原校准值
-                target_point.y = img_result.v_center_y - 60; // 暂保留原校准值
-            }
-            else
-            {
-                target_point.x = 0;
-                target_point.y = 0;
-            }
-            shared_target_point_write(&target_point);
-
-    
+            shared_detection_result_write(&img_result);
 
             mt9v03x_finish_flag = 0;
         }
