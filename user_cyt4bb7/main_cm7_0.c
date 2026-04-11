@@ -39,6 +39,7 @@
 
 #include "zf_common_headfile.h"
 #include "receiver.h"
+#include "car_comm.h"
 #include "init.h"
 #include "device_manager.h"
 #include "pmw3901.h"
@@ -69,6 +70,7 @@ int main(void)
     while (true)
     {
         receiver_service_all();
+        // car_comm_service_all();
 
         // if (shared_target_point_read(&target_point))
         // {

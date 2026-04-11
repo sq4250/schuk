@@ -34,7 +34,7 @@ int main(void)
             img_result = marker_detect((uint8_t (*)[IMG_W])mt9v03x_image);
 
             // 仅发布目标点给 CM7_0，姿态修正放在 0 核执行
-            target_point.valid = img_result.v_found;
+            target_point.valid = img_result.v_found;    
             if (img_result.v_found)
             {
                 target_point.x = img_result.v_center_x - 94; // 暂保留原校准值
