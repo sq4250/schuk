@@ -84,8 +84,8 @@ void height_init(void)
     filter_bw2_init(&height_controller.height_d_bw2, 100.0f, 5.0f);
     filter_bw2_init(&height_controller.velocity_bw2, 200.0f, 10.0f);
     filter_bw2_init(&height_controller.velocity_d_bw2, 200.0f, 30.0f);
-    filter_bw2_init(&height_controller.height_bw2, 100.0f, 10.0f);
-
+    filter_bw2_init(&height_controller.height_bw2, 100.0f, 50.0f);
+    
     height_controller.sensor_valid = 0U;
 }
 
@@ -119,7 +119,7 @@ static void height_control_height() {
     } else if(measured_height >= HEIGHT_LIMIT_MM) { // 高度超限
         height_controller.target_velocity = 0.0f;
         return;
-    } 
+    }
 
     // TODO: 这里需要添加跳跃突变的处理逻辑
     // height_controller.actual_height = filter_lp1_calc(&height_controller.height_lpf, measured_height);
@@ -130,6 +130,7 @@ static void height_control_height() {
 
     height_controller.target_velocity = pid_calculate(&height_controller.height_controller, err, d_err);
 
+    // printf("%f,%f\n", height_controller.actual_height, height_controller.target_height);
     pid_anti_windup(&height_controller.height_controller);
 }
 

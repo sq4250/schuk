@@ -44,6 +44,7 @@
 #include "pmw3901.h"
 #include "marker_detection.h"
 #include "rotate_comp.h"
+#include "zvel_esti.h"
 
 int main(void)
 {
@@ -84,7 +85,7 @@ int main(void)
                 //        rotate_comp_get_vx(),
                 //        rotate_comp_get_vy());
         // }
-
+        // printf("%f,%f\n", zvel_esti_read(), zvel_esti_read_position());
         // 修改调用频率为20ms
         system_delay_ms(20);
     }
