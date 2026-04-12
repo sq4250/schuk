@@ -10,6 +10,7 @@
 #include "data_link.h" // 所有通信设备都是 data_link_t 对象
 #include "vl53l0x.h"
 #include "tfmini.h"
+#include "spl06.h"
 #include "pmw3901.h"   // PMW3901 光流传感器
 
 typedef struct
@@ -23,6 +24,7 @@ typedef struct
     data_link_t log_link;   // log/printf output link
     vl53l0x_obj_t vl53l0x;
     tfmini_obj_t tfmini;
+    spl06_obj_t spl06;
     pmw3901_obj_t pmw3901;  // 光流传感器
 } device_manager_t;
 

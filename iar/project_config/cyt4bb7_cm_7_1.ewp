@@ -1484,6 +1484,15 @@
                 </file>
             </group>
             <group>
+                <name>spl06</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\spl06\spl06.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\device\spl06\spl06.h</name>
+                </file>
+            </group>
+            <group>
                 <name>stp23l</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\device\stp23l\stp23l.c</name>

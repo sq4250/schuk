@@ -16,6 +16,7 @@ typedef enum
     DEVICE_DISPLAY,    // 显示设备 (tft180 / ips114 等)
     DEVICE_VL53L0X,
     DEVICE_TFMINI,
+    DEVICE_SPL06,
     DEVICE_PMW3901,    // 光流传感器
     DEVICE_COUNT
 } device_id_t;
