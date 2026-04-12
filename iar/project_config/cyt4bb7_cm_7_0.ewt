@@ -1782,13 +1782,31 @@
                 </file>
             </group>
             <group>
-                <name>dispatcher</name>
+                <name>upper_comm</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\system\dispatcher\dispatcher.c</name>
+                    <name>$PROJ_DIR$\..\..\code\system\upper_comm\upper_comm.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\system\dispatcher\dispatcher.h</name>
+                    <name>$PROJ_DIR$\..\..\code\system\upper_comm\upper_comm.h</name>
                 </file>
+                <group>
+                    <name>dispatcher</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\dispatcher\upper_dispatcher.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\dispatcher\upper_dispatcher.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>protocol</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\protocol\upper_protocol.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\protocol\upper_protocol.h</name>
+                    </file>
+                </group>
             </group>
             <group>
                 <name>initial</name>
@@ -1830,15 +1848,6 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\system\printf_redirect\printf_redirect.h</name>
-                </file>
-            </group>
-            <group>
-                <name>receiver</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\receiver\receiver.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\receiver\receiver.h</name>
                 </file>
             </group>
             <group>

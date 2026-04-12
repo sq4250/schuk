@@ -8,7 +8,7 @@
 #include "zf_driver_pit.h"
 #include "printf_redirect.h"
 #include "uart_link.h"
-#include "receiver.h"
+#include "upper_comm.h"
 #include "car_comm.h"
 #include "pilot.h"
 #include "test.h"
@@ -17,7 +17,7 @@
 #include "zf_device_tft180.h"
 
 static device_manager_t g_cm7_0_manager;
-static receiver_t s_console_receiver;
+static upper_comm_t s_console_upper_comm;
 static car_comm_t s_car_comm;
 
 static uart_link_config_t s_log_link_cfg = {
@@ -49,14 +49,14 @@ void system_init_cm7_0(void)
 
 static void system_msg_init_cm7_0(void)
 {
-    receiver_manager_clear();
+    upper_comm_manager_clear();
 
     g_cm7_0_manager.log_link = data_link_init(uart_link_get_ops(), &s_log_link_cfg);
     g_cm7_0_manager.comm = data_link_init(uart_link_get_ops(), &s_comm_link_cfg);
     printf_redirect_bind(&g_cm7_0_manager.log_link, s_log_link_cfg.uart_index);
 
-    receiver_init(&s_console_receiver, &g_cm7_0_manager.log_link);
-    receiver_manager_register(&s_console_receiver);
+    upper_comm_init(&s_console_upper_comm, &g_cm7_0_manager.log_link);
+    upper_comm_manager_register(&s_console_upper_comm);
 
     car_comm_init(&s_car_comm, &g_cm7_0_manager.comm);
 }

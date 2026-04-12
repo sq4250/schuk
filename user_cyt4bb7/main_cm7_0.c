@@ -38,7 +38,7 @@
 #if defined(ZF_PLATFORM_CYT4BB7) && defined(CY_CORE_CM7_0)
 
 #include "zf_common_headfile.h"
-#include "receiver.h"
+#include "upper_comm.h"
 #include "car_comm.h"
 #include "init.h"
 #include "device_manager.h"
@@ -69,7 +69,7 @@ int main(void)
 
     while (true)
     {
-        receiver_service_all();
+        upper_comm_service_all();
         // car_comm_service_all();
 
         // if (shared_target_point_read(&target_point))

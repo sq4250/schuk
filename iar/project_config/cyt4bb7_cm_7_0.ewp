@@ -414,12 +414,13 @@
                     <state>$PROJ_DIR$\..\..\code\device\tfmini</state>
                     <state>$PROJ_DIR$\..\..\code\device\vl53l0x</state>
                     <state>$PROJ_DIR$\..\..\code\system\debug</state>
-                    <state>$PROJ_DIR$\..\..\code\system\dispatcher</state>
+                    <state>$PROJ_DIR$\..\..\code\system\upper_comm</state>
+                    <state>$PROJ_DIR$\..\..\code\system\upper_comm\dispatcher</state>
+                    <state>$PROJ_DIR$\..\..\code\system\upper_comm\protocol</state>
                     <state>$PROJ_DIR$\..\..\code\system\initial</state>
                     <state>$PROJ_DIR$\..\..\code\system\log</state>
                     <state>$PROJ_DIR$\..\..\code\system\manager</state>
                     <state>$PROJ_DIR$\..\..\code\system\printf_redirect</state>
-                    <state>$PROJ_DIR$\..\..\code\system\receiver</state>
                     <state>$PROJ_DIR$\..\..\code\system\shared_memory</state>
                     <state>$PROJ_DIR$\..\..\code\system\state</state>
                     <state>$PROJ_DIR$\..\..\code\system\test</state>
@@ -1523,13 +1524,31 @@
                 </file>
             </group>
             <group>
-                <name>dispatcher</name>
+                <name>upper_comm</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\system\dispatcher\dispatcher.c</name>
+                    <name>$PROJ_DIR$\..\..\code\system\upper_comm\upper_comm.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\system\dispatcher\dispatcher.h</name>
+                    <name>$PROJ_DIR$\..\..\code\system\upper_comm\upper_comm.h</name>
                 </file>
+                <group>
+                    <name>dispatcher</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\dispatcher\upper_dispatcher.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\dispatcher\upper_dispatcher.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>protocol</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\protocol\upper_protocol.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\protocol\upper_protocol.h</name>
+                    </file>
+                </group>
             </group>
             <group>
                 <name>initial</name>
@@ -1571,15 +1590,6 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\system\printf_redirect\printf_redirect.h</name>
-                </file>
-            </group>
-            <group>
-                <name>receiver</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\receiver\receiver.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\receiver\receiver.h</name>
                 </file>
             </group>
             <group>
