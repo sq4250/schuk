@@ -34,6 +34,7 @@ typedef struct {
 } rotate_comp_t;
 
 void rotate_comp_init(float sample_freq_hz, float cutoff_freq_hz, float dt_s);
+void rotate_comp_set_publish_enable(uint8 enable);
 void target_point_update(void);
 float rotate_comp_get_x(void);
 float rotate_comp_get_y(void);

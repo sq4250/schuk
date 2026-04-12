@@ -205,6 +205,26 @@ static uint8 receiver_handle_pilot_cmd(const uint8 *payload, uint8 len)
     return RECEIVER_ACK_SUCCESS;
 }
 
+static uint8 receiver_handle_car_comm_ctrl_cmd(const uint8 *payload, uint8 len)
+{
+    car_comm_ctrl_cmd_t cmd;
+
+    if (len != RECEIVER_CAR_COMM_CTRL_PAYLOAD_LEN)
+    {
+        return RECEIVER_ACK_ERROR;
+    }
+
+    cmd.publish_enable = (payload[0] != 0U) ? 1U : 0U;
+
+    if (!dispatcher_set_car_comm_ctrl(&cmd))
+    {
+        return RECEIVER_ACK_ERROR;
+    }
+
+    DEBUG_LOG_RX("car_comm publish_enable=%u", (unsigned int)cmd.publish_enable);
+    return RECEIVER_ACK_SUCCESS;
+}
+
 static uint8 receiver_apply_frame(receiver_t *receiver)
 {
     uint8 cmd = receiver->buffer[2];
@@ -222,6 +242,8 @@ static uint8 receiver_apply_frame(receiver_t *receiver)
         return receiver_handle_height_cmd(payload, len);
     case RECEIVER_CMD_PILOT:
         return receiver_handle_pilot_cmd(payload, len);
+    case RECEIVER_CMD_CAR_COMM_CTRL:
+        return receiver_handle_car_comm_ctrl_cmd(payload, len);
     default:
         return RECEIVER_ACK_ERROR;
     }

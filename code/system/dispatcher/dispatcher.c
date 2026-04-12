@@ -7,6 +7,7 @@
 #include "height.h"
 #include "pilot.h"
 #include "attitude.h"
+#include "rotate_comp.h"
 #include "debug_log.h"
 static void motors_set(int32 duty)
 {
@@ -190,5 +191,17 @@ bool dispatcher_set_pilot(const pilot_cmd_t *cmd)
     pilot_set_hover_duty(cmd->hover_duty);
     DEBUG_LOG_APPLY("pilot hover_duty=%.1f", pilot_get_hover_duty());
 
+    return true;
+}
+
+bool dispatcher_set_car_comm_ctrl(const car_comm_ctrl_cmd_t *cmd)
+{
+    if (cmd == NULL)
+    {
+        return false;
+    }
+
+    rotate_comp_set_publish_enable(cmd->publish_enable);
+    DEBUG_LOG_APPLY("car_comm publish_enable=%u", (unsigned int)(cmd->publish_enable != 0U));
     return true;
 }

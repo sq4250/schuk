@@ -64,10 +64,16 @@ typedef struct
     float hover_duty;
 } pilot_cmd_t;
 
+typedef struct
+{
+    uint8_t publish_enable;
+} car_comm_ctrl_cmd_t;
+
 bool dispatcher_set_pid(const pid_cmd_t *pid);
 bool dispatcher_set_sys_cmd(const sys_cmd_t *cmd);
 bool dispatcher_set_attitude_bias(const attitude_bias_cmd_t *cmd);
 bool dispatcher_set_height(const height_cmd_t *cmd);
 bool dispatcher_set_pilot(const pilot_cmd_t *cmd);
+bool dispatcher_set_car_comm_ctrl(const car_comm_ctrl_cmd_t *cmd);
 
 #endif // _SYSTEM_DISPATCHER_DISPATCHER_H_
