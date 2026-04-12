@@ -11,7 +11,7 @@
 #define ROTATE_COMP_DIR_PROJ_PIX    (20)
 
 rotate_comp_t rotate_comp;
-static uint8 s_publish_enable = 0U;
+static volatile uint8 s_publish_enable = 0U;
 
 static float quat_norm(quaternion_t q);
 static quaternion_t quat_normalize(quaternion_t q);
@@ -117,7 +117,21 @@ static void compensate_image_point(quaternion_t q, int16 raw_x, int16 raw_y, flo
 }
 
 void rotate_comp_set_publish_enable(uint8 enable) {
-    s_publish_enable = (enable != 0U) ? 1U : 0U;
+    uint8 next_enable = (enable != 0U) ? 1U : 0U;
+
+    if ((s_publish_enable != 0U) && (next_enable == 0U)) {
+        car_comm_t *comm = car_comm_get_default();
+        car_msg_t stop_msg;
+
+        memset(&stop_msg, 0, sizeof(stop_msg));
+        (void)memset(&rotate_comp.car_msg, 0, sizeof(rotate_comp.car_msg));
+
+        if (NULL != comm) {
+            (void)car_comm_send_msg(comm, &stop_msg);
+        }
+    }
+
+    s_publish_enable = next_enable;
 }
 
 void target_point_update(void) {
