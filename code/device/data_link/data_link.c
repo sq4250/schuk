@@ -1,7 +1,7 @@
 #include "data_link.h"
 #include <string.h>
 
-static data_link_t *s_uart_links[UART_6 + 1];
+static data_link_t *s_uart_links[UART_MAX_NUM];
 
 static void data_link_register_uart_link(data_link_t *link)
 {
@@ -13,7 +13,7 @@ static void data_link_register_uart_link(data_link_t *link)
     }
 
     uart_index = link->ops->get_uart_index(link->obj_data);
-    if ((uart_index < 0) || (uart_index > UART_6))
+    if ((uart_index < 0) || (uart_index >= UART_MAX_NUM))
     {
         return;
     }
@@ -68,7 +68,7 @@ void data_link_uart_isr(uart_index_enum uart_index)
 {
     data_link_t *link = NULL;
 
-    if ((uart_index < UART_0) || (uart_index > UART_6))
+    if ((uart_index < UART_0) || (uart_index >= UART_MAX_NUM))
     {
         return;
     }
