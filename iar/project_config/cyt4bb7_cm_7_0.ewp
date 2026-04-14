@@ -172,11 +172,11 @@
                 </option>
                 <option>
                     <name>GenLocaleTags</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>GenLocaleDisplayOnly</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>DSPExtension</name>
@@ -278,15 +278,15 @@
                 </option>
                 <option>
                     <name>CCDiagRemark</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>CCDiagWarning</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>CCDiagError</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>CCObjPrefix</name>
@@ -315,7 +315,7 @@
                 </option>
                 <option>
                     <name>IExtraOptions</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>CCLangConformance</name>
@@ -351,7 +351,7 @@
                 </option>
                 <option>
                     <name>PreInclude</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>CCIncludePath2</name>
@@ -588,15 +588,15 @@
                 </option>
                 <option>
                     <name>AWarnOne</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>AWarnRange1</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>AWarnRange2</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>ADebug</name>
@@ -608,7 +608,7 @@
                 </option>
                 <option>
                     <name>ADefines</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>AList</name>
@@ -700,7 +700,7 @@
                 </option>
                 <option>
                     <name>AUserIncludes</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>AExtraOptionsCheckV2</name>
@@ -708,7 +708,7 @@
                 </option>
                 <option>
                     <name>AExtraOptionsV2</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>AsmNoLiteralPool</name>
@@ -716,7 +716,7 @@
                 </option>
                 <option>
                     <name>PreInclude</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>A_32_64Device</name>
@@ -758,8 +758,8 @@
             <name>CUSTOM</name>
             <archiveVersion>3</archiveVersion>
             <data>
-                <extensions />
-                <cmdline />
+                <extensions></extensions>
+                <cmdline></cmdline>
                 <hasPrio>1</hasPrio>
                 <buildSequence>inputOutputBased</buildSequence>
             </data>
@@ -789,27 +789,27 @@
                 </option>
                 <option>
                     <name>IlinkKeepSymbols</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkRawBinaryFile</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkRawBinarySymbol</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkRawBinarySegment</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkRawBinaryAlign</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkDefines</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkConfigDefines</name>
@@ -850,7 +850,7 @@
                 </option>
                 <option>
                     <name>IlinkIcfFileSlave</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkEnableRemarks</name>
@@ -858,19 +858,19 @@
                 </option>
                 <option>
                     <name>IlinkSuppressDiags</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkTreatAsRem</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkTreatAsWarn</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkTreatAsErr</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkWarningsAreErrors</name>
@@ -882,7 +882,7 @@
                 </option>
                 <option>
                     <name>IlinkExtraOptions</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkLowLevelInterfaceSlave</name>
@@ -1031,11 +1031,11 @@
                 </option>
                 <option>
                     <name>IlinkStackControlFile</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkStackCallGraphFile</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>CrcAlgorithm</name>
@@ -1057,7 +1057,7 @@
                 </option>
                 <option>
                     <name>IlinkIcfFile_AltDefault</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkEncInput</name>
@@ -1089,19 +1089,19 @@
                 </option>
                 <option>
                     <name>IlinkRawBinaryFile2</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkRawBinarySymbol2</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkRawBinarySegment2</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkRawBinaryAlign2</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkLogCrtRoutineSelection</name>
@@ -1129,7 +1129,7 @@
                 </option>
                 <option>
                     <name>IlinkWrapperFile</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IlinkProcessor</name>
@@ -1150,7 +1150,7 @@
                 <debug>1</debug>
                 <option>
                     <name>IarchiveInputs</name>
-                    <state />
+                    <state></state>
                 </option>
                 <option>
                     <name>IarchiveOverride</name>
@@ -1337,15 +1337,6 @@
             <group>
                 <name>data_link</name>
                 <group>
-                    <name>bluetooth_ch9141</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\bluetooth_ch9141\bluetooth_ch9141.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\bluetooth_ch9141\bluetooth_ch9141.h</name>
-                    </file>
-                </group>
-                <group>
                     <name>uart_link</name>
                     <file>
                         <name>$PROJ_DIR$\..\..\code\device\data_link\uart_link\uart_link.c</name>
@@ -1355,30 +1346,12 @@
                     </file>
                 </group>
                 <group>
-                    <name>wifi_spi</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_spi\wifi_spi.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_spi\wifi_spi.h</name>
-                    </file>
-                </group>
-                <group>
                     <name>wifi_uart</name>
                     <file>
                         <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_uart\wifi_uart.c</name>
                     </file>
                     <file>
                         <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_uart\wifi_uart.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>wireless_uart</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wireless_uart\wireless_uart.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wireless_uart\wireless_uart.h</name>
                     </file>
                 </group>
                 <file>
@@ -1488,15 +1461,6 @@
                 </file>
             </group>
             <group>
-                <name>spl06</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\spl06\spl06.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\device\spl06\spl06.h</name>
-                </file>
-            </group>
-            <group>
                 <name>stp23l</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\device\stp23l\stp23l.c</name>
@@ -1527,37 +1491,37 @@
         <group>
             <name>system</name>
             <group>
-                <name>debug</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\debug\debug_log.h</name>
-                </file>
-            </group>
-            <group>
-                <name>upper_comm</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\upper_comm\upper_comm.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\upper_comm\upper_comm.h</name>
-                </file>
+                <name>car_comm</name>
                 <group>
                     <name>dispatcher</name>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\dispatcher\upper_dispatcher.c</name>
+                        <name>$PROJ_DIR$\..\..\code\system\car_comm\dispatcher\car_dispatcher.c</name>
                     </file>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\dispatcher\upper_dispatcher.h</name>
+                        <name>$PROJ_DIR$\..\..\code\system\car_comm\dispatcher\car_dispatcher.h</name>
                     </file>
                 </group>
                 <group>
                     <name>protocol</name>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\protocol\upper_protocol.c</name>
+                        <name>$PROJ_DIR$\..\..\code\system\car_comm\protocol\car_protocol.c</name>
                     </file>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\protocol\upper_protocol.h</name>
+                        <name>$PROJ_DIR$\..\..\code\system\car_comm\protocol\car_protocol.h</name>
                     </file>
                 </group>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\car_comm\car_comm.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\car_comm\car_comm.h</name>
+                </file>
+            </group>
+            <group>
+                <name>debug</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\debug\debug_log.h</name>
+                </file>
             </group>
             <group>
                 <name>initial</name>
@@ -1632,31 +1596,31 @@
                 </file>
             </group>
             <group>
-                <name>car_comm</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\car_comm\car_comm.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\car_comm\car_comm.h</name>
-                </file>
+                <name>upper_comm</name>
                 <group>
                     <name>dispatcher</name>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\car_comm\dispatcher\car_dispatcher.c</name>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\dispatcher\upper_dispatcher.c</name>
                     </file>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\car_comm\dispatcher\car_dispatcher.h</name>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\dispatcher\upper_dispatcher.h</name>
                     </file>
                 </group>
                 <group>
                     <name>protocol</name>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\car_comm\protocol\car_protocol.c</name>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\protocol\upper_protocol.c</name>
                     </file>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\car_comm\protocol\car_protocol.h</name>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\protocol\upper_protocol.h</name>
                     </file>
                 </group>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\upper_comm\upper_comm.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\upper_comm\upper_comm.h</name>
+                </file>
             </group>
         </group>
         <group>
