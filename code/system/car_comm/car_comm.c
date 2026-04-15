@@ -5,6 +5,7 @@
 #include "zf_common_headfile.h"
 #include "protocol/car_protocol.h"
 #include "dispatcher/car_dispatcher.h"
+#include "wifi_uart.h"
 
 #define CAR_CMD_MSG                     (0x10)
 #define CAR_CMD_VEL                     (0x20)
@@ -130,13 +131,21 @@ car_comm_t *car_comm_get_default(void)
 static uint32 car_comm_send_raw(car_comm_core_t *core, const uint8 *buf, uint32 len)
 {
     uint32 sent_len;
+    uint32 remain_len;
 
-    if ((NULL == core) || (NULL == core->link) || (NULL == buf) || (0u == len))
+    if ((NULL == core) || (NULL == buf) || (0u == len))
     {
         return 0;
     }
 
-    sent_len = data_link_send(core->link, buf, len);
+    // if ((NULL == core) || (NULL == core->link) || (NULL == buf) || (0u == len))
+    // {
+    //     return 0;
+    // }
+
+    // sent_len = data_link_send(core->link, buf, len);
+    remain_len = wifi_uart_send_buffer(buf, len);
+    sent_len = len - remain_len;
     core->stats.tx_bytes += sent_len;
     return sent_len;
 }
@@ -146,10 +155,15 @@ static uint32 car_comm_send_cmd(car_comm_core_t *core, uint8 cmd, const uint8 *p
     uint8 frame_buffer[CAR_PROTOCOL_MAX_FRAME_SIZE];
     uint32 frame_len;
 
-    if ((NULL == core) || (NULL == core->link))
+    if (NULL == core)
     {
         return 0;
     }
+
+    // if ((NULL == core) || (NULL == core->link))
+    // {
+    //     return 0;
+    // }
 
     frame_len = car_protocol_pack(&core->protocol, cmd, payload, len, frame_buffer, sizeof(frame_buffer));
     if (0u == frame_len)
@@ -197,14 +211,20 @@ static void car_comm_service_one(car_comm_t *comm)
     uint32 read_len;
     uint32 i;
 
-    if ((NULL == core) || (NULL == core->link))
+    if (NULL == core)
     {
         return;
     }
 
+    // if ((NULL == core) || (NULL == core->link))
+    // {
+    //     return;
+    // }
+
     do
     {
-        read_len = data_link_read(core->link, buffer, sizeof(buffer));
+        // read_len = data_link_read(core->link, buffer, sizeof(buffer));
+        read_len = wifi_uart_read_buffer(buffer, sizeof(buffer));
         core->stats.rx_bytes += read_len;
 
         for (i = 0; i < read_len; i++)
@@ -217,14 +237,20 @@ static void car_comm_service_one(car_comm_t *comm)
     } while (read_len == sizeof(buffer));
 }
 
-uint8 car_comm_init(car_comm_t *comm, data_link_t *link)
+// uint8 car_comm_init(car_comm_t *comm, data_link_t *link)
+uint8 car_comm_init(car_comm_t *comm)
 {
     car_comm_core_t *core;
 
-    if ((NULL == comm) || (NULL == link))
+    if (NULL == comm)
     {
         return 1;
     }
+
+    // if ((NULL == comm) || (NULL == link))
+    // {
+    //     return 1;
+    // }
 
     core = car_comm_acquire_core(comm);
     if (NULL == core)
@@ -234,7 +260,8 @@ uint8 car_comm_init(car_comm_t *comm, data_link_t *link)
 
     memset(core, 0, sizeof(*core));
     core->owner = comm;
-    core->link = link;
+    // core->link = link;
+    core->link = NULL;
 
     car_dispatcher_init(&core->dispatcher);
     if (car_dispatcher_register(&core->dispatcher, CAR_CMD_VEL, car_comm_handle_vel) != 0u)

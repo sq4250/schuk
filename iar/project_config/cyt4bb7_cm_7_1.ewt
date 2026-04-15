@@ -14,7 +14,7 @@
                 <version>517</version>
                 <cstatargs>
                     <useExtraArgs>0</useExtraArgs>
-                    <extraArgs />
+                    <extraArgs></extraArgs>
                     <analyzeTimeoutEnabled>1</analyzeTimeoutEnabled>
                     <analyzeTimeout>600</analyzeTimeout>
                     <enableParallel>1</enableParallel>
@@ -1595,15 +1595,6 @@
             <group>
                 <name>data_link</name>
                 <group>
-                    <name>bluetooth_ch9141</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\bluetooth_ch9141\bluetooth_ch9141.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\bluetooth_ch9141\bluetooth_ch9141.h</name>
-                    </file>
-                </group>
-                <group>
                     <name>uart_link</name>
                     <file>
                         <name>$PROJ_DIR$\..\..\code\device\data_link\uart_link\uart_link.c</name>
@@ -1613,30 +1604,12 @@
                     </file>
                 </group>
                 <group>
-                    <name>wifi_spi</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_spi\wifi_spi.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_spi\wifi_spi.h</name>
-                    </file>
-                </group>
-                <group>
                     <name>wifi_uart</name>
                     <file>
                         <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_uart\wifi_uart.c</name>
                     </file>
                     <file>
                         <name>$PROJ_DIR$\..\..\code\device\data_link\wifi_uart\wifi_uart.h</name>
-                    </file>
-                </group>
-                <group>
-                    <name>wireless_uart</name>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wireless_uart\wireless_uart.c</name>
-                    </file>
-                    <file>
-                        <name>$PROJ_DIR$\..\..\code\device\data_link\wireless_uart\wireless_uart.h</name>
                     </file>
                 </group>
                 <file>
@@ -1785,37 +1758,37 @@
         <group>
             <name>system</name>
             <group>
-                <name>debug</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\debug\debug_log.h</name>
-                </file>
-            </group>
-            <group>
-                <name>upper_comm</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\upper_comm\upper_comm.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\upper_comm\upper_comm.h</name>
-                </file>
+                <name>car_comm</name>
                 <group>
                     <name>dispatcher</name>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\dispatcher\upper_dispatcher.c</name>
+                        <name>$PROJ_DIR$\..\..\code\system\car_comm\dispatcher\car_dispatcher.c</name>
                     </file>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\dispatcher\upper_dispatcher.h</name>
+                        <name>$PROJ_DIR$\..\..\code\system\car_comm\dispatcher\car_dispatcher.h</name>
                     </file>
                 </group>
                 <group>
                     <name>protocol</name>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\protocol\upper_protocol.c</name>
+                        <name>$PROJ_DIR$\..\..\code\system\car_comm\protocol\car_protocol.c</name>
                     </file>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\protocol\upper_protocol.h</name>
+                        <name>$PROJ_DIR$\..\..\code\system\car_comm\protocol\car_protocol.h</name>
                     </file>
                 </group>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\car_comm\car_comm.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\car_comm\car_comm.h</name>
+                </file>
+            </group>
+            <group>
+                <name>debug</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\debug\debug_log.h</name>
+                </file>
             </group>
             <group>
                 <name>initial</name>
@@ -1889,36 +1862,36 @@
                     <name>$PROJ_DIR$\..\..\code\system\test\test.h</name>
                 </file>
             </group>
-            <file>
-                <name>$PROJ_DIR$\..\..\code\system\platform.h</name>
-            </file>
             <group>
-                <name>car_comm</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\car_comm\car_comm.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\system\car_comm\car_comm.h</name>
-                </file>
+                <name>upper_comm</name>
                 <group>
                     <name>dispatcher</name>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\car_comm\dispatcher\car_dispatcher.c</name>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\dispatcher\upper_dispatcher.c</name>
                     </file>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\car_comm\dispatcher\car_dispatcher.h</name>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\dispatcher\upper_dispatcher.h</name>
                     </file>
                 </group>
                 <group>
                     <name>protocol</name>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\car_comm\protocol\car_protocol.c</name>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\protocol\upper_protocol.c</name>
                     </file>
                     <file>
-                        <name>$PROJ_DIR$\..\..\code\system\car_comm\protocol\car_protocol.h</name>
+                        <name>$PROJ_DIR$\..\..\code\system\upper_comm\protocol\upper_protocol.h</name>
                     </file>
                 </group>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\upper_comm\upper_comm.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\system\upper_comm\upper_comm.h</name>
+                </file>
             </group>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\system\platform.h</name>
+            </file>
         </group>
         <group>
             <name>utils</name>

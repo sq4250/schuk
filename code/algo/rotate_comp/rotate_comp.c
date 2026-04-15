@@ -11,7 +11,7 @@
 #define ROTATE_COMP_DIR_PROJ_PIX    (20)
 
 rotate_comp_t rotate_comp;
-static volatile uint8 s_publish_enable = 0U;
+static volatile uint8 s_publish_enable = 1U;
 
 static float quat_norm(quaternion_t q);
 static quaternion_t quat_normalize(quaternion_t q);
@@ -207,12 +207,12 @@ void target_point_update(void) {
                                &rotate_comp.car_msg.points[i].y);
     }
 
-    if (s_publish_enable != 0U) {
+    // if (s_publish_enable != 0U) {
         comm = car_comm_get_default();
         if (NULL != comm) {
             (void)car_comm_send_msg(comm, &rotate_comp.car_msg);
         }
-    }
+    // }
 }
 
 void rotate_comp_init() {
@@ -229,7 +229,7 @@ void rotate_comp_init() {
     filter_bw2_init(&rotate_comp.bw2_vel_y, 50, 5);
 
     rotate_comp.dt = 0.02;
-    s_publish_enable = 0U;
+    s_publish_enable = 1U;
 }
 
 float rotate_comp_get_x(void) {

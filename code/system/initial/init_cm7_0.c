@@ -16,8 +16,8 @@
 #include "height.h"
 #include "zf_device_tft180.h"
 #include "wifi_uart.h"
+#include "rotate_comp.h"
 
-#define COMM_LINK_USE_WIFI_UART (0)
 
 static device_manager_t g_cm7_0_manager;
 static upper_comm_t s_console_upper_comm;
@@ -30,29 +30,24 @@ static uart_link_config_t s_log_link_cfg = {
     .rx_pin = UART0_RX_P00_0,
 };
 
-#if !COMM_LINK_USE_WIFI_UART
-static uart_link_config_t s_comm_link_cfg = {
-    .uart_index = UART_4,
-    .baud_rate = 115200,
-    .tx_pin = UART4_TX_P14_1,
-    .rx_pin = UART4_RX_P14_0,
-};
-#endif
-
-#if COMM_LINK_USE_WIFI_UART
-static wifi_uart_config_t s_wifi_comm_link_cfg = {
-    .uart_index = UART_1,
-    .baud_rate = 115200,
-    .tx_pin = UART1_TX_P04_1,
-    .rx_pin = UART1_RX_P04_0,
-    .rts_pin = P22_6,
-    .hardware_rst = 1,
-    .rst_pin = P22_5,
-    .wifi_ssid = "SEEKFREE_2.4G",
-    .pass_word = "SEEKFREEV2",
-    .wifi_mode = WIFI_UART_STATION,
-};
-#endif
+// static uart_link_config_t s_comm_link_cfg = {
+//     .uart_index = UART_4,
+//     .baud_rate = 115200,
+//     .tx_pin = UART4_TX_P14_1,
+//     .rx_pin = UART4_RX_P14_0,
+// };
+// static wifi_uart_config_t s_wifi_comm_link_cfg = {
+//     .uart_index = UART_1,
+//     .baud_rate = 115200,
+//     .tx_pin = UART1_TX_P04_1,
+//     .rx_pin = UART1_RX_P04_0,
+//     .rts_pin = P22_6,
+//     .hardware_rst = 1,
+//     .rst_pin = P22_5,
+//     .wifi_ssid = "SEEKFREE_2.4G",
+//     .pass_word = "SEEKFREEV2",
+//     .wifi_mode = WIFI_UART_STATION,
+// };
 
 static void system_msg_init_cm7_0(void);
 static void system_device_init_cm7_0(void);
@@ -72,13 +67,23 @@ static void system_msg_init_cm7_0(void)
     upper_comm_manager_clear();
 
     g_cm7_0_manager.log_link = data_link_init(uart_link_get_ops(), &s_log_link_cfg);
-    g_cm7_0_manager.comm = data_link_init(uart_link_get_ops(), &s_comm_link_cfg);
-
+    // g_cm7_0_manager.comm = data_link_init(uart_link_get_ops(), &s_comm_link_cfg);
     printf_redirect_bind(&g_cm7_0_manager.log_link, s_log_link_cfg.uart_index);
     upper_comm_init(&s_console_upper_comm, &g_cm7_0_manager.log_link);
     upper_comm_manager_register(&s_console_upper_comm);
 
-    car_comm_init(&s_car_comm, &g_cm7_0_manager.comm);
+    // car_comm_init(&s_car_comm, &g_cm7_0_manager.comm);
+    car_comm_init(&s_car_comm);
+    wifi_uart_init("aaaa","12345678",WIFI_UART_STATION);
+    while(wifi_uart_connect_tcp_servers(                                    // 向指定目标 IP 的 TCP Server 端口建立 TCP 连接
+        WIFI_UART_TARGET_IP,                                                // 这里使用与自动连接时一样的目标 IP 实际使用时也可以直接填写目标 IP 字符串
+        WIFI_UART_TARGET_PORT,                                              // 这里使用与自动连接时一样的目标端口 实际使用时也可以直接填写目标端口字符串
+        WIFI_UART_COMMAND))                                                 // 采用命令传输模式 当然你可以改成透传模式 实际上差别并不是很大
+    {
+        // 如果一直建立失败 考虑一下是不是没有接硬件复位
+        printf("\r\n Connect TCP Servers error, try again.");
+        system_delay_ms(500);                                               // 建立连接失败 等待 500ms
+    }
 }
 
 static void system_device_init_cm7_0(void)
@@ -130,7 +135,7 @@ static void system_pit_init_cm7_0(void)
     pit_ms_init(PIT_CH0, 1);    // attitude update
     pit_ms_init(PIT_CH1, 1);    // pilot control loop
     pit_ms_init(PIT_CH2, 5);    // TFmini update
-    pit_ms_init(PIT_CH10, 15);   // target point
+    // pit_ms_init(PIT_CH10, 100);   // target point
     // pit_ms_init(PIT_CH11, 50);  // PMW3901 update
     pit_ms_init(PIT_CH12, 1);   // zvel_esti update
     // pit_ms_init(PIT_CH13, 100); // system test service

@@ -165,8 +165,7 @@ void uart1_isr (void)
 {
     if(uart_isr_mask(UART_1))            // 串口1接收中断
     {
-        // data_link_uart_isr(UART_1);
-        wifi_uart_callback();
+        data_link_uart_isr(UART_1);
       
     }
     else                                // 串口1发送中断
@@ -209,7 +208,8 @@ void uart4_isr (void)
 {
     if(uart_isr_mask(UART_4))            // 串口4接收中断
     {
-        data_link_uart_isr(UART_4);
+        // data_link_uart_isr(UART_4);
+        wifi_uart_callback();
        
     }
     else                                // 串口4发送中断
