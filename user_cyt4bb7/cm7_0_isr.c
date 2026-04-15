@@ -50,6 +50,7 @@
 #include "zvel_esti.h"
 #include "test.h"
 #include "rotate_comp.h"
+#include "wifi_uart.h"
 
 // **************************** PIT中断函数 ****************************
 void pit0_ch0_isr()                     // 定时器通道 0 周期中断服务函数 - 1ms姿态解算
@@ -164,7 +165,8 @@ void uart1_isr (void)
 {
     if(uart_isr_mask(UART_1))            // 串口1接收中断
     {
-        data_link_uart_isr(UART_1);
+        // data_link_uart_isr(UART_1);
+        wifi_uart_callback();
       
     }
     else                                // 串口1发送中断

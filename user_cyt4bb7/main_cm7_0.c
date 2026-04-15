@@ -46,6 +46,14 @@
 #include "marker_detection.h"
 #include "rotate_comp.h"
 #include "zvel_esti.h"
+#include "wifi_uart.h"
+
+#define WIFI_SSID_TEST          "aaaa"
+#define WIFI_PASSWORD_TEST      "12345678"
+
+uint8 wifi_uart_test_buffer[] = "this is wifi uart test buffer";
+uint8 wifi_uart_get_data_buffer[256];
+uint16 data_length;
 
 int main(void)
 {
@@ -57,15 +65,40 @@ int main(void)
     SYS_LOGI("CM7_0", "init done");
 
     target_point_t target_point = {0};
-    const float sample_freq_hz = 50.0f;   // 20ms循环频率
-    const float cutoff_freq_hz = 5.0f;    // 位移截止频率，先用 5Hz 作为折中值
-    const float dt_s = 0.02f;
-    static uint32 last_frame_tick = 0;
 
-    rotate_comp_init(sample_freq_hz, cutoff_freq_hz, dt_s);
+    while(wifi_uart_init(WIFI_SSID_TEST, WIFI_PASSWORD_TEST, WIFI_UART_STATION))
+    {
+        system_delay_ms(500);                                                   // 初始化失败 等待 500ms
+    }
 
-    // timer_init(TC_TIME2_CH0, TIMER_MS);
-    // timer_start(TC_TIME2_CH0);
+    if(1 != WIFI_UART_AUTO_CONNECT)                                             // 如果没有开启自动连接 就需要手动连接目标 IP
+    {
+        while(wifi_uart_connect_tcp_servers(                                    // 向指定目标 IP 的 TCP Server 端口建立 TCP 连接
+            WIFI_UART_TARGET_IP,                                                // 这里使用与自动连接时一样的目标 IP 实际使用时也可以直接填写目标 IP 字符串
+            WIFI_UART_TARGET_PORT,                                              // 这里使用与自动连接时一样的目标端口 实际使用时也可以直接填写目标端口字符串
+            WIFI_UART_COMMAND))                                                 // 采用命令传输模式 当然你可以改成透传模式 实际上差别并不是很大
+        {
+            // 如果一直建立失败 考虑一下是不是没有接硬件复位
+            printf("\r\n Connect TCP Servers error, try again.");
+            system_delay_ms(500);                                               // 建立连接失败 等待 500ms
+        }
+    }
+
+    printf("\r\nmodule version:%s", wifi_uart_information.wifi_uart_version);   // 模块固件版本
+    printf("\r\nmodule mac    :%s", wifi_uart_information.wifi_uart_mac);       // 模块 MAC 信息
+    printf("\r\nmodule ip     :%s", wifi_uart_information.wifi_uart_local_ip);  // 模块 IP 地址
+    printf("\r\nmodule port   :%s", wifi_uart_information.wifi_uart_local_port);// 模块 PORT 信息
+
+    // 发送测试数据至服务器
+    data_length = (uint16)wifi_uart_send_buffer(wifi_uart_test_buffer, sizeof(wifi_uart_test_buffer));
+    if(!data_length)
+    {
+        printf("\r\n send success.");
+    }
+    else
+    {
+        printf("\r\n %d bytes data send failed.", data_length);
+    }
 
     while (true)
     {
@@ -89,7 +122,25 @@ int main(void)
         // }
         // printf("%f,%f\n", zvel_esti_read(), zvel_esti_read_position());
         // 修改调用频率为20ms
-        system_delay_ms(20);
+        data_length = (uint16)wifi_uart_read_buffer(wifi_uart_get_data_buffer, sizeof(wifi_uart_get_data_buffer));
+
+        if(data_length)                                                         // 如果接收到数据 则进行数据类型判断
+        {
+            if(strstr((char *)wifi_uart_get_data_buffer, "+IPD"))               // 判断数据格式是否是通过网络发送过来的数据
+            {
+                printf("\r\n Get data: <%s>.", wifi_uart_get_data_buffer);
+                if(!wifi_uart_send_buffer(wifi_uart_get_data_buffer, data_length))
+                {
+                    printf("\r\n send success.");
+                    memset(wifi_uart_get_data_buffer, 0, data_length);          // 数据发送完成 清空数据
+                }
+                else
+                {
+                    printf("\r\n %d bytes data send failed.", data_length);
+                }
+            }
+        }
+        system_delay_ms(100);
     }
 }
 

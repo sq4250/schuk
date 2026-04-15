@@ -215,7 +215,7 @@ void target_point_update(void) {
     }
 }
 
-void rotate_comp_init(float sample_freq_hz, float cutoff_freq_hz, float dt_s) {
+void rotate_comp_init() {
     filter_bw2_init(&rotate_comp.bw2_x, 50, 5);
     filter_bw2_init(&rotate_comp.bw2_y, 50, 5);
 
@@ -228,7 +228,7 @@ void rotate_comp_init(float sample_freq_hz, float cutoff_freq_hz, float dt_s) {
     filter_bw2_init(&rotate_comp.bw2_vel_x, 50, 5);
     filter_bw2_init(&rotate_comp.bw2_vel_y, 50, 5);
 
-    rotate_comp.dt = dt_s;
+    rotate_comp.dt = 0.02;
     s_publish_enable = 0U;
 }
 

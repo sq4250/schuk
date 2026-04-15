@@ -1,13 +1,34 @@
-#ifndef _zf_device_wifi_uart_h_
+﻿#ifndef _zf_device_wifi_uart_h_
 #define _zf_device_wifi_uart_h_
 
 #include "zf_common_typedef.h"
-#include "zf_common_fifo.h"
-#include "data_link.h"
+
+//==============================================定义 WIFI_UART 基本配置===================================================
+#define WIFI_UART_INDEX         (UART_1		   )                            // WIFI 模块 所使用到的串口
+#define WIFI_UART_BAUD          (115200		   )                            // 模块工作波特率
+#define WIFI_UART_TX_PIN        (UART1_RX_P04_0    )                            // 连接 WIFI 模块 TX
+#define WIFI_UART_RX_PIN        (UART1_TX_P04_1    )                            // 连接 WIFI 模块 RX
+#define WIFI_UART_RTS_PIN       (P22_6		   )                            // 定义流控位引脚  指示当前模块是否可以接受数据  0-可以继续接收  1-不可以继续接收
+#define WIFI_UART_HARDWARE_RST  (0)                                             // 定义是否使用硬件复位引脚 0-使用软件复位 1-使用硬件 RST
+#if WIFI_UART_HARDWARE_RST                                                      // 建议使用硬件复位引脚 否则容易出现单片机复位后无法正常初始化模块
+#define WIFI_UART_RST_PIN       (P22_5)                                         // 定义硬件复位引脚
+#endif
+//==============================================定义 WIFI_UART 基本配置===================================================
+
 
 //==============================================定义 WIFI_UART 基本参数===================================================
 #define WIFI_UART_BUFFER_SIZE   (256)                                           // 定义接收缓存区大小
-#define WIFI_UART_CONNECT_DELAY (200)                                           // 初始化完成后自动建立网络连接前的等待时间
+
+#define WIFI_UART_AUTO_CONNECT  (0)                                             // 定义是否初始化时建立TCP或者UDP连接    0-不连接  1-自动连接TCP服务器  2-自动连接UDP服务器  3：自动建立TCP服务器
+
+#if     (WIFI_UART_AUTO_CONNECT > 3)
+#error "WIFI_UART_AUTO_CONNECT 的值只能为 [0,1,2,3]"
+#else
+#define WIFI_UART_TARGET_IP     "192.168.234.110"                                 // 连接目标的 IP
+#define WIFI_UART_TARGET_PORT   "1347"                                          // 连接目标的端口
+#define WIFI_UART_LOCAL_PORT    "8080"                                          // 本机端口
+#endif
+//==============================================定义 WIFI_UART 基本参数===================================================
 
 //==============================================定义 WIFI_UART 参数结构体==================================================
 typedef enum
@@ -56,61 +77,34 @@ typedef struct
     wifi_uart_connect_mode_enum     wifi_uart_connect_mode;                     // 网络连接模式
     wifi_uart_connect_state_enum    wifi_uart_connect_state;                    // 服务器连接情况
 }wifi_uart_information_struct;
-
-typedef struct
-{
-    char *wifi_ssid;
-    char *pass_word;
-
-    uart_index_enum uart_index;
-    uint32 uart_baud;
-    uart_rx_pin_enum rx_pin;
-    uart_tx_pin_enum tx_pin;
-    gpio_pin_enum rts_pin;
-    gpio_pin_enum rst_pin;
-    uint8 use_hardware_rst;
-
-    char* target_ip;
-    char* target_port;
-    char* local_port;
-    wifi_uart_mode_enum wifi_mode;
-    wifi_uart_transfer_mode_enum transfer_mode;
-    wifi_uart_connect_mode_enum connect_mode;
-} wifi_uart_config_t;
-
-typedef struct
-{
-    wifi_uart_config_t           config;
-    wifi_uart_information_struct information;
-    fifo_struct                  rx_fifo;
-    uint8                        rx_buffer[WIFI_UART_BUFFER_SIZE];
-    uint8                        rx_data;
-} wifi_uart_data_t;
-
 //==============================================定义 WIFI_UART 参数结构体==================================================
 
 
+//==============================================定义 WIFI_UART 全局变量===================================================
+extern wifi_uart_information_struct wifi_uart_information;
+//==============================================定义 WIFI_UART 全局变量===================================================
+
+
 //==============================================定义 WIFI_UART 基础函数===================================================
-uint8   wifi_uart_disconnected_wifi         (void *obj_data);                                                               // 断开 WIFI 连接
-uint8   wifi_uart_entry_serianet            (void *obj_data);                                                               // 打开透传模式
-uint8   wifi_uart_exit_serianet             (void *obj_data);                                                               // 关闭透传模式
+uint8   wifi_uart_disconnected_wifi         (void);                                                                         // 断开 WIFI 连接
+uint8   wifi_uart_entry_serianet            (void);                                                                         // 打开透传模式
+uint8   wifi_uart_exit_serianet             (void);                                                                         // 关闭透传模式
 
-uint8   wifi_uart_connect_tcp_servers       (void *obj_data, char *ip, char *port, wifi_uart_transfer_mode_enum mode);     // 建立 TCP 连接
-uint8   wifi_uart_connect_udp_client        (void *obj_data, char *ip, char *port, char *local_port, wifi_uart_transfer_mode_enum mode); // 建立 UDP 传输
-uint8   wifi_uart_disconnect_link           (void *obj_data);                                                               // 断开连接 TCP Server 使用本接口将会断开所有连接
-uint8   wifi_uart_disconnect_link_with_id   (void *obj_data, wifi_uart_link_id_enum link_id);                              // TCP Server 断开指定连接 TCP/UDP Client 将不会有反应
+uint8   wifi_uart_connect_tcp_servers       (char *ip, char *port, wifi_uart_transfer_mode_enum mode);                      // 建立 TCP 连接
+uint8   wifi_uart_connect_udp_client        (char *ip, char *port, char *local_port, wifi_uart_transfer_mode_enum mode);    // 建立 UDP 传输
+uint8   wifi_uart_disconnect_link           (void);                                                                         // 断开连接 TCP Server 使用本接口将会断开所有连接
+uint8   wifi_uart_disconnect_link_with_id   (wifi_uart_link_id_enum link_id);                                               // TCP Server 断开指定连接 TCP/UDP Client 将不会有反应
 
-uint8   wifi_uart_entry_tcp_servers         (void *obj_data, char *port);                                                   // 建立 TCP 服务器
-uint8   wifi_uart_exit_tcp_servers          (void *obj_data);                                                               // 关闭 TCP 服务器
-uint8   wifi_uart_tcp_servers_check_link    (void *obj_data);                                                               // TCP Server 模式下检查当前链接数量 并获取 IP
+uint8   wifi_uart_entry_tcp_servers         (char *port);                                                                   // 建立 TCP 服务器
+uint8   wifi_uart_exit_tcp_servers          (void);                                                                         // 关闭 TCP 服务器
+uint8   wifi_uart_tcp_servers_check_link    (void);                                                                         // TCP Server 模式下检查当前链接数量 并获取 IP
 
-uint32  wifi_uart_send_buffer               (void *obj_data, const uint8 *buff, uint32 len);                               // WIFI 模块数据发送函数
-uint32  wifi_uart_tcp_servers_send_buffer   (void *obj_data, const uint8 *buff, uint32 len, wifi_uart_link_id_enum id);    // WIFI 模块作为 TCP Server 指定目标设备发送函数
-uint32  wifi_uart_read_buffer               (void *obj_data, uint8 *buff, uint32 len);                                     // WIFI 模块数据接收函数
+uint32  wifi_uart_send_buffer               (const uint8 *buff, uint32 len);                                                // WIFI 模块数据发送函数
+uint32  wifi_uart_tcp_servers_send_buffer   (const uint8 *buff, uint32 len, wifi_uart_link_id_enum id);                     // WIFI 模块作为 TCP Server 指定目标设备发送函数
+uint32  wifi_uart_read_buffer               (uint8 *buff, uint32 len);                                                      // WIFI 模块数据接收函数
 
-void    wifi_uart_callback                  (void *obj_data);                                                               // WIFI 模块串口回调函数
-uint8   wifi_uart_init                      (void *obj_data, const void *cfg);                                              // WIFI 模块初始化函数
-const data_link_ops_t *wifi_uart_get_ops    (void);
+void    wifi_uart_callback                  (void);                                                                         // WIFI 模块串口回调函数
+uint8   wifi_uart_init                      (char *wifi_ssid, char *pass_word, wifi_uart_mode_enum wifi_mode);              // WIFI 模块初始化函数
 //==============================================定义 WIFI_UART 基础函数===================================================
 
 #endif

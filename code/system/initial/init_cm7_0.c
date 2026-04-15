@@ -15,6 +15,9 @@
 #include "algo/zvel_esti/zvel_esti.h"
 #include "height.h"
 #include "zf_device_tft180.h"
+#include "wifi_uart.h"
+
+#define COMM_LINK_USE_WIFI_UART (0)
 
 static device_manager_t g_cm7_0_manager;
 static upper_comm_t s_console_upper_comm;
@@ -27,12 +30,29 @@ static uart_link_config_t s_log_link_cfg = {
     .rx_pin = UART0_RX_P00_0,
 };
 
+#if !COMM_LINK_USE_WIFI_UART
 static uart_link_config_t s_comm_link_cfg = {
     .uart_index = UART_4,
     .baud_rate = 115200,
     .tx_pin = UART4_TX_P14_1,
     .rx_pin = UART4_RX_P14_0,
 };
+#endif
+
+#if COMM_LINK_USE_WIFI_UART
+static wifi_uart_config_t s_wifi_comm_link_cfg = {
+    .uart_index = UART_1,
+    .baud_rate = 115200,
+    .tx_pin = UART1_TX_P04_1,
+    .rx_pin = UART1_RX_P04_0,
+    .rts_pin = P22_6,
+    .hardware_rst = 1,
+    .rst_pin = P22_5,
+    .wifi_ssid = "SEEKFREE_2.4G",
+    .pass_word = "SEEKFREEV2",
+    .wifi_mode = WIFI_UART_STATION,
+};
+#endif
 
 static void system_msg_init_cm7_0(void);
 static void system_device_init_cm7_0(void);
@@ -53,8 +73,8 @@ static void system_msg_init_cm7_0(void)
 
     g_cm7_0_manager.log_link = data_link_init(uart_link_get_ops(), &s_log_link_cfg);
     g_cm7_0_manager.comm = data_link_init(uart_link_get_ops(), &s_comm_link_cfg);
-    printf_redirect_bind(&g_cm7_0_manager.log_link, s_log_link_cfg.uart_index);
 
+    printf_redirect_bind(&g_cm7_0_manager.log_link, s_log_link_cfg.uart_index);
     upper_comm_init(&s_console_upper_comm, &g_cm7_0_manager.log_link);
     upper_comm_manager_register(&s_console_upper_comm);
 
@@ -100,6 +120,7 @@ static void system_algo_init_cm7_0(void)
     
     // zvel_esti_init(20.0f, 0.1f, 40.0f, 1, 5);
     zvel_esti_init(100.0f, 0.1f, 30.0f, 1, 5);
+    rotate_comp_init();
     pilot_init();
     system_test_set_mode(SYSTEM_TEST_MODE_OFF);
 }

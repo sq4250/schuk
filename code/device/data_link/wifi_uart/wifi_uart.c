@@ -1,30 +1,20 @@
-#include "zf_common_clock.h"
+﻿#include "zf_common_clock.h"
 #include "zf_common_fifo.h"
 #include "zf_common_function.h"
 #include "zf_common_interrupt.h"
 #include "zf_driver_delay.h"
 #include "zf_driver_gpio.h"
 #include "zf_driver_uart.h"
-
 #include "system_log.h"
 #include "wifi_uart.h"
 
 #define WAIT_TIME_OUT           ( 10000 )                                       // 单指令等待时间  单位：ms
 
-static void wifi_uart_poll_rx_to_fifo (void *obj_data)
-{
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
+wifi_uart_information_struct    wifi_uart_information;                          // 模块自身参数
 
-    if (NULL == wifi_data)
-    {
-        return;
-    }
-
-    while (uart_query_byte(wifi_data->config.uart_index, &wifi_data->rx_data))
-    {
-        fifo_write_buffer(&wifi_data->rx_fifo, &wifi_data->rx_data, 1);
-    }
-}
+static  fifo_struct             wifi_uart_fifo;
+static  uint8                   wifi_uart_buffer[WIFI_UART_BUFFER_SIZE];        // 数据存放数组
+static  uint8                   wifi_uart_data;
 
 //--------------------------------------------------------------------------------------------------
 // 函数简介     等待模块响应
@@ -33,9 +23,8 @@ static void wifi_uart_poll_rx_to_fifo (void *obj_data)
 // 返回参数     uint8           0：模块响应指定数据   1：模块未响应指定数据或超时
 // 备注信息     内部调用
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_wait_ack (void *obj_data, char *wait_buffer, uint32 timeout)
+static uint8 wifi_uart_wait_ack (char *wait_buffer, uint32 timeout)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
     uint8 return_state = 1;
     char receiver_buffer[8] = {0, 0, 0, 0, 0, 0, 0, 0};
     uint32 receiver_len = 8;
@@ -43,10 +32,9 @@ static uint8 wifi_uart_wait_ack (void *obj_data, char *wait_buffer, uint32 timeo
     do
     {
         system_delay_ms(1);
-        wifi_uart_poll_rx_to_fifo(obj_data);
         // 判断接收缓冲区内是否有需要响应的指定数据 如果有 则跳出循环并且返回0
         receiver_len = 8;
-        fifo_read_tail_buffer(&wifi_data->rx_fifo, (uint8 *)receiver_buffer, &receiver_len, FIFO_READ_ONLY);
+        fifo_read_tail_buffer(&wifi_uart_fifo, (uint8 *)receiver_buffer, &receiver_len, FIFO_READ_ONLY);
         if(strstr(receiver_buffer, wait_buffer))
         {
             return_state = 0;
@@ -69,11 +57,10 @@ static uint8 wifi_uart_wait_ack (void *obj_data, char *wait_buffer, uint32 timeo
 // 使用示例     wifi_uart_clear_receive_buffer();
 // 备注信息     内部调用
 //--------------------------------------------------------------------------------------------------
-static void wifi_uart_clear_receive_buffer (void *obj_data)
+static void wifi_uart_clear_receive_buffer (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
     // 清空WiFi接收缓冲区
-    fifo_clear(&wifi_data->rx_fifo);
+    fifo_clear(&wifi_uart_fifo);
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -119,35 +106,33 @@ static uint8 wifi_data_parse (uint8 *target_buffer, uint8 *origin_buffer, char s
 // 使用示例     wifi_uart_get_version();
 // 备注信息     内部调用
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_get_version (void *obj_data)
+static uint8 wifi_uart_get_version (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
     char *location1 = NULL;
     uint8 return_state = 0;
     uint8 receiver_buffer[256];
     uint32 receiver_len = 256;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    uart_write_string(wifi_data->config.uart_index, "AT+GMR\r\n");
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    uart_write_string(WIFI_UART_INDEX, "AT+GMR\r\n");
     do
     {
 
-        if(wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))
+        if(wifi_uart_wait_ack("OK", WAIT_TIME_OUT))
         {
             return_state = 1;
             break;
         }
 
-        fifo_read_buffer(&wifi_data->rx_fifo, receiver_buffer, &receiver_len, FIFO_READ_ONLY);
+        fifo_read_buffer(&wifi_uart_fifo, receiver_buffer, &receiver_len, FIFO_READ_ONLY);
         location1 = strrchr((char *)receiver_buffer, ':');
-        if(wifi_data_parse(info->wifi_uart_version, (uint8 *)location1, ':', '('))
+        if(wifi_data_parse(wifi_uart_information.wifi_uart_version, (uint8 *)location1, ':', '('))
         {
             return_state = 1;
             break;
         }
     }while(0);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -159,17 +144,16 @@ static uint8 wifi_uart_get_version (void *obj_data)
 // 使用示例     wifi_uart_echo_set("1");//开启模块回写功能
 // 备注信息     内部调用
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_echo_set (void *obj_data, char *model)
+static uint8 wifi_uart_echo_set (char *model)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    uart_write_string(wifi_data->config.uart_index, "ATE");
-    uart_write_string(wifi_data->config.uart_index, model);
-    uart_write_string(wifi_data->config.uart_index, "\r\n");
-    return_state = wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    uart_write_string(WIFI_UART_INDEX, "ATE");
+    uart_write_string(WIFI_UART_INDEX, model);
+    uart_write_string(WIFI_UART_INDEX, "\r\n");
+    return_state = wifi_uart_wait_ack("OK", WAIT_TIME_OUT);
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -185,25 +169,24 @@ static uint8 wifi_uart_echo_set (void *obj_data, char *model)
 // 使用示例     wifi_uart_uart_config_set("115200", "8", "1", "0", "1");
 // 备注信息     内部调用 临时设置 掉电不保存
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_uart_config_set (void *obj_data, char *baudrate, char *databits, char *stopbits, char *parity, char *flow_control)
+static uint8 wifi_uart_uart_config_set (char *baudrate, char *databits, char *stopbits, char *parity, char *flow_control)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    uart_write_string(wifi_data->config.uart_index, "AT+UART_CUR=");
-    uart_write_string(wifi_data->config.uart_index, baudrate);
-    uart_write_string(wifi_data->config.uart_index, ",");
-    uart_write_string(wifi_data->config.uart_index, databits);
-    uart_write_string(wifi_data->config.uart_index, ",");
-    uart_write_string(wifi_data->config.uart_index, stopbits);
-    uart_write_string(wifi_data->config.uart_index, ",");
-    uart_write_string(wifi_data->config.uart_index, parity);
-    uart_write_string(wifi_data->config.uart_index, ",");
-    uart_write_string(wifi_data->config.uart_index, flow_control);
-    uart_write_string(wifi_data->config.uart_index, "\r\n");
-    return_state = wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    uart_write_string(WIFI_UART_INDEX, "AT+UART_CUR=");
+    uart_write_string(WIFI_UART_INDEX, baudrate);
+    uart_write_string(WIFI_UART_INDEX, ",");
+    uart_write_string(WIFI_UART_INDEX, databits);
+    uart_write_string(WIFI_UART_INDEX, ",");
+    uart_write_string(WIFI_UART_INDEX, stopbits);
+    uart_write_string(WIFI_UART_INDEX, ",");
+    uart_write_string(WIFI_UART_INDEX, parity);
+    uart_write_string(WIFI_UART_INDEX, ",");
+    uart_write_string(WIFI_UART_INDEX, flow_control);
+    uart_write_string(WIFI_UART_INDEX, "\r\n");
+    return_state = wifi_uart_wait_ack("OK", WAIT_TIME_OUT);
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -215,32 +198,30 @@ static uint8 wifi_uart_uart_config_set (void *obj_data, char *baudrate, char *da
 // 使用示例     if(wifi_uart_get_mac()){}
 // 备注信息     内部调用
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_get_mac (void *obj_data)
+static uint8 wifi_uart_get_mac (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
     uint8 return_state = 0;
     uint8 receiver_buffer[64];
     uint32 receiver_len = 64;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    uart_write_string(wifi_data->config.uart_index, "AT+CIPAPMAC?\r\n");
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    uart_write_string(WIFI_UART_INDEX, "AT+CIPAPMAC?\r\n");
     do
     {
-        if(wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))
+        if(wifi_uart_wait_ack("OK", WAIT_TIME_OUT))
         {
             return_state = 1;
             break;
         }
 
-        fifo_read_buffer(&wifi_data->rx_fifo, receiver_buffer, &receiver_len, FIFO_READ_ONLY);
-        if(wifi_data_parse(info->wifi_uart_mac, receiver_buffer, '"', '"'))
+        fifo_read_buffer(&wifi_uart_fifo, receiver_buffer, &receiver_len, FIFO_READ_ONLY);
+        if(wifi_data_parse(wifi_uart_information.wifi_uart_mac, receiver_buffer, '"', '"'))
         {
             return_state = 1;
             break;
         }
     }while(0);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
 
     return return_state;
@@ -253,39 +234,37 @@ static uint8 wifi_uart_get_mac (void *obj_data)
 // 使用示例     if(wifi_uart_get_ip()){}
 // 备注信息     内部调用
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_get_ip (void *obj_data)
+static uint8 wifi_uart_get_ip (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    if(WIFI_UART_STATION == info->wifi_uart_mode)
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    if(WIFI_UART_STATION == wifi_uart_information.wifi_uart_mode)
     {
-        uart_write_string(wifi_data->config.uart_index, "AT+CIPSTA?\r\n");
+        uart_write_string(WIFI_UART_INDEX, "AT+CIPSTA?\r\n");
     }
-    else if(WIFI_UART_SOFTAP == info->wifi_uart_mode)
+    else if(WIFI_UART_SOFTAP == wifi_uart_information.wifi_uart_mode)
     {
-        uart_write_string(wifi_data->config.uart_index, "AT+CIPAP?\r\n");
+        uart_write_string(WIFI_UART_INDEX, "AT+CIPAP?\r\n");
     }
 
     do
     {
-        if(wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))
+        if(wifi_uart_wait_ack("OK", WAIT_TIME_OUT))
         {
             return_state = 1;
             break;
         }
         uint8 receiver_buffer[128];
         uint32 receiver_len = 128;
-        fifo_read_buffer(&wifi_data->rx_fifo, receiver_buffer, &receiver_len, FIFO_READ_ONLY);
-        if(wifi_data_parse(info->wifi_uart_local_ip, receiver_buffer, '"', '"'))
+        fifo_read_buffer(&wifi_uart_fifo, receiver_buffer, &receiver_len, FIFO_READ_ONLY);
+        if(wifi_data_parse(wifi_uart_information.wifi_uart_local_ip, receiver_buffer, '"', '"'))
         {
             return_state = 1;
             break;
         }
     }while(0);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -297,31 +276,30 @@ static uint8 wifi_uart_get_ip (void *obj_data)
 // 使用示例     if(wifi_uart_get_information()){}
 // 备注信息     内部调用
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_get_information (void *obj_data)
+static uint8 wifi_uart_get_information (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
     uint8 return_state = 0;
     do
     {
         // 获取模块版本号
-        if(wifi_uart_get_version(obj_data))
+        if(wifi_uart_get_version())
         {
             return_state = 1;
             break;
         }
         // 获取模块IP地址
-        if(wifi_uart_get_ip(obj_data))
+        if(wifi_uart_get_ip())
         {
             return_state = 1;
             break;
         }
         // 获取模块MAC信息
-        if(wifi_uart_get_mac(obj_data))
+        if(wifi_uart_get_mac())
         {
             return_state = 1;
             break;
         }
-        memcpy(wifi_data->information.wifi_uart_local_port, "no port", 7);
+        memcpy(wifi_uart_information.wifi_uart_local_port, "no port", 7);
     }while(0);
     return return_state;
 }
@@ -335,31 +313,29 @@ static uint8 wifi_uart_get_information (void *obj_data)
 // 使用示例     wifi_uart_get_or_connect_wifi("WiFi_name", "Pass_word", 1);
 // 备注信息     内部调用
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_set_wifi (void *obj_data, char *wifi_ssid, char *pass_word)
+static uint8 wifi_uart_set_wifi (char *wifi_ssid, char *pass_word)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    if(WIFI_UART_SOFTAP == info->wifi_uart_mode)
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    if(WIFI_UART_SOFTAP == wifi_uart_information.wifi_uart_mode)
     {
-        uart_write_string(wifi_data->config.uart_index, "AT+CWSAP=\"");
-        uart_write_string(wifi_data->config.uart_index, wifi_ssid);
-        uart_write_string(wifi_data->config.uart_index, "\",\"");
-        uart_write_string(wifi_data->config.uart_index, pass_word);
-        uart_write_string(wifi_data->config.uart_index, "\",5,3\r\n");
+        uart_write_string(WIFI_UART_INDEX, "AT+CWSAP=\"");
+        uart_write_string(WIFI_UART_INDEX, wifi_ssid);
+        uart_write_string(WIFI_UART_INDEX, "\",\"");
+        uart_write_string(WIFI_UART_INDEX, pass_word);
+        uart_write_string(WIFI_UART_INDEX, "\",5,3\r\n");
     }
     else
     {
-        uart_write_string(wifi_data->config.uart_index, "AT+CWJAP=\"");
-        uart_write_string(wifi_data->config.uart_index, wifi_ssid);
-        uart_write_string(wifi_data->config.uart_index, "\",\"");
-        uart_write_string(wifi_data->config.uart_index, pass_word);
-        uart_write_string(wifi_data->config.uart_index, "\"\r\n");
+        uart_write_string(WIFI_UART_INDEX, "AT+CWJAP=\"");
+        uart_write_string(WIFI_UART_INDEX, wifi_ssid);
+        uart_write_string(WIFI_UART_INDEX, "\",\"");
+        uart_write_string(WIFI_UART_INDEX, pass_word);
+        uart_write_string(WIFI_UART_INDEX, "\"\r\n");
     }
-    return_state = wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    return_state = wifi_uart_wait_ack("OK", WAIT_TIME_OUT);
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -371,17 +347,16 @@ static uint8 wifi_uart_set_wifi (void *obj_data, char *wifi_ssid, char *pass_wor
 // 使用示例     wifi_uart_auto_connect_wifi(0); //上电不自动连接wifi
 // 备注信息     内部调用
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_auto_connect_wifi (void *obj_data, char *model)
+static uint8 wifi_uart_auto_connect_wifi (char *model)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    uart_write_string(wifi_data->config.uart_index, "AT+CWAUTOCONN=");
-    uart_write_string(wifi_data->config.uart_index, model);
-    uart_write_string(wifi_data->config.uart_index, "\r\n");
-    return_state = wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    uart_write_string(WIFI_UART_INDEX, "AT+CWAUTOCONN=");
+    uart_write_string(WIFI_UART_INDEX, model);
+    uart_write_string(WIFI_UART_INDEX, "\r\n");
+    return_state = wifi_uart_wait_ack("OK", WAIT_TIME_OUT);
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -393,17 +368,16 @@ static uint8 wifi_uart_auto_connect_wifi (void *obj_data, char *model)
 // 使用示例     wifi_uart_set_connect_model("1");
 // 备注信息     内部调用
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_set_connect_model (void *obj_data, char *model)
+static uint8 wifi_uart_set_connect_model (char *model)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    uart_write_string(wifi_data->config.uart_index, "AT+CIPMUX=");
-    uart_write_string(wifi_data->config.uart_index, model);
-    uart_write_string(wifi_data->config.uart_index, "\r\n");
-    return_state = wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    uart_write_string(WIFI_UART_INDEX, "AT+CIPMUX=");
+    uart_write_string(WIFI_UART_INDEX, model);
+    uart_write_string(WIFI_UART_INDEX, "\r\n");
+    return_state = wifi_uart_wait_ack("OK", WAIT_TIME_OUT);
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -416,17 +390,16 @@ static uint8 wifi_uart_set_connect_model (void *obj_data, char *model)
 // 使用示例     wifi_uart_set_transfer_model("1");
 // 备注信息     内部调用
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_set_transfer_model (void *obj_data, char *model)
+static uint8 wifi_uart_set_transfer_model (char *model)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    uart_write_string(wifi_data->config.uart_index, "AT+CIPMODE=");
-    uart_write_string(wifi_data->config.uart_index, model);
-    uart_write_string(wifi_data->config.uart_index, "\r\n");
-    return_state = wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    uart_write_string(WIFI_UART_INDEX, "AT+CIPMODE=");
+    uart_write_string(WIFI_UART_INDEX, model);
+    uart_write_string(WIFI_UART_INDEX, "\r\n");
+    return_state = wifi_uart_wait_ack("OK", WAIT_TIME_OUT);
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -438,20 +411,19 @@ static uint8 wifi_uart_set_transfer_model (void *obj_data, char *model)
 // 使用示例     wifi_uart_soft_reset();
 // 备注信息     
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_soft_reset (void *obj_data)
+uint8 wifi_uart_soft_reset (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    uart_write_string(wifi_data->config.uart_index, "+++");
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    uart_write_string(WIFI_UART_INDEX, "+++");
     system_delay_ms(100);
-    uart_write_string(wifi_data->config.uart_index, "\r\n");
+    uart_write_string(WIFI_UART_INDEX, "\r\n");
     system_delay_ms(100);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    uart_write_string(wifi_data->config.uart_index, "AT+RST\r\n");
-    return_state = wifi_uart_wait_ack(obj_data, "ready", WAIT_TIME_OUT);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    uart_write_string(WIFI_UART_INDEX, "AT+RST\r\n");
+    return_state = wifi_uart_wait_ack("ready", WAIT_TIME_OUT);
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -463,25 +435,23 @@ static uint8 wifi_uart_soft_reset (void *obj_data)
 // 使用示例     wifi_uart_reset();
 // 备注信息     
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_reset (void *obj_data)
+uint8 wifi_uart_reset (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
+#if WIFI_UART_HARDWARE_RST
     uint8 return_state = 0;
 
-    if(!wifi_data->config.use_hardware_rst)
-    {
-        return wifi_uart_soft_reset(obj_data);
-    }
-
-    gpio_set_level(wifi_data->config.rst_pin, 0);
+    gpio_set_level(WIFI_UART_RST_PIN, 0);
     system_delay_ms(50);
-    gpio_set_level(wifi_data->config.rst_pin, 1);
+    gpio_set_level(WIFI_UART_RST_PIN, 1);
     system_delay_ms(50);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    return_state = wifi_uart_wait_ack(obj_data, "ready", WAIT_TIME_OUT);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    return_state = wifi_uart_wait_ack("ready", WAIT_TIME_OUT);
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
+#else
+    return wifi_uart_soft_reset();
+#endif
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -491,25 +461,23 @@ static uint8 wifi_uart_reset (void *obj_data)
 // 使用示例     wifi_uart_set_model("1");
 // 备注信息     
 //--------------------------------------------------------------------------------------------------
-static uint8 wifi_uart_set_model (void *obj_data, wifi_uart_mode_enum  mode)
+uint8 wifi_uart_set_model (wifi_uart_mode_enum  mode)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
     if(WIFI_UART_SOFTAP == mode)
     {
-        uart_write_string(wifi_data->config.uart_index, "AT+CWMODE=2\r\n");
+        uart_write_string(WIFI_UART_INDEX, "AT+CWMODE=2\r\n");
     }
     else
     {
-        uart_write_string(wifi_data->config.uart_index, "AT+CWMODE=1\r\n");
+        uart_write_string(WIFI_UART_INDEX, "AT+CWMODE=1\r\n");
     }
     // 设置模块工作模式
-    info->wifi_uart_mode = mode;
-    return_state = wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_information.wifi_uart_mode = mode;
+    return_state = wifi_uart_wait_ack("OK", WAIT_TIME_OUT);
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -521,15 +489,14 @@ static uint8 wifi_uart_set_model (void *obj_data, wifi_uart_mode_enum  mode)
 // 使用示例     wifi_uart_disconnected_wifi();
 // 备注信息     
 //--------------------------------------------------------------------------------------------------
-uint8 wifi_uart_disconnected_wifi (void *obj_data)
+uint8 wifi_uart_disconnected_wifi (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    uart_write_string(wifi_data->config.uart_index, "AT+CWQAP\r\n");
-    return_state = wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    uart_write_string(WIFI_UART_INDEX, "AT+CWQAP\r\n");
+    return_state = wifi_uart_wait_ack("OK", WAIT_TIME_OUT);
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -541,15 +508,14 @@ uint8 wifi_uart_disconnected_wifi (void *obj_data)
 // 使用示例     wifi_uart_entry_serianet();
 // 备注信息     
 //--------------------------------------------------------------------------------------------------
-uint8 wifi_uart_entry_serianet (void *obj_data)
+uint8 wifi_uart_entry_serianet (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    uart_write_string(wifi_data->config.uart_index, "AT+CIPSEND\r\n");
-    return_state = wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    uart_write_string(WIFI_UART_INDEX, "AT+CIPSEND\r\n");
+    return_state = wifi_uart_wait_ack("OK", WAIT_TIME_OUT);
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -561,13 +527,12 @@ uint8 wifi_uart_entry_serianet (void *obj_data)
 // 使用示例     wifi_uart_exit_serianet();
 // 备注信息     
 //--------------------------------------------------------------------------------------------------
-uint8 wifi_uart_exit_serianet (void *obj_data)
+uint8 wifi_uart_exit_serianet (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     system_delay_ms(20);
-    uart_write_string(wifi_data->config.uart_index, "+++");
+    uart_write_string(WIFI_UART_INDEX, "+++");
     system_delay_ms(1000);
 
     return 0;
@@ -582,50 +547,48 @@ uint8 wifi_uart_exit_serianet (void *obj_data)
 // 备注信息     如果总是连接不上电脑的TCP服务器 可以尝试使用网线连接电脑
 //              如果是使用WiFi连接 可能会导致模块连接TCP服务器等待较长时间
 //--------------------------------------------------------------------------------------------------
-uint8 wifi_uart_connect_tcp_servers (void *obj_data, char *ip, char *port, wifi_uart_transfer_mode_enum mode)
+uint8 wifi_uart_connect_tcp_servers (char *ip, char *port, wifi_uart_transfer_mode_enum mode)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
     zf_assert(NULL != ip);
     zf_assert(NULL != port);
 
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
     do
     {
-        if(wifi_uart_set_connect_model(obj_data, "0"))
+        if(wifi_uart_set_connect_model("0"))
         {
             return_state = 1;
             break;
         }
 
-        wifi_uart_clear_receive_buffer(obj_data);                               // 清空WiFi接收缓冲区
+        wifi_uart_clear_receive_buffer();                                       // 清空WiFi接收缓冲区
 
-        uart_write_string(wifi_data->config.uart_index, "AT+CIPSTARTEX=\"TCP\",\"");
-        uart_write_string(wifi_data->config.uart_index, ip);
-        uart_write_string(wifi_data->config.uart_index, "\",");
-        uart_write_string(wifi_data->config.uart_index, port);
-        uart_write_string(wifi_data->config.uart_index, "\r\n");
-        if(wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))
+        uart_write_string(WIFI_UART_INDEX, "AT+CIPSTARTEX=\"TCP\",\"");
+        uart_write_string(WIFI_UART_INDEX, ip);
+        uart_write_string(WIFI_UART_INDEX, "\",");
+        uart_write_string(WIFI_UART_INDEX, port);
+        uart_write_string(WIFI_UART_INDEX, "\r\n");
+        if(wifi_uart_wait_ack("OK", WAIT_TIME_OUT))
         {
             return_state = 1;
-            info->wifi_uart_connect_state = WIFI_UART_SERVER_OFF;
+            wifi_uart_information.wifi_uart_connect_state = WIFI_UART_SERVER_OFF;
             break;
         }
 
-        wifi_uart_clear_receive_buffer(obj_data);                               // 清空WiFi接收缓冲区
+        wifi_uart_clear_receive_buffer();                                       // 清空WiFi接收缓冲区
 
         // 设置传输模式
-        if(wifi_uart_set_transfer_model(obj_data, WIFI_UART_COMMAND == mode ? "0" : "1"))
+        if(wifi_uart_set_transfer_model(WIFI_UART_COMMAND == mode ? "0" : "1"))
         {
             return_state = 1;
             break;
         }
 
-        wifi_uart_clear_receive_buffer(obj_data);                               // 清空WiFi接收缓冲区
-        uart_write_string(wifi_data->config.uart_index, "AT+CIPSTATE?\r\n");
-        if(wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))
+        wifi_uart_clear_receive_buffer();                                       // 清空WiFi接收缓冲区
+        uart_write_string(WIFI_UART_INDEX, "AT+CIPSTATE?\r\n");
+        if(wifi_uart_wait_ack("OK", WAIT_TIME_OUT))
         {
             return_state = 1;
             break;
@@ -634,7 +597,7 @@ uint8 wifi_uart_connect_tcp_servers (void *obj_data, char *ip, char *port, wifi_
         {
             uint8 receiver_buffer[128];
             uint32 receiver_len = 128;
-            fifo_read_buffer(&wifi_data->rx_fifo, receiver_buffer, &receiver_len, FIFO_READ_ONLY);
+            fifo_read_buffer(&wifi_uart_fifo, receiver_buffer, &receiver_len, FIFO_READ_ONLY);
             char* buffer_index = (char *)receiver_buffer;
             char* end_index = NULL;
 
@@ -643,18 +606,18 @@ uint8 wifi_uart_connect_tcp_servers (void *obj_data, char *ip, char *port, wifi_
             buffer_index += strlen(port);
             end_index = strchr(buffer_index, ',');
 
-            memcpy(info->wifi_uart_local_port, "       ", 7);
-            memcpy(info->wifi_uart_local_port, buffer_index, (end_index - buffer_index));
+            memcpy(wifi_uart_information.wifi_uart_local_port, "       ", 7);
+            memcpy(wifi_uart_information.wifi_uart_local_port, buffer_index, (end_index - buffer_index));
         }
 
-        info->wifi_uart_connect_state = WIFI_UART_SERVER_ON;
-        info->wifi_uart_connect_mode = WIFI_UART_TCP_CLIENT;
-        info->wifi_uart_transfer_mode = mode;
+        wifi_uart_information.wifi_uart_connect_state = WIFI_UART_SERVER_ON;
+        wifi_uart_information.wifi_uart_connect_mode = WIFI_UART_TCP_CLIENT;
+        wifi_uart_information.wifi_uart_transfer_mode = mode;
 
-        wifi_uart_clear_receive_buffer(obj_data);                               // 清空WiFi接收缓冲区
+        wifi_uart_clear_receive_buffer();                                       // 清空WiFi接收缓冲区
         if(WIFI_UART_SERIANET == mode)                                          // 透传模式下直接开启透传
         {
-            if(wifi_uart_entry_serianet(obj_data))
+            if(wifi_uart_entry_serianet())
             {
                 return_state = 1;
                 break;
@@ -662,7 +625,7 @@ uint8 wifi_uart_connect_tcp_servers (void *obj_data, char *ip, char *port, wifi_
         }
 
     }while(0);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -677,64 +640,62 @@ uint8 wifi_uart_connect_tcp_servers (void *obj_data, char *ip, char *port, wifi_
 // 使用示例     wifi_uart_connect_udp_client("192.168.101.110", "8080", "8080", WIFI_UART_COMMAND);
 // 备注信息     自动分配ID
 //--------------------------------------------------------------------------------------------------
-uint8 wifi_uart_connect_udp_client (void *obj_data, char *ip, char *port, char *local_port, wifi_uart_transfer_mode_enum mode)
+uint8 wifi_uart_connect_udp_client (char *ip, char *port, char *local_port, wifi_uart_transfer_mode_enum mode)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
     zf_assert(NULL != ip);
     zf_assert(NULL != port);
     zf_assert(NULL != local_port);
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
     do
     {
-        if(wifi_uart_set_connect_model(obj_data, "0"))
+        if(wifi_uart_set_connect_model("0"))
         {
             return_state = 1;
             break;
         }
 
-        wifi_uart_clear_receive_buffer(obj_data);                               // 清空WiFi接收缓冲区
+        wifi_uart_clear_receive_buffer();                                       // 清空WiFi接收缓冲区
 
-        uart_write_string(wifi_data->config.uart_index, "AT+CIPSTARTEX=\"UDP\",\"");
-        uart_write_string(wifi_data->config.uart_index, ip);
-        uart_write_string(wifi_data->config.uart_index, "\",");
-        uart_write_string(wifi_data->config.uart_index, port);
-        uart_write_string(wifi_data->config.uart_index, ",");
-        uart_write_string(wifi_data->config.uart_index, local_port);
-        uart_write_string(wifi_data->config.uart_index, "\r\n");
+        uart_write_string(WIFI_UART_INDEX, "AT+CIPSTARTEX=\"UDP\",\"");
+        uart_write_string(WIFI_UART_INDEX, ip);
+        uart_write_string(WIFI_UART_INDEX, "\",");
+        uart_write_string(WIFI_UART_INDEX, port);
+        uart_write_string(WIFI_UART_INDEX, ",");
+        uart_write_string(WIFI_UART_INDEX, local_port);
+        uart_write_string(WIFI_UART_INDEX, "\r\n");
 
-        if(wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))
+        if(wifi_uart_wait_ack("OK", WAIT_TIME_OUT))
         {
             return_state = 1;
-            info->wifi_uart_connect_state = WIFI_UART_SERVER_OFF;
+            wifi_uart_information.wifi_uart_connect_state = WIFI_UART_SERVER_OFF;
             break;
         }
 
-        wifi_uart_clear_receive_buffer(obj_data);                               // 清空WiFi接收缓冲区
-        if(wifi_uart_set_transfer_model(obj_data, WIFI_UART_COMMAND == mode ? "0" : "1")) // 设置传输模式
+        wifi_uart_clear_receive_buffer();                                       // 清空WiFi接收缓冲区
+        if(wifi_uart_set_transfer_model(WIFI_UART_COMMAND == mode ? "0" : "1")) // 设置传输模式
         {
             return_state = 1;
             break;
         }
 
-        wifi_uart_clear_receive_buffer(obj_data);                               // 清空WiFi接收缓冲区
+        wifi_uart_clear_receive_buffer();                                       // 清空WiFi接收缓冲区
         if(WIFI_UART_SERIANET == mode)                                          // 透传模式下直接开启透传
         {
-            if(wifi_uart_entry_serianet(obj_data))
+            if(wifi_uart_entry_serianet())
             {
                 return_state = 1;
                 break;
             }
         }
-        memcpy(info->wifi_uart_local_port, "       ", 7);
-        memcpy(info->wifi_uart_local_port, local_port, strlen(local_port));
-        info->wifi_uart_connect_state = WIFI_UART_SERVER_ON;
-        info->wifi_uart_connect_mode  = WIFI_UART_UDP_CLIENT;
-        info->wifi_uart_transfer_mode = mode;
+        memcpy(wifi_uart_information.wifi_uart_local_port, "       ", 7);
+        memcpy(wifi_uart_information.wifi_uart_local_port, local_port, strlen(local_port));
+        wifi_uart_information.wifi_uart_connect_state = WIFI_UART_SERVER_ON;
+        wifi_uart_information.wifi_uart_connect_mode  = WIFI_UART_UDP_CLIENT;
+        wifi_uart_information.wifi_uart_transfer_mode = mode;
     }while(0);
-    wifi_uart_clear_receive_buffer(obj_data); // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer(); // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -746,32 +707,30 @@ uint8 wifi_uart_connect_udp_client (void *obj_data, char *ip, char *port, char *
 // 使用示例     wifi_uart_disconnect_link();
 // 备注信息     
 //--------------------------------------------------------------------------------------------------
-uint8 wifi_uart_disconnect_link (void *obj_data)
+uint8 wifi_uart_disconnect_link (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
     do
     {
-        if(WIFI_UART_TCP_SERVER == info->wifi_uart_connect_mode)
+        if(WIFI_UART_TCP_SERVER == wifi_uart_information.wifi_uart_connect_mode)
         {
-            uart_write_string(wifi_data->config.uart_index, "AT+CIPCLOSE=5\r\n");
+            uart_write_string(WIFI_UART_INDEX, "AT+CIPCLOSE=5\r\n");
         }
         else
         {
-            uart_write_string(wifi_data->config.uart_index, "AT+CIPCLOSE\r\n");
+            uart_write_string(WIFI_UART_INDEX, "AT+CIPCLOSE\r\n");
         }
 
-        if(wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))
+        if(wifi_uart_wait_ack("OK", WAIT_TIME_OUT))
         {
             return_state = 1;
-            info->wifi_uart_connect_state = WIFI_UART_SERVER_OFF;
+            wifi_uart_information.wifi_uart_connect_state = WIFI_UART_SERVER_OFF;
             break;
         }
     }while(0);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -783,34 +742,32 @@ uint8 wifi_uart_disconnect_link (void *obj_data)
 // 使用示例     wifi_uart_disconnect_link_with_id(WIFI_UART_LINK_0);
 // 备注信息     
 //--------------------------------------------------------------------------------------------------
-uint8 wifi_uart_disconnect_link_with_id (void *obj_data, wifi_uart_link_id_enum link_id)
+uint8 wifi_uart_disconnect_link_with_id (wifi_uart_link_id_enum link_id)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
     do
     {
-        if(WIFI_UART_TCP_SERVER == info->wifi_uart_connect_mode)
+        if(WIFI_UART_TCP_SERVER == wifi_uart_information.wifi_uart_connect_mode)
         {
-            uart_write_string(wifi_data->config.uart_index, "AT+CIPCLOSE=");
-            uart_write_byte(wifi_data->config.uart_index, link_id + 0x30);
-            uart_write_string(wifi_data->config.uart_index, "\r\n");
+            uart_write_string(WIFI_UART_INDEX, "AT+CIPCLOSE=");
+            uart_write_byte(WIFI_UART_INDEX, link_id + 0x30);
+            uart_write_string(WIFI_UART_INDEX, "\r\n");
         }
         else
         {
             break;
         }
 
-        if(wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))
+        if(wifi_uart_wait_ack("OK", WAIT_TIME_OUT))
         {
             return_state = 1;
-            info->wifi_uart_connect_state = WIFI_UART_SERVER_OFF;
+            wifi_uart_information.wifi_uart_connect_state = WIFI_UART_SERVER_OFF;
             break;
         }
     }while(0);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -822,47 +779,45 @@ uint8 wifi_uart_disconnect_link_with_id (void *obj_data, wifi_uart_link_id_enum 
 // 使用示例     wifi_uart_entry_tcp_servers("80");
 // 备注信息     自动分配ID
 //--------------------------------------------------------------------------------------------------
-uint8 wifi_uart_entry_tcp_servers (void *obj_data, char *port)
+uint8 wifi_uart_entry_tcp_servers (char *port)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
     zf_assert(NULL != port);
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
     do
     {
-        if(wifi_uart_set_transfer_model(obj_data, "0"))                         // 设置传输模式为普通传输模式
+        if(wifi_uart_set_transfer_model("0"))                                   // 设置传输模式为普通传输模式
         {
             return_state = 1;
             break;
         }
-        wifi_uart_clear_receive_buffer(obj_data);                               // 清空WiFi接收缓冲区
+        wifi_uart_clear_receive_buffer();                                       // 清空WiFi接收缓冲区
 
-        if(wifi_uart_set_connect_model(obj_data, "1"))                          // 设置连接模式为多连接模式
+        if(wifi_uart_set_connect_model("1"))                                    // 设置连接模式为多连接模式
         {
             return_state = 1;
             break;
         }
-        wifi_uart_clear_receive_buffer(obj_data);                               // 清空WiFi接收缓冲区
+        wifi_uart_clear_receive_buffer();                                       // 清空WiFi接收缓冲区
 
-        uart_write_string(wifi_data->config.uart_index, "AT+CIPSERVER=1,");
-        uart_write_string(wifi_data->config.uart_index, port);
-        uart_write_string(wifi_data->config.uart_index, "\r\n");
+        uart_write_string(WIFI_UART_INDEX, "AT+CIPSERVER=1,");
+        uart_write_string(WIFI_UART_INDEX, port);
+        uart_write_string(WIFI_UART_INDEX, "\r\n");
 
-        if(wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))
+        if(wifi_uart_wait_ack("OK", WAIT_TIME_OUT))
         {
             return_state = 1;
-            info->wifi_uart_connect_state = WIFI_UART_SERVER_OFF;
+            wifi_uart_information.wifi_uart_connect_state = WIFI_UART_SERVER_OFF;
             break;
         }
-        memcpy(info->wifi_uart_local_port, "       ", 7);
-        memcpy(info->wifi_uart_local_port, port, strlen(port));
-        info->wifi_uart_connect_state = WIFI_UART_SERVER_ON;
-        info->wifi_uart_transfer_mode = WIFI_UART_COMMAND;
-        info->wifi_uart_connect_mode = WIFI_UART_TCP_SERVER;
+        memcpy(wifi_uart_information.wifi_uart_local_port, "       ", 7);
+        memcpy(wifi_uart_information.wifi_uart_local_port, port, strlen(port));
+        wifi_uart_information.wifi_uart_connect_state = WIFI_UART_SERVER_ON;
+        wifi_uart_information.wifi_uart_transfer_mode = WIFI_UART_COMMAND;
+        wifi_uart_information.wifi_uart_connect_mode = WIFI_UART_TCP_SERVER;
     }while(0);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -874,15 +829,14 @@ uint8 wifi_uart_entry_tcp_servers (void *obj_data, char *port)
 // 使用示例     wifi_uart_exit_tcp_servers();
 // 备注信息     
 //--------------------------------------------------------------------------------------------------
-uint8 wifi_uart_exit_tcp_servers (void *obj_data)
+uint8 wifi_uart_exit_tcp_servers (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
     uint8 return_state = 0;
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    uart_write_string(wifi_data->config.uart_index, "AT+CIPSERVER=0,1\r\n");
-    return_state = wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT);
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    uart_write_string(WIFI_UART_INDEX, "AT+CIPSERVER=0,1\r\n");
+    return_state = wifi_uart_wait_ack("OK", WAIT_TIME_OUT);
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
 
     return return_state;
 }
@@ -894,10 +848,8 @@ uint8 wifi_uart_exit_tcp_servers (void *obj_data)
 // 使用示例     wifi_uart_tcp_servers_check_link();
 // 备注信息     
 //--------------------------------------------------------------------------------------------------
-uint8 wifi_uart_tcp_servers_check_link (void *obj_data)
+uint8 wifi_uart_tcp_servers_check_link (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
     uint8 return_value = 0;
     uint8 loop_temp = 0;
     uint8 linke_index = 0;
@@ -911,15 +863,15 @@ uint8 wifi_uart_tcp_servers_check_link (void *obj_data)
     
     for(loop_temp = 0; 5 > loop_temp; loop_temp ++)
     {
-        memset(info->wifi_uart_remote_ip[loop_temp], 0, 15);
+        memset(wifi_uart_information.wifi_uart_remote_ip[loop_temp], 0, 15);
     }
 
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
-    uart_write_string(wifi_data->config.uart_index, "AT+CIPSTATE?\r\n");
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
+    uart_write_string(WIFI_UART_INDEX, "AT+CIPSTATE?\r\n");
 
-    if(0 == wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))
+    if(0 == wifi_uart_wait_ack("OK", WAIT_TIME_OUT))
     {
-        fifo_read_buffer(&wifi_data->rx_fifo, receiver_buffer, &receiver_len, FIFO_READ_ONLY);
+        fifo_read_buffer(&wifi_uart_fifo, receiver_buffer, &receiver_len, FIFO_READ_ONLY);
         buffer_index = (char *)receiver_buffer;
         for(loop_temp = 0; 5 > loop_temp; loop_temp ++)
         {
@@ -932,12 +884,12 @@ uint8 wifi_uart_tcp_servers_check_link (void *obj_data)
             linke_index = *(start_index) - 0x30;
             start_index += 9;
             end_index = strchr((const char *)(start_index), '"');
-            memset(info->wifi_uart_remote_ip[linke_index], 0, 15);
-            memcpy(info->wifi_uart_remote_ip[linke_index], start_index, (end_index - start_index));
+            memset(wifi_uart_information.wifi_uart_remote_ip[linke_index], 0, 15);
+            memcpy(wifi_uart_information.wifi_uart_remote_ip[linke_index], start_index, (end_index - start_index));
             buffer_index = end_index;
         }
     }
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
     return return_value;
 }
 
@@ -949,43 +901,41 @@ uint8 wifi_uart_tcp_servers_check_link (void *obj_data)
 // 使用示例     wifi_uart_send_buffer("123", 3);
 // 备注信息     当模块作为TCP服务器时，发送数据函数默认将数据发送至第一个连接模块的客户端
 //-------------------------------------------------------------------------------------------------------------------
-uint32 wifi_uart_send_buffer (void *obj_data, const uint8 *buff, uint32 len)
+uint32 wifi_uart_send_buffer (const uint8 *buff, uint32 len)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
     zf_assert(NULL != buff);
     int32 timeout = WAIT_TIME_OUT;
 
     char lenth[32] = {0};
 
-    if(WIFI_UART_SERVER_ON == info->wifi_uart_connect_state)
+    if(WIFI_UART_SERVER_ON == wifi_uart_information.wifi_uart_connect_state)
     {
-        if(WIFI_UART_COMMAND == info->wifi_uart_transfer_mode)
+        if(WIFI_UART_COMMAND == wifi_uart_information.wifi_uart_transfer_mode)
         {
-            wifi_uart_clear_receive_buffer(obj_data);                           // 清空WiFi接收缓冲区
+            wifi_uart_clear_receive_buffer();                                   // 清空WiFi接收缓冲区
 
             func_int_to_str(lenth,len);
             if(8192 < len)
             {
-                uart_write_string(wifi_data->config.uart_index, "AT+CIPSENDL=");
+                uart_write_string(WIFI_UART_INDEX, "AT+CIPSENDL=");
             }
             else
             {
-                uart_write_string(wifi_data->config.uart_index, "AT+CIPSEND=");
+                uart_write_string(WIFI_UART_INDEX, "AT+CIPSEND=");
             }
-            if(WIFI_UART_TCP_SERVER == info->wifi_uart_connect_mode)
+            if(WIFI_UART_TCP_SERVER == wifi_uart_information.wifi_uart_connect_mode)
             {
-                uart_write_string(wifi_data->config.uart_index, "0,");
+                uart_write_string(WIFI_UART_INDEX, "0,");
             }
 
-            uart_write_string(wifi_data->config.uart_index, lenth);
-            uart_write_string(wifi_data->config.uart_index, "\r\n");
+            uart_write_string(WIFI_UART_INDEX, lenth);
+            uart_write_string(WIFI_UART_INDEX, "\r\n");
 
-            if(0 == wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))          // 等待模块响应
+            if(0 == wifi_uart_wait_ack("OK", WAIT_TIME_OUT))                    // 等待模块响应
             {
-                wifi_uart_clear_receive_buffer(obj_data);                       // 清空WiFi接收缓冲区
-                uart_write_buffer(wifi_data->config.uart_index, buff, len);
-                if(0 == wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))      // 等待模块响应
+                wifi_uart_clear_receive_buffer();                               // 清空WiFi接收缓冲区
+                uart_write_buffer(WIFI_UART_INDEX, buff, len);
+                if(0 == wifi_uart_wait_ack("OK", WAIT_TIME_OUT))                // 等待模块响应
                 {
                     len = 0;
                 }
@@ -996,17 +946,17 @@ uint32 wifi_uart_send_buffer (void *obj_data, const uint8 *buff, uint32 len)
         {
             while(len --)
             {
-                while(gpio_get_level(wifi_data->config.rts_pin) && 0 < timeout -- );         // 如果RTS为低电平，则发送数据
+                while(gpio_get_level(WIFI_UART_RTS_PIN) && 0 < timeout -- );    // 如果RTS为低电平，则发送数据
                 if(0 >= timeout)
                 {
                     break;
                 }
-                uart_write_byte(wifi_data->config.uart_index, *buff);                         // 发送最后的数据
+                uart_write_byte(WIFI_UART_INDEX, *buff);                        // 发送最后的数据
                 buff ++;
             }
         }
     }
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
     return len;
 }
 
@@ -1019,46 +969,44 @@ uint32 wifi_uart_send_buffer (void *obj_data, const uint8 *buff, uint32 len)
 // 使用示例     wifi_uart_tcp_servers_send_buffer("123", 3, WIFI_UART_LINK_0);
 // 备注信息     当模块作为TCP服务器时，发送数据函数默认将数据发送至第一个连接模块的客户端
 //-------------------------------------------------------------------------------------------------------------------
-uint32 wifi_uart_tcp_servers_send_buffer (void *obj_data, const uint8 *buff, uint32 len, wifi_uart_link_id_enum id)
+uint32 wifi_uart_tcp_servers_send_buffer (const uint8 *buff, uint32 len, wifi_uart_link_id_enum id)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
     zf_assert(NULL != buff);
     char lenth[32] = {0};
 
-    if( WIFI_UART_COMMAND == info->wifi_uart_transfer_mode && \
-        WIFI_UART_TCP_SERVER == info->wifi_uart_connect_mode)
+    if( WIFI_UART_COMMAND == wifi_uart_information.wifi_uart_transfer_mode && \
+        WIFI_UART_TCP_SERVER == wifi_uart_information.wifi_uart_connect_mode)
     {
-        wifi_uart_clear_receive_buffer(obj_data);                               // 清空WiFi接收缓冲区
+        wifi_uart_clear_receive_buffer();                                       // 清空WiFi接收缓冲区
 
         func_int_to_str(lenth,len);
         if(8192 < len)
         {
-            uart_write_string(wifi_data->config.uart_index, "AT+CIPSENDL=");
+            uart_write_string(WIFI_UART_INDEX, "AT+CIPSENDL=");
         }
         else
         {
-            uart_write_string(wifi_data->config.uart_index, "AT+CIPSEND=");
+            uart_write_string(WIFI_UART_INDEX, "AT+CIPSEND=");
         }
         
-        uart_write_byte(wifi_data->config.uart_index, (id + '0'));
-        uart_write_string(wifi_data->config.uart_index, ",");
+        uart_write_byte(WIFI_UART_INDEX, (id + '0'));
+        uart_write_string(WIFI_UART_INDEX, ",");
 
-        uart_write_string(wifi_data->config.uart_index, lenth);
-        uart_write_string(wifi_data->config.uart_index, "\r\n");
+        uart_write_string(WIFI_UART_INDEX, lenth);
+        uart_write_string(WIFI_UART_INDEX, "\r\n");
 
-        if(0 == wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))              // 等待模块响应
+        if(0 == wifi_uart_wait_ack("OK", WAIT_TIME_OUT))                        // 等待模块响应
         {
             // 模块允许发送数据
-            wifi_uart_clear_receive_buffer(obj_data);                           // 清空WiFi接收缓冲区
-            uart_write_buffer(wifi_data->config.uart_index, buff, len);
-            if(0 == wifi_uart_wait_ack(obj_data, "OK", WAIT_TIME_OUT))          // 等待模块响应
+            wifi_uart_clear_receive_buffer();                                   // 清空WiFi接收缓冲区
+            uart_write_buffer(WIFI_UART_INDEX, buff, len);
+            if(0 == wifi_uart_wait_ack("OK", WAIT_TIME_OUT))                    // 等待模块响应
             {
                 len = 0;
             }
         }
     }
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
     return len;
 }
 
@@ -1070,12 +1018,11 @@ uint32 wifi_uart_tcp_servers_send_buffer (void *obj_data, const uint8 *buff, uin
 // 使用示例     uint8 test_buffer[256]; wifi_uart_read_buffer(&test_buffer[0], sizeof(test_buffer));
 // 备注信息     
 //-------------------------------------------------------------------------------------------------------------------
-uint32 wifi_uart_read_buffer (void *obj_data, uint8 *buffer, uint32 len)
+uint32 wifi_uart_read_buffer (uint8 *buffer, uint32 len)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
     zf_assert(NULL != buffer);
     uint32 read_len = len;
-    fifo_read_buffer(&wifi_data->rx_fifo, buffer, &read_len, FIFO_READ_AND_CLEAN);
+    fifo_read_buffer(&wifi_uart_fifo, buffer, &read_len, FIFO_READ_AND_CLEAN);
     return read_len;
 }
 
@@ -1088,62 +1035,43 @@ uint32 wifi_uart_read_buffer (void *obj_data, uint8 *buffer, uint32 len)
 //              由串口中断服务函数调用 wireless_module_uart_handler() 函数
 //              再由 wireless_module_uart_handler() 函数调用本函数
 //--------------------------------------------------------------------------------------------------
-void wifi_uart_callback (void *obj_data)
+void wifi_uart_callback (void)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-
-    if(uart_query_byte(wifi_data->config.uart_index, &wifi_data->rx_data)) // 读取串口数据
+    if(uart_query_byte(WIFI_UART_INDEX, &wifi_uart_data))                          // 读取串口数据
     {
-        fifo_write_buffer(&wifi_data->rx_fifo, &wifi_data->rx_data, 1);      // 存入 FIFO
+        fifo_write_buffer(&wifi_uart_fifo, &wifi_uart_data, 1);                     // 存入 FIFO
     }
 }
 
 //-------------------------------------------------------------------------------------------------------------------
 // 函数简介     WiFi 模块初始化
-// 参数说明     *cfg            WIFI 模块初始化配置
+// 参数说明     *wifi_ssid      目标连接的 WiFi 的名称 字符串形式
+// 参数说明     *pass_word      目标连接的 WiFi 的密码 字符串形式
+// 参数说明     wifi_mode       模块的工作模式 参照 zf_device_wireless_uart.h 中 wifi_uart_mode_enum 枚举
 // 返回参数     uint8           模块初始化状态 0-成功 1-错误
-// 使用示例     wifi_uart_init(&wifi_cfg);
+// 使用示例     wifi_uart_init("SEEKFREE_2.4G", "SEEKFREEV2", WIFI_UART_STATION);
 // 备注信息     初始化会首先设置串口配置，之后会对模块进行基本参数配置
+//              具体的配置信息可以在 zf_device_wireless_uart.h 文件中修改
 //-------------------------------------------------------------------------------------------------------------------
-uint8 wifi_uart_init (void *obj_data, const void *cfg)
+uint8 wifi_uart_init (char *wifi_ssid, char *pass_word, wifi_uart_mode_enum wifi_mode)
 {
-    wifi_uart_data_t *wifi_data = (wifi_uart_data_t *)obj_data;
-    wifi_uart_information_struct *info = &wifi_data->information;
-    const wifi_uart_config_t *init_cfg = (const wifi_uart_config_t *)cfg;
-
-    zf_assert(NULL != obj_data);
-    zf_assert(NULL != init_cfg);
-    zf_assert(NULL != init_cfg->wifi_ssid);
-    zf_assert(NULL != init_cfg->pass_word);
+    zf_assert(NULL != wifi_ssid);
+    zf_assert(NULL != pass_word);
     char uart_baud[32] = {0};
     uint8 return_state = 0;
 
-    memset(wifi_data, 0, sizeof(*wifi_data));
-    wifi_data->config = *init_cfg;
-    if(NULL == wifi_data->config.target_ip)
-    {
-        wifi_data->config.target_ip = "192.168.137.1";
-    }
-    if(NULL == wifi_data->config.target_port)
-    {
-        wifi_data->config.target_port = "8080";
-    }
-    if(NULL == wifi_data->config.local_port)
-    {
-        wifi_data->config.local_port = "8080";
-    }
-
-    fifo_init(&wifi_data->rx_fifo, FIFO_DATA_8BIT, wifi_data->rx_buffer, WIFI_UART_BUFFER_SIZE);
-    gpio_init(wifi_data->config.rts_pin, GPI, 0, GPI_PULL_UP);                 // 初始化流控引脚
-    if(wifi_data->config.use_hardware_rst)
-    {
-        gpio_init(wifi_data->config.rst_pin, GPO, 1, GPO_PUSH_PULL);           // 初始化复位引脚
-    }
-    uart_init(wifi_data->config.uart_index, 115200, init_cfg->tx_pin, init_cfg->rx_pin); // 初始化WiFi模块所使用的串口
-    uart_rx_interrupt(wifi_data->config.uart_index, 1);
+    // 设置模块类型
+    // set_wireless_type(WIFI_UART, wifi_uart_callback);
+    fifo_init(&wifi_uart_fifo, FIFO_DATA_8BIT, wifi_uart_buffer, WIFI_UART_BUFFER_SIZE);
+    gpio_init(WIFI_UART_RTS_PIN, GPI, 0, GPI_PULL_UP);                          // 初始化流控引脚
+#if WIFI_UART_HARDWARE_RST
+    gpio_init(WIFI_UART_RST_PIN, GPO, 1, GPO_PUSH_PULL);                        // 初始化复位引脚
+#endif
+    uart_init(WIFI_UART_INDEX, 115200, WIFI_UART_RX_PIN, WIFI_UART_TX_PIN);     // 初始化WiFi模块所使用的串口
+    uart_rx_interrupt(WIFI_UART_INDEX, 1);
     do
     {
-        if(wifi_uart_reset(obj_data))                                           // 重启模块
+        if(wifi_uart_reset())                                                   // 重启模块
         {
             // 检查一下 RST 引脚的连接
             // 如果没有接 RST 引脚又启用了硬件复位
@@ -1154,114 +1082,78 @@ uint8 wifi_uart_init (void *obj_data, const void *cfg)
             return_state = 1;
             break;
         }
-        func_int_to_str(uart_baud, wifi_data->config.uart_baud);                // 更改WiFi模块所使用的波尔率参数
-        if(wifi_uart_uart_config_set(obj_data, uart_baud, "8", "1", "0", "1"))  // 调用接口重设模块的工作串口参数
+        func_int_to_str(uart_baud, WIFI_UART_BAUD);                             // 更改WiFi模块所使用的波尔率参数
+        if(wifi_uart_uart_config_set(uart_baud, "8", "1", "0", "1"))            // 调用接口重设模块的工作串口参数
         {
             zf_log(0, "set config failed");
             return_state = 1;
             break;
         }
         // 重新初始化WiFi模块所使用的串口
-        uart_init(wifi_data->config.uart_index, wifi_data->config.uart_baud, init_cfg->tx_pin, init_cfg->rx_pin);
-        uart_rx_interrupt(wifi_data->config.uart_index, 1);
+        uart_init(WIFI_UART_INDEX, WIFI_UART_BAUD, WIFI_UART_RX_PIN, WIFI_UART_TX_PIN);
+        uart_rx_interrupt(WIFI_UART_INDEX, 1);
         system_delay_ms(100);
         
-        if(wifi_uart_echo_set(obj_data, "0"))                                   // 关闭模块回写
+        if(wifi_uart_echo_set("0"))                                             // 关闭模块回写
         {
             zf_log(0, "exit echo failed");
             return_state = 1;
             break;
         }
 
-        if(wifi_uart_auto_connect_wifi(obj_data, "0"))                          // 关闭自动连接
+        if(wifi_uart_auto_connect_wifi("0"))                                    // 关闭自动连接
         {
             zf_log(0, "close auto connect failed");
             return_state = 1;
             break;
         }
 
-        if(wifi_uart_set_model(obj_data, init_cfg->wifi_mode))                  // 设置运行模式
+        if(wifi_uart_set_model(wifi_mode))                                      // 设置运行模式
         {
             zf_log(0, "set run mode failed");
             return_state = 1;
             break;
         }
 
-        if(wifi_uart_set_wifi(obj_data, init_cfg->wifi_ssid, init_cfg->pass_word)) // 连接 wifi 或者开启热点
+        if(wifi_uart_set_wifi((char *)wifi_ssid, (char *)pass_word))            // 连接 wifi 或者开启热点
         {
             zf_log(0, "wifi set failed");
             return_state = 1;
             break;
         }
 
-        if(wifi_uart_get_information(obj_data))                                 // 模块基本参数获取
+        if(wifi_uart_get_information())                                         // 模块基本参数获取
         {
             zf_log(0, "get module information failed");
             return_state = 1;
             break;
         }
-
-        // 给模块一点时间稳定下来，再按配置自动建立链路
-        system_delay_ms(WIFI_UART_CONNECT_DELAY);
-
-        if(WIFI_UART_TCP_CLIENT == wifi_data->config.connect_mode)
+#if WIFI_UART_AUTO_CONNECT == 1
+        if(wifi_uart_connect_tcp_servers(WIFI_UART_TARGET_IP, WIFI_UART_TARGET_PORT, WIFI_UART_COMMAND))                        // 连接TCP服务器
         {
-            if(wifi_uart_connect_tcp_servers(obj_data, wifi_data->config.target_ip, wifi_data->config.target_port, wifi_data->config.transfer_mode))
-            {
-                zf_log(0, "connect TCP server failed");
-                return_state = 1;
-                break;
-            }
+            zf_log(0, "connect TCP server failed");
+            return_state = 1;
+            break;
         }
-        else if(WIFI_UART_UDP_CLIENT == wifi_data->config.connect_mode)
+#endif
+#if WIFI_UART_AUTO_CONNECT == 2
+        if(wifi_uart_connect_udp_client(WIFI_UART_TARGET_IP, WIFI_UART_TARGET_PORT, WIFI_UART_LOCAL_PORT, WIFI_UART_SERIANET))  // 建立UDP连接
         {
-            if(wifi_uart_connect_udp_client(obj_data, wifi_data->config.target_ip, wifi_data->config.target_port, wifi_data->config.local_port, wifi_data->config.transfer_mode))
-            {
-                zf_log(0, "connect UDP server failed");
-                return_state = 1;
-                break;
-            }
+            zf_log(0, "connect UDP server failed");
+            return_state = 1;
+            break;
         }
-        else if(WIFI_UART_TCP_SERVER == wifi_data->config.connect_mode)
+#endif
+#if WIFI_UART_AUTO_CONNECT == 3
+        if(wifi_uart_entry_tcp_servers(WIFI_UART_LOCAL_PORT))                                                                    // 建立TCP服务器
         {
-            if(wifi_uart_entry_tcp_servers(obj_data, wifi_data->config.local_port))
-            {
-                zf_log(0, "build TCP server failed");
-                return_state = 1;
-                break;
-            }
-
-            info->wifi_uart_transfer_mode = WIFI_UART_COMMAND;
+            zf_log(0, "build TCP server failed");
+            return_state = 1;
+            break;
         }
+#endif
     }while(0);
     
-    wifi_uart_clear_receive_buffer(obj_data);                                   // 清空WiFi接收缓冲区
+    wifi_uart_clear_receive_buffer();                                           // 清空WiFi接收缓冲区
     return return_state;
 }
-
-static int32 wifi_uart_get_uart_index (const void *obj_data)
-{
-    const wifi_uart_data_t *wifi_data = (const wifi_uart_data_t *)obj_data;
-
-    if (NULL == wifi_data)
-    {
-        return -1;
-    }
-
-    return (int32)wifi_data->config.uart_index;
-}
-
-static const data_link_ops_t wifi_uart_ops =
-{
-    .init           = wifi_uart_init,
-    .send           = wifi_uart_send_buffer,
-    .read           = wifi_uart_read_buffer,
-    .rx_isr         = wifi_uart_callback,
-    .get_uart_index = wifi_uart_get_uart_index,
-};
-
-const data_link_ops_t *wifi_uart_get_ops (void)
-{
-    return &wifi_uart_ops;
-}
-
