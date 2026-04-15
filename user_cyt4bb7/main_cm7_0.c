@@ -65,11 +65,6 @@ int main(void)
     SYS_LOGI("CM7_0", "init done");
 
     target_point_t target_point = {0};
-    
-    printf("\r\nmodule version:%s", wifi_uart_information.wifi_uart_version);   // 模块固件版本
-    printf("\r\nmodule mac    :%s", wifi_uart_information.wifi_uart_mac);       // 模块 MAC 信息
-    printf("\r\nmodule ip     :%s", wifi_uart_information.wifi_uart_local_ip);  // 模块 IP 地址
-    printf("\r\nmodule port   :%s", wifi_uart_information.wifi_uart_local_port);// 模块 PORT 信息
 
     while (true)
     {
@@ -104,7 +99,7 @@ int main(void)
         //     printf("\r\n %d bytes data send failed.", data_length);
         // }
         target_point_update();
-        system_delay_ms(10);
+        system_delay_ms(20);
     }
 }
 
