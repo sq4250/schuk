@@ -92,6 +92,24 @@ static inline float compute_axis_ratio(const component_info_t *c) {
     return sqrtf(lambda2 / lambda1);
 }
 
+static inline bool is_masked_target_point(int16 x, int16 y) {
+    return (x >= TARGET_MASK_X_MIN && x <= TARGET_MASK_X_MAX &&
+            y >= TARGET_MASK_Y_MIN && y <= TARGET_MASK_Y_MAX);
+}
+
+static void append_circle_if_valid(detection_result_t *result, const component_info_t *c) {
+    int16 center_x = (int16)(c->sum_x / c->area);
+    int16 center_y = (int16)(c->sum_y / c->area);
+
+    if (is_masked_target_point(center_x, center_y)) {
+        return;
+    }
+
+    if (result->circle_count < MAX_LABELS) {
+        result->circles[result->circle_count++] = (tuple_i16_t){center_x, center_y};
+    }
+}
+
 
 /* ============================ 并查集（按秩合并优化） ============================ */
 
@@ -546,11 +564,8 @@ detection_result_t marker_detect(uint8 binary_img[IMG_H][IMG_W]) {
         component_info_t *c = &components[label];
         
         if (result.v_found) {
-            if (is_circle(c) && result.circle_count < MAX_LABELS) {
-                result.circles[result.circle_count++] = (tuple_i16_t){
-                    (int16)(c->sum_x / c->area),
-                    (int16)(c->sum_y / c->area)
-                };
+            if (is_circle(c)) {
+                append_circle_if_valid(&result, c);
             }
             continue;
         }
@@ -575,11 +590,8 @@ detection_result_t marker_detect(uint8 binary_img[IMG_H][IMG_W]) {
             
             result.v_contour_len = contour_len;
             memcpy(result.v_contour, contour, contour_len * sizeof(tuple_i16_t));
-        } else if (is_circle(c) && result.circle_count < MAX_LABELS) {
-            result.circles[result.circle_count++] = (tuple_i16_t){
-                (int16)(c->sum_x / c->area),
-                (int16)(c->sum_y / c->area)
-            };
+        } else if (is_circle(c)) {
+            append_circle_if_valid(&result, c);
         }
     }
     

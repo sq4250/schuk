@@ -24,22 +24,28 @@
 
 /* ============================ 检测参数 ============================ */
 
-#define BINARY_THRESHOLD    220
+#define BINARY_THRESHOLD    150
 #define MAX_LABELS          255
 #define MAX_CONTOUR         512
 #define MAX_HULL            MAX_CONTOUR
 
-#define MIN_VALID_AREA      10
+#define MIN_VALID_AREA      1
 #define V_AREA_MIN          50
 #define V_AREA_MAX          1500
 #define V_HULL_PTS_MIN      3
 #define V_HULL_PTS_MAX      30
 #define V_ROUNDNESS_MAX     0.55f
 #define V_AXIS_RATIO_MIN    0.45f
-#define CIRCLE_AREA_MIN     20
+#define CIRCLE_AREA_MIN     0
 #define CIRCLE_AREA_MAX     1500
 #define CIRCLE_AXIS_RATIO   0.0f
 #define V_DIR_SEARCH_DEPTH  50
+
+// 目标点屏蔽范围
+#define TARGET_MASK_X_MIN   94
+#define TARGET_MASK_X_MAX   98
+#define TARGET_MASK_Y_MIN   55
+#define TARGET_MASK_Y_MAX   59
 
 /* ============================ 数据结构 ============================ */
 
