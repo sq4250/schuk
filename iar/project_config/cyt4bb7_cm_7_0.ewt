@@ -2633,24 +2633,6 @@
         </file>
     </group>
     <group>
-        <name>user_tc264</name>
-        <file>
-            <name>$PROJ_DIR$\..\..\user_tc264\cpu0_main.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\user_tc264\cpu1_main.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\user_tc264\isr.c</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\user_tc264\isr.h</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\..\..\user_tc264\isr_config.h</name>
-        </file>
-    </group>
-    <group>
         <name>zf_common</name>
         <file>
             <name>$PROJ_DIR$\..\..\..\libraries\zf_common\zf_common_clock.c</name>

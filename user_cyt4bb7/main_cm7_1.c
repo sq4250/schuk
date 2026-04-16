@@ -1,7 +1,3 @@
-#include "../code/system/platform.h"
-
-#if defined(ZF_PLATFORM_CYT4BB7) && defined(CY_CORE_CM7_1)
-
 #include "zf_common_headfile.h"
 #include "zf_device_tft180.h"
 #include "zf_device_mt9v03x.h"
@@ -38,5 +34,3 @@ int main(void)
         }
     }
 }
-
-#endif
