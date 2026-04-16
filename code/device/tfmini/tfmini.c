@@ -1,8 +1,8 @@
 #include "tfmini.h"
-
 #include "zf_driver_delay.h"
-
 #include <string.h>
+
+SHARED_MEMORY_DEFINE(tfmini_obj_t, tfmini);
 
 static uint8 tfmini_calc_checksum(const uint8 *data, uint32 len)
 {
@@ -83,6 +83,24 @@ static tfmini_obj_t *tfmini_get_from_handle(device_handle_t *handle)
     }
 
     return (tfmini_obj_t *)handle->device;
+}
+
+static uint8 tfmini_send_enable_command(tfmini_obj_t *sensor, uint8 enabled)
+{
+    uint8 command[TFMINI_CMD_LEN_SET_ENABLE] = {0};
+
+    if (NULL == sensor)
+    {
+        return 0U;
+    }
+
+    command[0] = TFMINI_CMD_HEAD;
+    command[1] = TFMINI_CMD_LEN_SET_ENABLE;
+    command[2] = TFMINI_CMD_ID_SET_ENABLE;
+    command[3] = enabled ? TFMINI_CMD_PAYLOAD_ENABLE : TFMINI_CMD_PAYLOAD_DISABLE;
+    command[4] = enabled ? TFMINI_CMD_CHECKSUM_ENABLE : TFMINI_CMD_CHECKSUM_DISABLE;
+
+    return tfmini_exchange(sensor, command, TFMINI_CMD_LEN_SET_ENABLE, NULL, 0U, 0U);
 }
 
 static uint8 tfmini_update_measurement(tfmini_obj_t *sensor)
@@ -168,6 +186,7 @@ tfmini_obj_t tfmini_init(uint32 scl_pin, uint32 sda_pin, uint32 delay)
                   (gpio_pin_enum)sda_pin);
 
     sensor.status = tfmini_probe(&sensor) ? TFMINI_STATUS_NOT_READY : TFMINI_STATUS_HW_ERROR;
+    sensor.enabled = (sensor.status != TFMINI_STATUS_HW_ERROR) ? 1U : 0U;
     return sensor;
 }
 
@@ -212,4 +231,54 @@ uint32 tfmini_get_seq(device_handle_t *handle)
         return 0U;
     }
     return sensor->update_seq;
+}
+
+uint8 tfmini_set_enabled(device_handle_t *handle, uint8 enabled)
+{
+    tfmini_obj_t *sensor = tfmini_get_from_handle(handle);
+
+    if (NULL == sensor)
+    {
+        return 0U;
+    }
+
+    if (!tfmini_send_enable_command(sensor, enabled))
+    {
+        return 0U;
+    }
+
+    sensor->enabled = enabled ? 1U : 0U;
+    return 1U;
+}
+
+uint8 tfmini_measure_once(device_handle_t *handle, uint8 settle_ms, uint8 keep_enabled)
+{
+    tfmini_obj_t *sensor = tfmini_get_from_handle(handle);
+    uint8 enabled_before = 0U;
+
+    if (NULL == sensor)
+    {
+        return TFMINI_STATUS_HW_ERROR;
+    }
+
+    enabled_before = sensor->enabled;
+    if (!enabled_before)
+    {
+        if (!tfmini_set_enabled(handle, 1U))
+        {
+            sensor->status = TFMINI_STATUS_HW_ERROR;
+            return sensor->status;
+        }
+
+        system_delay_ms((0U == settle_ms) ? TFMINI_ENABLE_SETTLE_MS : settle_ms);
+    }
+
+    (void)tfmini_update_measurement(sensor);
+
+    if ((!keep_enabled) && (!enabled_before))
+    {
+        (void)tfmini_set_enabled(handle, 0U);
+    }
+
+    return sensor->status;
 }

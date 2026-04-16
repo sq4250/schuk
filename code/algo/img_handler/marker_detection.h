@@ -24,7 +24,7 @@
 
 /* ============================ 检测参数 ============================ */
 
-#define BINARY_THRESHOLD    230
+#define BINARY_THRESHOLD    220
 #define MAX_LABELS          255
 #define MAX_CONTOUR         512
 #define MAX_HULL            MAX_CONTOUR
@@ -36,9 +36,9 @@
 #define V_HULL_PTS_MAX      30
 #define V_ROUNDNESS_MAX     0.55f
 #define V_AXIS_RATIO_MIN    0.45f
-#define CIRCLE_AREA_MIN     40
+#define CIRCLE_AREA_MIN     20
 #define CIRCLE_AREA_MAX     1500
-#define CIRCLE_AXIS_RATIO   0.55f
+#define CIRCLE_AXIS_RATIO   0.0f
 #define V_DIR_SEARCH_DEPTH  50
 
 /* ============================ 数据结构 ============================ */

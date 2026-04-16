@@ -2,6 +2,7 @@
 #define _DEVICE_TFMINI_H_
 
 #include "device_types.h"
+#include "shared_memory.h"
 #include "zf_common_typedef.h"
 #include "zf_driver_soft_iic.h"
 
@@ -24,6 +25,15 @@
 #define TFMINI_CMD_PAYLOAD_DISTANCE_MM     (0x06U)
 #define TFMINI_CMD_CHECKSUM_DISTANCE_MM    (0x65U)
 
+#define TFMINI_CMD_LEN_SET_ENABLE          (0x05U)
+#define TFMINI_CMD_ID_SET_ENABLE           (0x07U)
+#define TFMINI_CMD_PAYLOAD_DISABLE         (0x00U)
+#define TFMINI_CMD_PAYLOAD_ENABLE          (0x01U)
+#define TFMINI_CMD_CHECKSUM_DISABLE        (0x66U)
+#define TFMINI_CMD_CHECKSUM_ENABLE         (0x67U)
+
+#define TFMINI_ENABLE_SETTLE_MS            (1U)
+
 typedef enum
 {
     TFMINI_STATUS_VALID = 0,
@@ -41,6 +51,7 @@ typedef struct
     volatile int16 temperature;
     volatile uint8 status;
     volatile uint8 updated;
+    volatile uint8 enabled;
     volatile uint32 update_seq;
 } tfmini_obj_t;
 
@@ -53,6 +64,10 @@ tfmini_obj_t tfmini_init(uint32 scl_pin, uint32 sda_pin, uint32 delay);
 void tfmini_update(device_handle_t *handle);
 uint16 tfmini_read(device_handle_t *handle, uint8 *updated);
 uint32 tfmini_get_seq(device_handle_t *handle);
+uint8 tfmini_set_enabled(device_handle_t *handle, uint8 enabled);
+uint8 tfmini_measure_once(device_handle_t *handle, uint8 settle_ms, uint8 keep_enabled);
+
+SHARED_MEMORY_DECLARE(tfmini_obj_t, tfmini);
 
 #ifdef __cplusplus
 }
