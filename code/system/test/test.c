@@ -132,7 +132,7 @@ void system_test_log_tof(void)
     system_log_printf("%u,%u,%u\r\n",
                       tof_sensor->dis,
                       tof_sensor->status,
-                      tof_sensor->updated);
+                      tof_sensor->enabled);
 }
 
 void system_test_log_zvel(void)

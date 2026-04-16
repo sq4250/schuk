@@ -8,13 +8,7 @@
 #include "rotate_comp.h"
 #include "zvel_esti.h"
 #include "wifi_uart.h"
-
-// #define WIFI_SSID_TEST          "aaaa"
-// #define WIFI_PASSWORD_TEST      "12345678"
-
-uint8 wifi_uart_test_buffer[] = "this is wifi uart test buffer";
-uint8 wifi_uart_get_data_buffer[256];
-uint16 data_length;
+#include "tfmini.h"
 
 int main(void)
 {

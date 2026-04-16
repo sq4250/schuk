@@ -94,7 +94,7 @@ void zvel_esti_update(void)
         return;
     }
 
-    tof_raw = tfmini_read(esti.tof_device, NULL);
+    tof_raw = tfmini_read(esti.tof_device);
 
     tof_pos = tof_raw * cos_tilt;
     dz = esti.offset_x * sinf(pitch_rad) -

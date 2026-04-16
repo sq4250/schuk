@@ -64,7 +64,7 @@ static bool height_read_measurement(float *distance_mm, uint8 *sensor_valid)
     {
         tfmini_obj_t *sensor = (tfmini_obj_t *)tfmini_dev->device;
 
-        *distance_mm = (float)tfmini_read(tfmini_dev, NULL);
+        *distance_mm = (float)tfmini_read(tfmini_dev);
         *sensor_valid = (sensor->status == TFMINI_STATUS_VALID) ? 1U : 0U;
         return true;
     }

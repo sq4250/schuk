@@ -26,7 +26,7 @@ int main(void)
             #endif
             // 1. 图像二值化
             image_binary((uint8 *)mt9v03x_image, MT9V03X_W, MT9V03X_H, BINARY_THRESHOLD);
-            img_result = marker_detect((uint8_t (*)[IMG_W])mt9v03x_image);
+            img_result = marker_detect((uint8 (*)[IMG_W])mt9v03x_image);
             
             shared_detection_result_write(&img_result);
             marker_draw_v_shape(&img_result);

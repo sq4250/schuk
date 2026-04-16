@@ -25,9 +25,16 @@ void pit0_ch1_isr()                     // 定时器通道 1 周期中断服务�
 
 void pit0_ch2_isr()                     // 定时器通道 2 周期中断服务函数 - 20ms TOF更新
 {
+    device_handle_t *tfmini_handle = device_get(DEVICE_TFMINI);
+
     pit_isr_flag_clear(PIT_CH2);
-    tfmini_update(device_get(DEVICE_TFMINI));
-    printf("%d\n", tfmini_read(device_get(DEVICE_TFMINI), NULL));
+
+    if ((tfmini_handle == NULL) || (tfmini_measure_once(tfmini_handle, 0U) == TFMINI_STATUS_HW_ERROR))
+    {
+        return;
+    }
+
+    printf("%d\n", tfmini_read(tfmini_handle));
 }
 
 void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数 - 2ms 导航状态估计

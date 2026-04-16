@@ -116,7 +116,6 @@ static uint8 tfmini_update_measurement(tfmini_obj_t *sensor)
         return TFMINI_STATUS_HW_ERROR;
     }
 
-    sensor->updated = 0U;
     sensor->status = TFMINI_STATUS_NOT_READY;
 
     command[0] = TFMINI_CMD_HEAD;
@@ -168,8 +167,6 @@ static uint8 tfmini_update_measurement(tfmini_obj_t *sensor)
 
     sensor->dis = distance;
     sensor->status = TFMINI_STATUS_VALID;
-    sensor->updated = 1U;
-    sensor->update_seq++;
     return sensor->status;
 }
 
@@ -194,7 +191,7 @@ void tfmini_update(device_handle_t *handle)
 {
     tfmini_obj_t *sensor = tfmini_get_from_handle(handle);
 
-    if (NULL == sensor)
+    if ((NULL == sensor) || (!sensor->enabled))
     {
         return;
     }
@@ -202,56 +199,46 @@ void tfmini_update(device_handle_t *handle)
     (void)tfmini_update_measurement(sensor);
 }
 
-uint16 tfmini_read(device_handle_t *handle, uint8 *updated)
+uint16 tfmini_read(device_handle_t *handle)
 {
     tfmini_obj_t *sensor = tfmini_get_from_handle(handle);
 
     if (NULL == sensor)
     {
-        if (NULL != updated)
-        {
-            *updated = 0U;
-        }
         return 0U;
-    }
-
-    if (NULL != updated)
-    {
-        *updated = sensor->updated;
     }
 
     return sensor->dis;
 }
 
-uint32 tfmini_get_seq(device_handle_t *handle)
-{
-    tfmini_obj_t *sensor = tfmini_get_from_handle(handle);
-    if (NULL == sensor)
-    {
-        return 0U;
-    }
-    return sensor->update_seq;
-}
-
 uint8 tfmini_set_enabled(device_handle_t *handle, uint8 enabled)
 {
     tfmini_obj_t *sensor = tfmini_get_from_handle(handle);
+    uint8 next_enabled = (enabled != 0U) ? 1U : 0U;
+    uint8 was_enabled = 0U;
 
     if (NULL == sensor)
     {
         return 0U;
     }
 
-    if (!tfmini_send_enable_command(sensor, enabled))
+    was_enabled = sensor->enabled;
+
+    if (!tfmini_send_enable_command(sensor, next_enabled))
     {
         return 0U;
     }
 
-    sensor->enabled = enabled ? 1U : 0U;
+    sensor->enabled = next_enabled;
+    if ((!was_enabled) && (next_enabled != 0U))
+    {
+        system_delay_ms(TFMINI_ENABLE_SETTLE_MS);
+    }
+
     return 1U;
 }
 
-uint8 tfmini_measure_once(device_handle_t *handle, uint8 settle_ms, uint8 keep_enabled)
+uint8 tfmini_measure_once(device_handle_t *handle, uint8 keep_enabled)
 {
     tfmini_obj_t *sensor = tfmini_get_from_handle(handle);
     uint8 enabled_before = 0U;
@@ -269,8 +256,6 @@ uint8 tfmini_measure_once(device_handle_t *handle, uint8 settle_ms, uint8 keep_e
             sensor->status = TFMINI_STATUS_HW_ERROR;
             return sensor->status;
         }
-
-        system_delay_ms((0U == settle_ms) ? TFMINI_ENABLE_SETTLE_MS : settle_ms);
     }
 
     (void)tfmini_update_measurement(sensor);
