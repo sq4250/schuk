@@ -4,6 +4,37 @@
 
 SHARED_MEMORY_DEFINE(tfmini_obj_t, tfmini);
 
+static const uint8 s_tfmini_get_version_cmd[TFMINI_CMD_LEN_GET_VERSION] = {
+    TFMINI_CMD_HEAD,
+    TFMINI_CMD_LEN_GET_VERSION,
+    TFMINI_CMD_ID_GET_VERSION,
+    TFMINI_CMD_CHECKSUM_GET_VERSION,
+};
+
+static const uint8 s_tfmini_get_distance_cmd[TFMINI_CMD_LEN_GET_DISTANCE] = {
+    TFMINI_CMD_HEAD,
+    TFMINI_CMD_LEN_GET_DISTANCE,
+    TFMINI_CMD_ID_GET_DISTANCE,
+    TFMINI_CMD_PAYLOAD_DISTANCE_MM,
+    TFMINI_CMD_CHECKSUM_DISTANCE_MM,
+};
+
+static const uint8 s_tfmini_enable_cmd[TFMINI_CMD_LEN_SET_ENABLE] = {
+    TFMINI_CMD_HEAD,
+    TFMINI_CMD_LEN_SET_ENABLE,
+    TFMINI_CMD_ID_SET_ENABLE,
+    TFMINI_CMD_PAYLOAD_ENABLE,
+    TFMINI_CMD_CHECKSUM_ENABLE,
+};
+
+static const uint8 s_tfmini_disable_cmd[TFMINI_CMD_LEN_SET_ENABLE] = {
+    TFMINI_CMD_HEAD,
+    TFMINI_CMD_LEN_SET_ENABLE,
+    TFMINI_CMD_ID_SET_ENABLE,
+    TFMINI_CMD_PAYLOAD_DISABLE,
+    TFMINI_CMD_CHECKSUM_DISABLE,
+};
+
 static uint8 tfmini_calc_checksum(const uint8 *data, uint32 len)
 {
     uint32 i = 0U;
@@ -44,18 +75,57 @@ static uint8 tfmini_exchange(tfmini_obj_t *obj,
     return 1U;
 }
 
+static void tfmini_clear_distance(tfmini_obj_t *sensor, uint8 status)
+{
+    if (NULL == sensor)
+    {
+        return;
+    }
+
+    sensor->dis = 0U;
+    sensor->status = status;
+}
+
+static uint8 tfmini_is_valid_version_frame(const uint8 *response)
+{
+    if (NULL == response)
+    {
+        return 0U;
+    }
+
+    if ((0x5AU != response[0]) ||
+        (0x07U != response[1]) ||
+        (0x01U != response[2]))
+    {
+        return 0U;
+    }
+
+    return (uint8)(tfmini_calc_checksum(response, TFMINI_VERSION_FRAME_SIZE - 1U) ==
+                   response[TFMINI_VERSION_FRAME_SIZE - 1U]);
+}
+
+static uint8 tfmini_is_valid_measurement_frame(const uint8 *frame)
+{
+    if (NULL == frame)
+    {
+        return 0U;
+    }
+
+    if ((0x59U != frame[0]) || (0x59U != frame[1]))
+    {
+        return 0U;
+    }
+
+    return (uint8)(tfmini_calc_checksum(frame, TFMINI_FRAME_SIZE - 1U) ==
+                   frame[TFMINI_FRAME_SIZE - 1U]);
+}
+
 static uint8 tfmini_probe(tfmini_obj_t *obj)
 {
-    uint8 command[TFMINI_CMD_LEN_GET_VERSION] = {0};
     uint8 response[TFMINI_VERSION_FRAME_SIZE] = {0};
 
-    command[0] = TFMINI_CMD_HEAD;
-    command[1] = TFMINI_CMD_LEN_GET_VERSION;
-    command[2] = TFMINI_CMD_ID_GET_VERSION;
-    command[3] = TFMINI_CMD_CHECKSUM_GET_VERSION;
-
     if (!tfmini_exchange(obj,
-                         command,
+                         s_tfmini_get_version_cmd,
                          TFMINI_CMD_LEN_GET_VERSION,
                          response,
                          TFMINI_VERSION_FRAME_SIZE,
@@ -64,10 +134,7 @@ static uint8 tfmini_probe(tfmini_obj_t *obj)
         return 0U;
     }
 
-    if ((0x5AU != response[0]) ||
-        (0x07U != response[1]) ||
-        (0x01U != response[2]) ||
-        (tfmini_calc_checksum(response, TFMINI_VERSION_FRAME_SIZE - 1U) != response[TFMINI_VERSION_FRAME_SIZE - 1U]))
+    if (!tfmini_is_valid_version_frame(response))
     {
         return 0U;
     }
@@ -87,25 +154,18 @@ static tfmini_obj_t *tfmini_get_from_handle(device_handle_t *handle)
 
 static uint8 tfmini_send_enable_command(tfmini_obj_t *sensor, uint8 enabled)
 {
-    uint8 command[TFMINI_CMD_LEN_SET_ENABLE] = {0};
+    const uint8 *command = (enabled != 0U) ? s_tfmini_enable_cmd : s_tfmini_disable_cmd;
 
     if (NULL == sensor)
     {
         return 0U;
     }
 
-    command[0] = TFMINI_CMD_HEAD;
-    command[1] = TFMINI_CMD_LEN_SET_ENABLE;
-    command[2] = TFMINI_CMD_ID_SET_ENABLE;
-    command[3] = enabled ? TFMINI_CMD_PAYLOAD_ENABLE : TFMINI_CMD_PAYLOAD_DISABLE;
-    command[4] = enabled ? TFMINI_CMD_CHECKSUM_ENABLE : TFMINI_CMD_CHECKSUM_DISABLE;
-
     return tfmini_exchange(sensor, command, TFMINI_CMD_LEN_SET_ENABLE, NULL, 0U, 0U);
 }
 
 static uint8 tfmini_update_measurement(tfmini_obj_t *sensor)
 {
-    uint8 command[TFMINI_CMD_LEN_GET_DISTANCE] = {0};
     uint8 frame[TFMINI_FRAME_SIZE] = {0};
     uint16 distance = 0U;
     uint16 strength = 0U;
@@ -118,35 +178,20 @@ static uint8 tfmini_update_measurement(tfmini_obj_t *sensor)
 
     sensor->status = TFMINI_STATUS_NOT_READY;
 
-    command[0] = TFMINI_CMD_HEAD;
-    command[1] = TFMINI_CMD_LEN_GET_DISTANCE;
-    command[2] = TFMINI_CMD_ID_GET_DISTANCE;
-    command[3] = TFMINI_CMD_PAYLOAD_DISTANCE_MM;
-    command[4] = TFMINI_CMD_CHECKSUM_DISTANCE_MM;
-
     if (!tfmini_exchange(sensor,
-                         command,
+                         s_tfmini_get_distance_cmd,
                          TFMINI_CMD_LEN_GET_DISTANCE,
                          frame,
                          TFMINI_FRAME_SIZE,
                          0U))
     {
-        sensor->status = TFMINI_STATUS_HW_ERROR;
-        sensor->dis = 0U;
+        tfmini_clear_distance(sensor, TFMINI_STATUS_HW_ERROR);
         return sensor->status;
     }
 
-    if ((0x59U != frame[0]) || (0x59U != frame[1]))
+    if (!tfmini_is_valid_measurement_frame(frame))
     {
-        sensor->status = TFMINI_STATUS_HW_ERROR;
-        sensor->dis = 0U;
-        return sensor->status;
-    }
-
-    if (tfmini_calc_checksum(frame, TFMINI_FRAME_SIZE - 1U) != frame[TFMINI_FRAME_SIZE - 1U])
-    {
-        sensor->status = TFMINI_STATUS_HW_ERROR;
-        sensor->dis = 0U;
+        tfmini_clear_distance(sensor, TFMINI_STATUS_HW_ERROR);
         return sensor->status;
     }
 
@@ -160,8 +205,7 @@ static uint8 tfmini_update_measurement(tfmini_obj_t *sensor)
     if ((strength < TFMINI_SIGNAL_STRENGTH_MIN) ||
         (TFMINI_SIGNAL_STRENGTH_OVEREXPOSE == strength))
     {
-        sensor->dis = 0U;
-        sensor->status = TFMINI_STATUS_SIGNAL_WEAK;
+        tfmini_clear_distance(sensor, TFMINI_STATUS_SIGNAL_WEAK);
         return sensor->status;
     }
 
