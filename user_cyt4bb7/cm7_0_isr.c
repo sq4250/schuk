@@ -5,6 +5,7 @@
 #include "device_manager.h"
 #include "tfmini.h"
 #include "pmw3901.h"
+#include "spl06.h"
 #include "zvel_esti.h"
 #include "test.h"
 #include "rotate_comp.h"
@@ -56,7 +57,7 @@ void pit0_ch13_isr()                    // 定时器通道 13 周期中断服务
 void pit0_ch14_isr()                    // 定时器通道 14 周期中断服务函数      
 {
     pit_isr_flag_clear(PIT_CH14);
-    
+    spl06_update(device_get(DEVICE_SPL06));
 }
 
 void pit0_ch15_isr()                    // 定时器通道 15 周期中断服务函数      

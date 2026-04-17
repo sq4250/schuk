@@ -1,19 +1,15 @@
 #include "spl06.h"
-
 #include "zf_driver_delay.h"
 
-#include <string.h>
+static int16_t spl06_read_register(spl06_obj_t *spl06_obj, uint8 reg_addr)
+{
+    return (int16_t)soft_iic_read_8bit_register(&spl06_obj->iic_obj, reg_addr);
+}
 
-static const float spl06_scale_factors[8] = {
-    524288.0f,
-    1572864.0f,
-    3670016.0f,
-    7864320.0f,
-    253952.0f,
-    516096.0f,
-    1040384.0f,
-    2088960.0f,
-};
+static void spl06_write_register(spl06_obj_t *spl06_obj, uint8 reg_addr, uint8 data)
+{
+    soft_iic_write_8bit_register(&spl06_obj->iic_obj, reg_addr, data);
+}
 
 static spl06_obj_t *spl06_get_from_handle(device_handle_t *handle)
 {
@@ -25,361 +21,231 @@ static spl06_obj_t *spl06_get_from_handle(device_handle_t *handle)
     return (spl06_obj_t *)handle->device;
 }
 
-static void spl06_write_register(spl06_obj_t *sensor, uint8 reg, uint8 data)
+static int32_t spl06_read_raw_pressure(spl06_obj_t *spl06_obj)
 {
-    soft_iic_write_8bit_register(&sensor->soft_iic_obj, reg, data);
+    uint8 b2 = soft_iic_read_8bit_register(&spl06_obj->iic_obj, SPL06_REG_PSR_B2);
+    uint8 b1 = soft_iic_read_8bit_register(&spl06_obj->iic_obj, SPL06_REG_PSR_B1);
+    uint8 b0 = soft_iic_read_8bit_register(&spl06_obj->iic_obj, SPL06_REG_PSR_B0);
+    int32_t raw = ((int32_t)b2 << 16) | ((int32_t)b1 << 8) | ((int32_t)b0);
+
+    raw = (raw << 8) >> 8;
+    return raw;
 }
 
-static uint8 spl06_read_register(spl06_obj_t *sensor, uint8 reg)
+static int32_t spl06_read_raw_temperature(spl06_obj_t *spl06_obj)
 {
-    return soft_iic_read_8bit_register(&sensor->soft_iic_obj, reg);
+    uint8 b2 = soft_iic_read_8bit_register(&spl06_obj->iic_obj, SPL06_REG_TMP_B2);
+    uint8 b1 = soft_iic_read_8bit_register(&spl06_obj->iic_obj, SPL06_REG_TMP_B1);
+    uint8 b0 = soft_iic_read_8bit_register(&spl06_obj->iic_obj, SPL06_REG_TMP_B0);
+    int32_t raw = ((int32_t)b2 << 16) | ((int32_t)b1 << 8) | ((int32_t)b0);
+
+    raw = (raw << 8) >> 8;
+    return raw;
 }
 
-static void spl06_read_registers(spl06_obj_t *sensor, uint8 reg, uint8 *data, uint32 len)
+static uint8 spl06_is_pressure_ready(spl06_obj_t *spl06_obj)
 {
-    soft_iic_read_8bit_registers(&sensor->soft_iic_obj, reg, data, len);
+    return (spl06_read_register(spl06_obj, SPL06_REG_MEAS_CFG) & 0x10U) ? 1U : 0U;
 }
 
-static int32 spl06_sign_extend(uint32 value, uint8 bits)
+static void spl06_read_calibration_coefficients(spl06_obj_t *spl06_obj)
 {
-    uint32 sign_bit = 1UL << (bits - 1U);
-    uint32 mask = (sign_bit << 1U) - 1UL;
+    uint8 coef[18];
 
-    value &= mask;
-    if (0U != (value & sign_bit))
+    soft_iic_read_8bit_registers(&spl06_obj->iic_obj, SPL06_REG_COEF_START, coef, 18);
+
+    spl06_obj->c0 = (int16_t)((coef[0] << 4) | (coef[1] >> 4));
+    if (spl06_obj->c0 & 0x0800)
     {
-        value |= ~mask;
+        spl06_obj->c0 |= 0xF000;
     }
 
-    return (int32)value;
-}
-
-static uint8 spl06_wait_ready(spl06_obj_t *sensor, uint8 require_coeff)
-{
-    uint32 i = 0U;
-
-    if (NULL == sensor)
+    spl06_obj->c1 = (int16_t)(((coef[1] & 0x0F) << 8) | coef[2]);
+    if (spl06_obj->c1 & 0x0800)
     {
-        return 0U;
+        spl06_obj->c1 |= 0xF000;
     }
 
-    for (i = 0U; i < SPL06_READY_TIMEOUT_MS; ++i)
+    spl06_obj->c00 = (int32_t)((coef[3] << 12) | (coef[4] << 4) | (coef[5] >> 4));
+    if (spl06_obj->c00 & 0x00080000)
     {
-        uint8 meas_cfg = spl06_read_register(sensor, SPL06_REG_MEAS_CFG);
-        uint8 sensor_ready = (uint8)((meas_cfg & SPL06_MEAS_CFG_SENSOR_RDY) != 0U);
-        uint8 coef_ready = (uint8)((meas_cfg & SPL06_MEAS_CFG_COEF_RDY) != 0U);
+        spl06_obj->c00 |= 0xFFF00000;
+    }
 
-        if (sensor_ready && (!require_coeff || coef_ready))
+    spl06_obj->c10 = (int32_t)(((coef[5] & 0x0F) << 16) | (coef[6] << 8) | coef[7]);
+    if (spl06_obj->c10 & 0x00080000)
+    {
+        spl06_obj->c10 |= 0xFFF00000;
+    }
+
+    spl06_obj->c01 = (int16_t)((coef[8] << 8) | coef[9]);
+    spl06_obj->c11 = (int16_t)((coef[10] << 8) | coef[11]);
+    spl06_obj->c20 = (int16_t)((coef[12] << 8) | coef[13]);
+    spl06_obj->c21 = (int16_t)((coef[14] << 8) | coef[15]);
+    spl06_obj->c30 = (int16_t)((coef[16] << 8) | coef[17]);
+}
+
+static float spl06_compensate_pressure(spl06_obj_t *spl06_obj, int32_t raw_p, int32_t raw_t)
+{
+    float Traw_sc = (float)raw_t / SPL06_KT;
+    float Praw_sc = (float)raw_p / SPL06_KP;
+
+    return (float)spl06_obj->c00
+           + Praw_sc * ((float)spl06_obj->c10 + Praw_sc * ((float)spl06_obj->c20 + Praw_sc * (float)spl06_obj->c30))
+           + Traw_sc * (float)spl06_obj->c01
+           + Traw_sc * Praw_sc * ((float)spl06_obj->c11 + Praw_sc * (float)spl06_obj->c21);
+}
+
+static float spl06_compensate_temperature(spl06_obj_t *spl06_obj, int32_t raw_t)
+{
+    float Traw_sc = (float)raw_t / SPL06_KT;
+
+    return (float)spl06_obj->c0 * 0.5f + (float)spl06_obj->c1 * Traw_sc;
+}
+
+static void spl06_calibrate_initial_pressure(spl06_obj_t *spl06_obj)
+{
+    float pressure_sum = 0.0f;
+    const uint8 avg_count = 20U;
+
+    for (uint8 i = 0U; i < 5U; i++)
+    {
+        while (!spl06_is_pressure_ready(spl06_obj))
         {
-            return 1U;
         }
 
-        system_delay_ms(SPL06_INIT_RETRY_DELAY_MS);
+        for (volatile uint32 delay = 0xFFFF; delay > 0; delay--)
+        {
+        }
     }
 
-    return 0U;
+    for (uint8 i = 0U; i < avg_count; i++)
+    {
+        int32_t raw_p = 0;
+        int32_t raw_t = 0;
+
+        while (!spl06_is_pressure_ready(spl06_obj))
+        {
+        }
+
+        raw_p = spl06_read_raw_pressure(spl06_obj);
+        raw_t = spl06_read_raw_temperature(spl06_obj);
+        pressure_sum += spl06_compensate_pressure(spl06_obj, raw_p, raw_t);
+
+        for (volatile uint32 delay = 0xFFFF; delay > 0; delay--)
+        {
+        }
+    }
+
+    spl06_obj->initial_pressure = pressure_sum / (float)avg_count;
+    spl06_obj->pressure = spl06_obj->initial_pressure;
+    spl06_obj->temperature = 0.0f;
+    spl06_obj->relative_altitude = 0.0f;
+    spl06_obj->updated = 0U;
+    spl06_obj->data_valid = 1U;
 }
 
-static uint8 spl06_validate_config(const spl06_config_t *config)
+spl06_obj_t spl06_init(uint32 scl_pin, uint32 sda_pin, uint32 delay)
 {
-    if (NULL == config)
-    {
-        return 0U;
-    }
+    spl06_obj_t spl06_obj = {0};
 
-    if ((config->pressure_rate > SPL06_RATE_128HZ) ||
-        (config->pressure_oversampling > SPL06_OVERSAMPLING_128X) ||
-        (config->temperature_rate > SPL06_RATE_128HZ) ||
-        (config->temperature_oversampling > SPL06_OVERSAMPLING_128X))
-    {
-        return 0U;
-    }
+    spl06_obj.initial_pressure = 0.0f;
+    spl06_obj.initial_altitude = 0.0f;
+    spl06_obj.pressure = 0.0f;
+    spl06_obj.temperature = 0.0f;
+    spl06_obj.relative_altitude = 0.0f;
+    spl06_obj.updated = 0U;
+    spl06_obj.data_valid = 0U;
+    spl06_obj.is_initialized = 0U;
 
-    return 1U;
-}
-
-static uint8 spl06_read_coefficients(spl06_obj_t *sensor)
-{
-    uint8 coef[18] = {0};
-
-    if (NULL == sensor)
-    {
-        return 0U;
-    }
-
-    spl06_read_registers(sensor, SPL06_REG_COEF, coef, sizeof(coef));
-
-    sensor->c0 = (int16)spl06_sign_extend((((uint32)coef[0] << 4U) | ((uint32)coef[1] >> 4U)), 12U);
-    sensor->c1 = (int16)spl06_sign_extend(((((uint32)coef[1] & 0x0FU) << 8U) | (uint32)coef[2]), 12U);
-
-    sensor->c00 = spl06_sign_extend((((uint32)coef[3] << 12U) |
-                                     ((uint32)coef[4] << 4U) |
-                                     ((uint32)coef[5] >> 4U)), 20U);
-
-    sensor->c10 = spl06_sign_extend(((((uint32)coef[5] & 0x0FU) << 16U) |
-                                     ((uint32)coef[6] << 8U) |
-                                     (uint32)coef[7]), 20U);
-
-    sensor->c01 = (int16)spl06_sign_extend((((uint32)coef[8] << 8U) | (uint32)coef[9]), 16U);
-    sensor->c11 = (int16)spl06_sign_extend((((uint32)coef[10] << 8U) | (uint32)coef[11]), 16U);
-    sensor->c20 = (int16)spl06_sign_extend((((uint32)coef[12] << 8U) | (uint32)coef[13]), 16U);
-    sensor->c21 = (int16)spl06_sign_extend((((uint32)coef[14] << 8U) | (uint32)coef[15]), 16U);
-    sensor->c30 = (int16)spl06_sign_extend((((uint32)coef[16] << 8U) | (uint32)coef[17]), 16U);
-
-    return 1U;
-}
-
-static int32 spl06_read_raw24(spl06_obj_t *sensor, uint8 start_reg)
-{
-    uint8 data[3] = {0};
-
-    spl06_read_registers(sensor, start_reg, data, sizeof(data));
-    return spl06_sign_extend((((uint32)data[0] << 16U) |
-                              ((uint32)data[1] << 8U) |
-                              (uint32)data[2]), 24U);
-}
-
-static float spl06_compensate_temperature(const spl06_obj_t *sensor, int32 raw_temperature)
-{
-    float raw_scaled = (float)raw_temperature / spl06_scale_factors[sensor->config.temperature_oversampling];
-
-    return ((float)sensor->c0 * 0.5f) + ((float)sensor->c1 * raw_scaled);
-}
-
-static float spl06_compensate_pressure(const spl06_obj_t *sensor, int32 raw_pressure, int32 raw_temperature)
-{
-    float p_sc = (float)raw_pressure / spl06_scale_factors[sensor->config.pressure_oversampling];
-    float t_sc = (float)raw_temperature / spl06_scale_factors[sensor->config.temperature_oversampling];
-
-    return (float)sensor->c00
-         + p_sc * ((float)sensor->c10
-         + p_sc * ((float)sensor->c20
-         + p_sc * (float)sensor->c30))
-         + t_sc * (float)sensor->c01
-         + t_sc * p_sc * ((float)sensor->c11 + p_sc * (float)sensor->c21);
-}
-
-spl06_config_t spl06_get_default_config(void)
-{
-    spl06_config_t config;
-
-    config.pressure_rate = SPL06_RATE_4HZ;
-    config.pressure_oversampling = SPL06_OVERSAMPLING_64X;
-    config.temperature_rate = SPL06_RATE_4HZ;
-    config.temperature_oversampling = SPL06_OVERSAMPLING_SINGLE;
-
-    return config;
-}
-
-static uint8 spl06_configure_sensor(spl06_obj_t *sensor, const spl06_config_t *config)
-{
-    spl06_config_t applied_config;
-    uint8 prs_cfg;
-    uint8 tmp_cfg;
-    uint8 cfg_reg = 0U;
-
-    if (NULL == sensor)
-    {
-        return 0U;
-    }
-
-    applied_config = (NULL == config) ? spl06_get_default_config() : *config;
-    if (!spl06_validate_config(&applied_config))
-    {
-        sensor->status = SPL06_STATUS_HW_ERROR;
-        return 0U;
-    }
-
-    prs_cfg = (uint8)(((applied_config.pressure_rate & 0x07U) << 4U) |
-                      (applied_config.pressure_oversampling & 0x0FU));
-    tmp_cfg = (uint8)(SPL06_TMP_CFG_EXT_SENSOR |
-                      ((applied_config.temperature_rate & 0x07U) << 4U) |
-                      (applied_config.temperature_oversampling & 0x07U));
-
-    if (applied_config.temperature_oversampling >= SPL06_OVERSAMPLING_16X)
-    {
-        cfg_reg |= SPL06_CFG_T_SHIFT;
-    }
-
-    if (applied_config.pressure_oversampling >= SPL06_OVERSAMPLING_16X)
-    {
-        cfg_reg |= SPL06_CFG_P_SHIFT;
-    }
-
-    spl06_write_register(sensor, SPL06_REG_MEAS_CFG, SPL06_MEAS_CTRL_IDLE);
-    spl06_write_register(sensor, SPL06_REG_CFG_REG, cfg_reg);
-    spl06_write_register(sensor, SPL06_REG_PRS_CFG, prs_cfg);
-    spl06_write_register(sensor, SPL06_REG_TMP_CFG, tmp_cfg);
-
-    if ((spl06_read_register(sensor, SPL06_REG_CFG_REG) != cfg_reg) ||
-        (spl06_read_register(sensor, SPL06_REG_PRS_CFG) != prs_cfg) ||
-        (spl06_read_register(sensor, SPL06_REG_TMP_CFG) != tmp_cfg))
-    {
-        sensor->status = SPL06_STATUS_HW_ERROR;
-        return 0U;
-    }
-
-    spl06_write_register(sensor, SPL06_REG_MEAS_CFG, SPL06_MEAS_CTRL_CONTINUOUS);
-    if ((spl06_read_register(sensor, SPL06_REG_MEAS_CFG) & 0x07U) != SPL06_MEAS_CTRL_CONTINUOUS)
-    {
-        sensor->status = SPL06_STATUS_HW_ERROR;
-        return 0U;
-    }
-
-    sensor->config = applied_config;
-    sensor->updated = 0U;
-    sensor->temperature_valid = 0U;
-    sensor->status = SPL06_STATUS_NOT_READY;
-
-    return 1U;
-}
-
-uint8 spl06_configure(device_handle_t *handle, const spl06_config_t *config)
-{
-    spl06_obj_t *sensor = spl06_get_from_handle(handle);
-
-    if (NULL == sensor)
-    {
-        return 0U;
-    }
-
-    return spl06_configure_sensor(sensor, config);
-}
-
-spl06_obj_t spl06_init(uint32 scl_pin, uint32 sda_pin, uint8 i2c_addr, const spl06_config_t *config)
-{
-    spl06_obj_t sensor;
-    uint8 id = 0U;
-
-    memset(&sensor, 0, sizeof(sensor));
-    soft_iic_init(&sensor.soft_iic_obj,
-                  i2c_addr,
-                  SPL06_DEFAULT_IIC_DELAY,
+    soft_iic_init(&spl06_obj.iic_obj,
+                  SPL06_IIC_ADDR,
+                  (0U == delay) ? SPL06_DEFAULT_IIC_DELAY : delay,
                   (gpio_pin_enum)scl_pin,
                   (gpio_pin_enum)sda_pin);
 
-    sensor.status = SPL06_STATUS_HW_ERROR;
+    system_delay_ms(SPL06_POWER_ON_DELAY_MS);
 
-    spl06_write_register(&sensor, SPL06_REG_RESET, SPL06_RESET_SOFT_RST);
-    if (!spl06_wait_ready(&sensor, 1U))
+    for (volatile uint32 delay = 0xFFFF; delay > 0; delay--)
     {
-        return sensor;
     }
 
-    id = spl06_read_register(&sensor, SPL06_REG_ID);
-    if ((id & SPL06_ID_PRODUCT_MASK) != SPL06_ID_PRODUCT_VALUE)
+    spl06_write_register(&spl06_obj, SPL06_REG_RESET, 0x09);
+
+    for (volatile uint32 delay = 0xFFFFF; delay > 0; delay--)
     {
-        return sensor;
     }
 
-    if (!spl06_read_coefficients(&sensor))
+    spl06_read_calibration_coefficients(&spl06_obj);
+
+    spl06_write_register(&spl06_obj, SPL06_REG_PRS_CFG, SPL06_PRS_CFG_RATE_128HZ);
+    spl06_write_register(&spl06_obj, SPL06_REG_TMP_CFG, SPL06_TMP_CFG_EXT);
+    spl06_write_register(&spl06_obj, SPL06_REG_CFG_REG, SPL06_CFG_REG_SHIFT_DIS);
+    spl06_write_register(&spl06_obj, SPL06_REG_MEAS_CFG, SPL06_MEAS_CTRL_CONTINUOUS);
+
+    for (volatile uint32 delay = 0xFFFF; delay > 0; delay--)
     {
-        return sensor;
     }
 
-    if (!spl06_configure_sensor(&sensor, config))
-    {
-        return sensor;
-    }
-
-    return sensor;
+    spl06_obj.is_initialized = 1U;
+    spl06_calibrate_initial_pressure(&spl06_obj);
+    return spl06_obj;
 }
 
-static uint8 spl06_update_sensor(spl06_obj_t *sensor)
+void spl06_update(device_handle_t *handle)
 {
-    uint8 meas_cfg = 0U;
-    uint8 prs_ready = 0U;
-    uint8 tmp_ready = 0U;
+    spl06_obj_t *spl06_obj = spl06_get_from_handle(handle);
+    int32_t raw_p = 0;
+    int32_t raw_t = 0;
+    float pressure = 0.0f;
 
-    if (NULL == sensor)
+    if ((NULL == spl06_obj) || (0U == spl06_obj->is_initialized))
     {
-        return SPL06_STATUS_HW_ERROR;
+        return;
     }
 
-    sensor->updated = 0U;
-
-    meas_cfg = spl06_read_register(sensor, SPL06_REG_MEAS_CFG);
-    if (0U == (meas_cfg & SPL06_MEAS_CFG_SENSOR_RDY))
+    if (!spl06_is_pressure_ready(spl06_obj))
     {
-        sensor->status = SPL06_STATUS_NOT_READY;
-        return sensor->status;
+        return;
     }
 
-    prs_ready = (uint8)((meas_cfg & SPL06_MEAS_CFG_PRS_RDY) != 0U);
-    tmp_ready = (uint8)((meas_cfg & SPL06_MEAS_CFG_TMP_RDY) != 0U);
+    raw_p = spl06_read_raw_pressure(spl06_obj);
+    raw_t = spl06_read_raw_temperature(spl06_obj);
+    pressure = spl06_compensate_pressure(spl06_obj, raw_p, raw_t);
 
-    if (tmp_ready)
-    {
-        sensor->raw_temperature = spl06_read_raw24(sensor, SPL06_REG_TMP_B2);
-        sensor->temperature_c = spl06_compensate_temperature(sensor, sensor->raw_temperature);
-        sensor->temperature_valid = 1U;
-    }
-
-    if (prs_ready && sensor->temperature_valid)
-    {
-        sensor->raw_pressure = spl06_read_raw24(sensor, SPL06_REG_PRS_B2);
-        sensor->pressure_pa = spl06_compensate_pressure(sensor,
-                                                        sensor->raw_pressure,
-                                                        sensor->raw_temperature);
-        sensor->status = SPL06_STATUS_VALID;
-        sensor->updated = 1U;
-        sensor->update_seq++;
-        return sensor->status;
-    }
-
-    if (tmp_ready)
-    {
-        sensor->status = SPL06_STATUS_NOT_READY;
-        return sensor->status;
-    }
-
-    return sensor->status;
-}
-
-uint8 spl06_update(device_handle_t *handle)
-{
-    spl06_obj_t *sensor = spl06_get_from_handle(handle);
-
-    if (NULL == sensor)
-    {
-        return SPL06_STATUS_HW_ERROR;
-    }
-
-    return spl06_update_sensor(sensor);
+    spl06_obj->pressure = pressure;
+    spl06_obj->temperature = spl06_compensate_temperature(spl06_obj, raw_t);
+    spl06_obj->relative_altitude = 8.43f * (spl06_obj->initial_pressure - pressure);
+    spl06_obj->updated = 1U;
+    spl06_obj->data_valid = 1U;
 }
 
 spl06_data_t spl06_read(device_handle_t *handle, uint8 *updated)
 {
-    spl06_data_t data;
-    spl06_obj_t *sensor = spl06_get_from_handle(handle);
+    spl06_data_t data = {0};
+    spl06_obj_t *spl06_obj = spl06_get_from_handle(handle);
 
-    memset(&data, 0, sizeof(data));
-
-    if (NULL == sensor)
+    if (NULL == spl06_obj)
     {
         if (NULL != updated)
         {
             *updated = 0U;
         }
-        data.status = SPL06_STATUS_HW_ERROR;
+
         return data;
     }
 
+    data.pressure = spl06_obj->pressure;
+    data.temperature = spl06_obj->temperature;
+    data.relative_altitude = spl06_obj->relative_altitude;
+    data.valid = spl06_obj->data_valid;
+    data.updated = spl06_obj->updated;
+
     if (NULL != updated)
     {
-        *updated = sensor->updated;
+        *updated = spl06_obj->updated;
     }
 
-    data.pressure_pa = sensor->pressure_pa;
-    data.pressure_hpa = sensor->pressure_pa * 0.01f;
-    data.temperature_c = sensor->temperature_c;
-    data.raw_pressure = sensor->raw_pressure;
-    data.raw_temperature = sensor->raw_temperature;
-    data.status = sensor->status;
-    data.updated = sensor->updated;
-    data.update_seq = sensor->update_seq;
-
-    sensor->updated = 0U;
-
+    spl06_obj->updated = 0U;
     return data;
 }

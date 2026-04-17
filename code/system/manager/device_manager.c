@@ -44,8 +44,8 @@ void device_init(device_manager_t *manager_ptr)
     handles[DEVICE_TFMINI].device = &s_manager->tfmini;
     handles[DEVICE_TFMINI].type = DEVICE_TFMINI;
 
-    // handles[DEVICE_SPL06].device = &s_manager->spl06;
-    // handles[DEVICE_SPL06].type = DEVICE_SPL06;
+    handles[DEVICE_SPL06].device = &s_manager->spl06;
+    handles[DEVICE_SPL06].type = DEVICE_SPL06;
 
     handles[DEVICE_PMW3901].device = &s_manager->pmw3901;
     handles[DEVICE_PMW3901].type = DEVICE_PMW3901;
