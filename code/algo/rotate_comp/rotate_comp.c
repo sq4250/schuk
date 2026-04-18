@@ -61,7 +61,7 @@ static void transform_and_extract(quaternion_t q, int16_t x, int16_t y, float *o
     float m21 = 2.0f * B;
     float m22 = 1.0f - 2.0f * C;
 
-    float inv_z = 1.0f / (m20 * ray_x + m21 * ray_y + m22 * ray_z);
+    float inv_z = 1.0f / (m20 * ray_x + m21 * ray_y + m22 * ray_z + 1e-6f);
     *out_x = (m10 * ray_x + m11 * ray_y + m12 * ray_z) * inv_z;
     *out_y = (m00 * ray_x + m01 * ray_y + m02 * ray_z) * inv_z;
 }
