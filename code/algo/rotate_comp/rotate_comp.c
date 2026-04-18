@@ -42,10 +42,8 @@ static void transform_and_extract(quaternion_t q, int16_t x, int16_t y, float *o
     }
 
     if (denom < 1e-6f) {
-        float nx = q1, ny = q2;
-        float inv_z = 1.0f / -ray_z;
-        *out_x = ((2.0f * ny * nx) * ray_x + (2.0f * ny * ny - 1.0f) * ray_y) * inv_z;
-        *out_y = ((2.0f * nx * nx - 1.0f) * ray_x + (2.0f * nx * ny) * ray_y) * inv_z;
+        *out_x = 0.0f;
+        *out_y = 0.0f;
         return;
     }
 
