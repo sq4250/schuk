@@ -42,10 +42,10 @@
 #define V_DIR_SEARCH_DEPTH  50
 
 // 目标点屏蔽范围
-#define TARGET_MASK_X_MIN   94
-#define TARGET_MASK_X_MAX   98
-#define TARGET_MASK_Y_MIN   55
-#define TARGET_MASK_Y_MAX   59
+#define TARGET_MASK_X_MIN   93
+#define TARGET_MASK_X_MAX   96
+#define TARGET_MASK_Y_MIN   63
+#define TARGET_MASK_Y_MAX   67
 
 /* ============================ 数据结构 ============================ */
 

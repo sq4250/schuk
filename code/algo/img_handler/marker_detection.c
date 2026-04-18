@@ -640,24 +640,24 @@ void marker_draw_v_shape(const detection_result_t *result)
     //     }
     // }
 
-    // // 绘制V形轮廓
-    // if (result->v_contour_len >= 2)
-    // {
-    //     for (uint16 i = 0; i < result->v_contour_len; i++)
-    //     {
-    //         uint16 next_i = (i + 1) % result->v_contour_len;
-    //         int16 x1 = (result->v_contour[i].x * 160) / IMG_W;
-    //         int16 y1 = (result->v_contour[i].y * 128) / IMG_H;
-    //         int16 x2 = (result->v_contour[next_i].x * 160) / IMG_W;
-    //         int16 y2 = (result->v_contour[next_i].y * 128) / IMG_H;
+    // 绘制V形轮廓
+    if (result->v_contour_len >= 2)
+    {
+        for (uint16 i = 0; i < result->v_contour_len; i++)
+        {
+            uint16 next_i = (i + 1) % result->v_contour_len;
+            int16 x1 = (result->v_contour[i].x * 160) / IMG_W;
+            int16 y1 = (result->v_contour[i].y * 128) / IMG_H;
+            int16 x2 = (result->v_contour[next_i].x * 160) / IMG_W;
+            int16 y2 = (result->v_contour[next_i].y * 128) / IMG_H;
 
-    //         if (x1 >= 0 && x1 < 160 && y1 >= 0 && y1 < 128 &&
-    //             x2 >= 0 && x2 < 160 && y2 >= 0 && y2 < 128)
-    //         {
-    //             tft180_draw_line(x1, y1, x2, y2, RGB565_RED);
-    //         }
-    //     }
-    // }
+            if (x1 >= 0 && x1 < 160 && y1 >= 0 && y1 < 128 &&
+                x2 >= 0 && x2 < 160 && y2 >= 0 && y2 < 128)
+            {
+                tft180_draw_line(x1, y1, x2, y2, RGB565_RED);
+            }
+        }
+    }
 
     // if (result->circle_count <= 0) return;
     for (uint16 i = 0; i < result->circle_count; ++i) {
