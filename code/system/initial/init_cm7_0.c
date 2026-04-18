@@ -121,7 +121,7 @@ static void system_device_init_cm7_0(void)
     g_cm7_0_manager.motor_lf =
         motor_init(MOTOR_TYPE_PWM_ONLY, TCPWM_CH13_P00_3, NC, 50, 500, 1000, 0);
 
-    g_cm7_0_manager.spl06 = spl06_init(P00_2, P01_0, SPL06_DEFAULT_IIC_DELAY);
+    // g_cm7_0_manager.spl06 = spl06_init(P00_5, P01_0, SPL06_DEFAULT_IIC_DELAY);
 
     device_init(&g_cm7_0_manager);
 }
@@ -149,5 +149,5 @@ static void system_pit_init_cm7_0(void)
     // pit_ms_init(PIT_CH11, 50);  // PMW3901 update
     pit_ms_init(PIT_CH12, 1);   // zvel_esti update
     // pit_ms_init(PIT_CH13, 100); // system test service
-    pit_ms_init(PIT_CH14, 5);
+    // pit_ms_init(PIT_CH14, 5);
 }
