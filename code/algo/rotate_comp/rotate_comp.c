@@ -15,38 +15,34 @@ static volatile uint8 s_publish_enable = 1U;
 
 static void transform_and_extract(quaternion_t q, int16_t x, int16_t y, float *out_x, float *out_y) {
     float r = sqrtf((float)x * x + (float)y * y);
-    const float k = 0.7933f;
-    float theta = k * r;
-    if (theta >  60.0f) theta = 60.0f;
+    const float k = 0.7933f;               // 单位：度/像素（根据镜头标定）
+    float theta_deg = k * r;               // 入射角（度）
+    float rad = theta_deg * (PI_F / 180.0f);
 
-    float q0 = q.q0;
-    float q1 = q.q1;
-    float q2 = q.q2;
-    float q3 = q.q3;
+    float q0 = q.q0, q1 = q.q1, q2 = q.q2, q3 = q.q3;
 
+    // 最短旋转矩阵系数（消除绕光轴冗余旋转）
     float A = q0 * q2 - q3 * q1;
     float B = q0 * q1 + q3 * q2;
     float C = q1 * q1 + q2 * q2;
     float denom = q0 * q0 + q3 * q3;
 
+    // 生成射线方向（摄像头坐标系）
     float ray_x, ray_y, ray_z;
     if (r < 1e-6f) {
-        ray_x = 0.0f;
-        ray_y = 0.0f;
-        ray_z = 1.0f;
+        ray_x = 0.0f; ray_y = 0.0f; ray_z = 1.0f;
     } else {
         float inv_r = 1.0f / r;
-        float sin_theta = sinf(theta * PI_F / 180.0f);
-        ray_x = sin_theta * y * inv_r;
+        float sin_theta = sinf(rad);
+        ray_x = sin_theta * y * inv_r;      // 坐标轴交换对应硬件安装
         ray_y = sin_theta * x * inv_r;
-        ray_z = cosf(theta * PI_F / 180.0f);
+        ray_z = cosf(rad);
     }
 
+    // 退化情形：摄像头倒置（光轴朝天），地面目标不可见
     if (denom < 1e-6f) {
-        float nx = q1, ny = q2;
-        float inv_z = 1.0f / -ray_z;
-        *out_x = ((2.0f * nx * nx - 1.0f) * ray_x + (2.0f * nx * ny) * ray_y) * inv_z;
-        *out_y = ((2.0f * ny * nx) * ray_x + (2.0f * ny * ny - 1.0f) * ray_y) * inv_z;
+        *out_x = 0.0f;
+        *out_y = 0.0f;
         return;
     }
 
@@ -62,9 +58,15 @@ static void transform_and_extract(quaternion_t q, int16_t x, int16_t y, float *o
     float m21 = 2.0f * B;
     float m22 = 1.0f - 2.0f * C;
 
-    float inv_z = 1.0f / (m20 * ray_x + m21 * ray_y + m22 * ray_z);
-    *out_x = (m10 * ray_x + m11 * ray_y + m12 * ray_z) * inv_z;
-    *out_y = (m00 * ray_x + m01 * ray_y + m02 * ray_z) * inv_z;
+    // 旋转射线至世界坐标系（最短旋转）
+    float new_x = m00 * ray_x + m01 * ray_y + m02 * ray_z;
+    float new_y = m10 * ray_x + m11 * ray_y + m12 * ray_z;
+    float new_z = m20 * ray_x + m21 * ray_y + m22 * ray_z;
+
+    // 透视除法：与地平面（z=0）求交。由于始终俯视，new_z > 0，加微小偏置防零除
+    float inv_z = 1.0f / (new_z + 1e-6f);
+    *out_x = new_y * inv_z;    // 坐标系对应：x_out 来自 new_y
+    *out_y = new_x * inv_z;    // y_out 来自 new_x
 }
 
 static void compensate_image_point(quaternion_t q, int16 raw_x, int16 raw_y, float *out_x, float *out_y) {
