@@ -13,101 +13,58 @@
 rotate_comp_t rotate_comp;
 static volatile uint8 s_publish_enable = 1U;
 
-static float quat_norm(quaternion_t q);
-static quaternion_t quat_normalize(quaternion_t q);
-static quaternion_t quat_multiply(quaternion_t a, quaternion_t b);
-static quaternion_t quat_inverse(quaternion_t q);
-static vec3_f_t quat_rotate_vec(quaternion_t q, vec3_f_t v);
-static quaternion_t quat_from_axis_angle(int16_t x, int16_t y, float theta_degrees);
-static float get_theta_from_xy(int16_t x, int16_t y);
-static void transform_and_extract(quaternion_t q, int16_t x, int16_t y, float *out_x, float *out_y);
-static void compensate_image_point(quaternion_t q, int16 raw_x, int16 raw_y, float *out_x, float *out_y);
-
-static float quat_norm(quaternion_t q) {
-    return sqrtf(q.q0 * q.q0 + q.q1 * q.q1 + q.q2 * q.q2 + q.q3 * q.q3);
-}
-
-static quaternion_t quat_normalize(quaternion_t q) {
-    float n = quat_norm(q);
-    if (n == 0.0f) {
-        quaternion_t zero = {1, 0, 0, 0};
-        return zero;
-    }
-    quaternion_t result = {q.q0 / n, q.q1 / n, q.q2 / n, q.q3 / n};
-    return result;
-}
-
-static quaternion_t quat_multiply(quaternion_t a, quaternion_t b) {
-    quaternion_t result;
-    result.q0 = a.q0 * b.q0 - a.q1 * b.q1 - a.q2 * b.q2 - a.q3 * b.q3;
-    result.q1 = a.q0 * b.q1 + a.q1 * b.q0 + a.q2 * b.q3 - a.q3 * b.q2;
-    result.q2 = a.q0 * b.q2 - a.q1 * b.q3 + a.q2 * b.q0 + a.q3 * b.q1;
-    result.q3 = a.q0 * b.q3 + a.q1 * b.q2 - a.q2 * b.q1 + a.q3 * b.q0;
-    return result;
-}
-
-static vec3_f_t quat_rotate_vec(quaternion_t q, vec3_f_t v) {
-    quaternion_t v_quat = {0, v.x, v.y, v.z};
-    quaternion_t q_inv = quat_inverse(q);
-    quaternion_t rotated = quat_multiply(quat_multiply(q, v_quat), q_inv);
-    vec3_f_t result = {rotated.q1, rotated.q2, rotated.q3};
-    return result;
-}
-
-static quaternion_t quat_from_axis_angle(int16_t x, int16_t y, float theta_degrees) {
-    float theta_rad = theta_degrees * PI_F / 180.0f;
-    float half_theta = theta_rad / 2.0f;
-
-    float axis_len = sqrtf((float)x * x + (float)y * y);
-    if (axis_len == 0.0f) {
-        quaternion_t identity = {1, 0, 0, 0};
-        return identity;
-    }
-
-    float nx = (float)-y / axis_len;
-    float ny = (float) x / axis_len;
-
-    quaternion_t q;
-    q.q0 = cosf(half_theta);
-    q.q1 = nx * sinf(half_theta);
-    q.q2 = ny * sinf(half_theta);
-    q.q3 = 0.0f;
-
-    return quat_normalize(q);
-}
-
-
-static quaternion_t quat_inverse(quaternion_t q) {
-    float n_sq = q.q0 * q.q0 + q.q1 * q.q1 + q.q2 * q.q2 + q.q3 * q.q3;
-    if (n_sq == 0.0f) {
-        quaternion_t identity = {1, 0, 0, 0};
-        return identity;
-    }
-    quaternion_t result = {q.q0 / n_sq, -q.q1 / n_sq, -q.q2 / n_sq, -q.q3 / n_sq};
-    return result;
-}
-
-static float get_theta_from_xy(int16_t x, int16_t y) {
-    float length = sqrtf((float)x * x + (float)y * y);
-    float theta = 0.7933f * length;
-    if (theta >  60.0f) theta =  60.0f;
-    if (theta < -60.0f) theta = -60.0f;
-    return theta;
-}
-
-
 static void transform_and_extract(quaternion_t q, int16_t x, int16_t y, float *out_x, float *out_y) {
-    float theta = get_theta_from_xy(x, y);
-    quaternion_t q_xy = quat_from_axis_angle(-y, -x, theta);
-    quaternion_t q_inv = quat_inverse(q);
-    quaternion_t combined = quat_multiply(q_xy, q_inv);
+    float r = sqrtf((float)x * x + (float)y * y);
+    const float k = 0.7933f;
+    float theta = k * r;
+    if (theta >  60.0f) theta = 60.0f;
 
-    vec3_f_t v = {0, 0, 1};
-    vec3_f_t result = quat_rotate_vec(combined, v);
+    float q0 = q.q0;
+    float q1 = q.q1;
+    float q2 = q.q2;
+    float q3 = q.q3;
 
-    float inv_z = 1.0f / (fabsf(result.z) + 1e-6f);
-    *out_x = -result.y * inv_z;
-    *out_y = -result.x * inv_z;
+    float A = q0 * q2 - q3 * q1;
+    float B = q0 * q1 + q3 * q2;
+    float C = q1 * q1 + q2 * q2;
+    float denom = q0 * q0 + q3 * q3;
+
+    float ray_x, ray_y, ray_z;
+    if (r < 1e-6f) {
+        ray_x = 0.0f;
+        ray_y = 0.0f;
+        ray_z = 1.0f;
+    } else {
+        float inv_r = 1.0f / r;
+        float sin_theta = sinf(theta * PI_F / 180.0f);
+        ray_x = sin_theta * y * inv_r;
+        ray_y = sin_theta * x * inv_r;
+        ray_z = cosf(theta * PI_F / 180.0f);
+    }
+
+    if (denom < 1e-6f) {
+        float nx = q1, ny = q2;
+        float inv_z = 1.0f / -ray_z;
+        *out_x = ((2.0f * nx * nx - 1.0f) * ray_x + (2.0f * nx * ny) * ray_y) * inv_z;
+        *out_y = ((2.0f * ny * nx) * ray_x + (2.0f * ny * ny - 1.0f) * ray_y) * inv_z;
+        return;
+    }
+
+    float inv_denom = 1.0f / denom;
+
+    float m00 = 1.0f - 2.0f * A * A * inv_denom;
+    float m01 = 2.0f * B * A * inv_denom;
+    float m02 = 2.0f * A;
+    float m10 = m01;
+    float m11 = 1.0f - 2.0f * B * B * inv_denom;
+    float m12 = -2.0f * B;
+    float m20 = -2.0f * A;
+    float m21 = 2.0f * B;
+    float m22 = 1.0f - 2.0f * C;
+
+    float inv_z = 1.0f / (m20 * ray_x + m21 * ray_y + m22 * ray_z);
+    *out_x = (m10 * ray_x + m11 * ray_y + m12 * ray_z) * inv_z;
+    *out_y = (m00 * ray_x + m01 * ray_y + m02 * ray_z) * inv_z;
 }
 
 static void compensate_image_point(quaternion_t q, int16 raw_x, int16 raw_y, float *out_x, float *out_y) {
