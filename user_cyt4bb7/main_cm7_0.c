@@ -4,6 +4,7 @@
 #include "init.h"
 #include "device_manager.h"
 #include "spl06.h"
+#include "rotate_comp.h"
 
 int main(void)
 {
@@ -18,7 +19,8 @@ int main(void)
     {
         upper_comm_service_all();
         car_comm_service_all();
-        
-        system_delay_ms(10);
+
+        target_point_update();
+        system_delay_ms(30);
     }
 }

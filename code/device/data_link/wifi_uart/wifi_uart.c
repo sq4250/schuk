@@ -8,7 +8,7 @@
 #include "system_log.h"
 #include "wifi_uart.h"
 
-#define WAIT_TIME_OUT           ( 10000 )                                       // 单指令等待时间  单位：ms
+#define WAIT_TIME_OUT           ( 800 )                                       // 单指令等待时间  单位：ms
 
 wifi_uart_information_struct    wifi_uart_information;                          // 模块自身参数
 

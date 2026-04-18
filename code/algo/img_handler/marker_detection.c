@@ -603,42 +603,42 @@ void marker_draw_v_shape(const detection_result_t *result)
     // if (!result->v_found)
     //     return;
 
-    // int16 display_x = (result->v_center_x * 160) / IMG_W;
-    // int16 display_y = (result->v_center_y * 128) / IMG_H;
+    int16 display_x = (result->v_center_x * 160) / IMG_W;
+    int16 display_y = (result->v_center_y * 128) / IMG_H;
 
-    // if (display_x >= 0 && display_x < 160 && display_y >= 0 && display_y < 128)
-    // {
-    //     tft180_draw_point(display_x, display_y, RGB565_GREEN);
+    if (display_x >= 0 && display_x < 160 && display_y >= 0 && display_y < 128)
+    {
+        tft180_draw_point(display_x, display_y, RGB565_GREEN);
 
-    //     int16 end_x = (int16)(display_x + result->v_dir_x * 20.0f);
-    //     int16 end_y = (int16)(display_y + result->v_dir_y * 20.0f);
+        int16 end_x = (int16)(display_x + result->v_dir_x * 20.0f);
+        int16 end_y = (int16)(display_y + result->v_dir_y * 20.0f);
 
-    //     if (end_x < 0) end_x = 0;
-    //     if (end_x >= 160) end_x = 159;
-    //     if (end_y < 0) end_y = 0;
-    //     if (end_y >= 128) end_y = 127;
+        if (end_x < 0) end_x = 0;
+        if (end_x >= 160) end_x = 159;
+        if (end_y < 0) end_y = 0;
+        if (end_y >= 128) end_y = 127;
 
-    //     tft180_draw_line(display_x, display_y, end_x, end_y, RGB565_GREEN);
-    // }
+        tft180_draw_line(display_x, display_y, end_x, end_y, RGB565_GREEN);
+    }
 
     // // 绘制V形凸包
-    // if (result->v_hull_len >= 3)
-    // {
-    //     for (uint16 i = 0; i < result->v_hull_len; i++)
-    //     {
-    //         uint16 next_i = (i + 1) % result->v_hull_len;
-    //         int16 x1 = (result->v_hull[i].x * 160) / IMG_W;
-    //         int16 y1 = (result->v_hull[i].y * 128) / IMG_H;
-    //         int16 x2 = (result->v_hull[next_i].x * 160) / IMG_W;
-    //         int16 y2 = (result->v_hull[next_i].y * 128) / IMG_H;
+    if (result->v_hull_len >= 3)
+    {
+        for (uint16 i = 0; i < result->v_hull_len; i++)
+        {
+            uint16 next_i = (i + 1) % result->v_hull_len;
+            int16 x1 = (result->v_hull[i].x * 160) / IMG_W;
+            int16 y1 = (result->v_hull[i].y * 128) / IMG_H;
+            int16 x2 = (result->v_hull[next_i].x * 160) / IMG_W;
+            int16 y2 = (result->v_hull[next_i].y * 128) / IMG_H;
 
-    //         if (x1 >= 0 && x1 < 160 && y1 >= 0 && y1 < 128 &&
-    //             x2 >= 0 && x2 < 160 && y2 >= 0 && y2 < 128)
-    //         {
-    //             tft180_draw_line(x1, y1, x2, y2, RGB565_BLUE);
-    //         }
-    //     }
-    // }
+            if (x1 >= 0 && x1 < 160 && y1 >= 0 && y1 < 128 &&
+                x2 >= 0 && x2 < 160 && y2 >= 0 && y2 < 128)
+            {
+                tft180_draw_line(x1, y1, x2, y2, RGB565_BLUE);
+            }
+        }
+    }
 
     // 绘制V形轮廓
     if (result->v_contour_len >= 2)

@@ -24,7 +24,7 @@
 
 /* ============================ 检测参数 ============================ */
 
-#define BINARY_THRESHOLD    150
+#define BINARY_THRESHOLD    180
 #define MAX_LABELS          255
 #define MAX_CONTOUR         512
 #define MAX_HULL            MAX_CONTOUR
@@ -42,10 +42,10 @@
 #define V_DIR_SEARCH_DEPTH  50
 
 // 目标点屏蔽范围
-#define TARGET_MASK_X_MIN   93
-#define TARGET_MASK_X_MAX   96
-#define TARGET_MASK_Y_MIN   63
-#define TARGET_MASK_Y_MAX   67
+#define TARGET_MASK_X_MIN   91
+#define TARGET_MASK_X_MAX   95
+#define TARGET_MASK_Y_MIN   62
+#define TARGET_MASK_Y_MAX   66
 
 /* ============================ 数据结构 ============================ */
 

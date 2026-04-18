@@ -101,7 +101,7 @@ void target_point_update(void) {
     tuple_f_t comp_center_raw = {0.0f, 0.0f};
     tuple_f_t comp_dir_end = {0.0f, 0.0f};
     car_comm_t *comm;
-
+    printf("1 ");
     if (!shared_detection_result_read(&rotate_comp.detection_result)) {
         rotate_comp.comp_vel.x = 0.0f;
         rotate_comp.comp_vel.y = 0.0f;
@@ -165,12 +165,14 @@ void target_point_update(void) {
                                &rotate_comp.car_msg.points[i].x,
                                &rotate_comp.car_msg.points[i].y);
     }
-
+    printf("2 ");
     // if (s_publish_enable != 0U) {
         comm = car_comm_get_default();
         if (NULL != comm) {
             (void)car_comm_send_msg(comm, &rotate_comp.car_msg);
         }
+    printf("3\n");
+    
     // }
 }
 

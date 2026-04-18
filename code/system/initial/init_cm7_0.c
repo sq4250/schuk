@@ -86,7 +86,7 @@ static void system_msg_init_cm7_0(void)
         WIFI_UART_TARGET_IP,                                                // 这里使用与自动连接时一样的目标 IP 实际使用时也可以直接填写目标 IP 字符串
         WIFI_UART_TARGET_PORT,                                              // 这里使用与自动连接时一样的目标端口 实际使用时也可以直接填写目标端口字符串
         WIFI_UART_LOCAL_PORT,
-        WIFI_UART_COMMAND))                                                 // 采用命令传输模式 当然你可以改成透传模式 实际上差别并不是很大
+        WIFI_UART_SERIANET))                                                 // 采用命令传输模式 当然你可以改成透传模式 实际上差别并不是很大
     {
         // 如果一直建立失败 考虑一下是不是没有接硬件复位
         printf("\r\n Connect UDP Client error, try again.");
@@ -145,7 +145,7 @@ static void system_pit_init_cm7_0(void)
     pit_ms_init(PIT_CH0, 1);    // attitude update
     pit_ms_init(PIT_CH1, 1);    // pilot control loop
     pit_ms_init(PIT_CH2, 5);    // TFmini update
-    // pit_ms_init(PIT_CH10, 100);   // target point
+    // pit_ms_init(PIT_CH10, 15);   // target point
     // pit_ms_init(PIT_CH11, 50);  // PMW3901 update
     pit_ms_init(PIT_CH12, 1);   // zvel_esti update
     // pit_ms_init(PIT_CH13, 100); // system test service
