@@ -19,27 +19,6 @@
 SHARED_MEMORY_DEFINE(detection_result_t, detection_result);
 SHARED_MEMORY_DEFINE(target_point_t, target_point);
 
-/* ============================ 内部数据结构 ============================ */
-
-typedef struct {
-    uint32_t sum_x;
-    uint32_t sum_y;
-    uint32_t sum_xx;
-    uint32_t sum_xy;
-    uint32_t sum_yy;
-    int16_t bbox_xmin;
-    int16_t bbox_ymin;
-    int16_t bbox_xmax;
-    int16_t bbox_ymax;
-    uint16_t area;
-    bool valid;
-} component_info_t;
-
-typedef struct {
-    uint8 parent[MAX_LABELS + 1];
-    uint8 rank[MAX_LABELS + 1];
-} union_find_t;
-
 /* ============================ 全局缓冲区 ============================ */
 
 static uint8 label_img[IMG_H][IMG_W];
@@ -97,11 +76,43 @@ static inline bool is_masked_target_point(int16 x, int16 y) {
             y >= TARGET_MASK_Y_MIN && y <= TARGET_MASK_Y_MAX);
 }
 
-static void append_circle_if_valid(detection_result_t *result, const component_info_t *c) {
+static inline bool is_in_exclusion_region(const exclusion_region_t *region, int16 x, int16 y) {
+    return (region->valid &&
+            x >= region->xmin && x <= region->xmax &&
+            y >= region->ymin && y <= region->ymax);
+}
+
+static void build_v_exclusion_region(const component_info_t *c, exclusion_region_t *region) {
+    region->xmin = (c->bbox_xmin > V_BEACON_EXCLUDE_PAD) ? (int16)(c->bbox_xmin - V_BEACON_EXCLUDE_PAD) : 0;
+    region->ymin = (c->bbox_ymin > V_BEACON_EXCLUDE_PAD) ? (int16)(c->bbox_ymin - V_BEACON_EXCLUDE_PAD) : 0;
+    region->xmax = (c->bbox_xmax + V_BEACON_EXCLUDE_PAD < IMG_W) ? (int16)(c->bbox_xmax + V_BEACON_EXCLUDE_PAD) : (IMG_W - 1);
+    region->ymax = (c->bbox_ymax + V_BEACON_EXCLUDE_PAD < IMG_H) ? (int16)(c->bbox_ymax + V_BEACON_EXCLUDE_PAD) : (IMG_H - 1);
+    region->valid = true;
+}
+
+static void filter_circles_in_region(detection_result_t *result, const exclusion_region_t *region) {
+    uint16 write_idx = 0;
+
+    for (uint16 read_idx = 0; read_idx < result->circle_count; ++read_idx) {
+        tuple_i16_t circle = result->circles[read_idx];
+        if (is_in_exclusion_region(region, circle.x, circle.y)) {
+            continue;
+        }
+        result->circles[write_idx++] = circle;
+    }
+
+    result->circle_count = write_idx;
+}
+
+static void append_circle_if_valid(detection_result_t *result, const component_info_t *c, const exclusion_region_t *region) {
     int16 center_x = (int16)(c->sum_x / c->area);
     int16 center_y = (int16)(c->sum_y / c->area);
 
     if (is_masked_target_point(center_x, center_y)) {
+        return;
+    }
+
+    if (is_in_exclusion_region(region, center_x, center_y)) {
         return;
     }
 
@@ -552,6 +563,7 @@ static uint16 sort_by_area(uint16 num_labels, uint16 *indices) {
 
 detection_result_t marker_detect(uint8 binary_img[IMG_H][IMG_W]) {
     detection_result_t result = {0};
+    exclusion_region_t v_exclusion = {0};
     
     uint16 num_labels = label_components(&result, binary_img);
     if (num_labels == 0) return result;
@@ -565,7 +577,7 @@ detection_result_t marker_detect(uint8 binary_img[IMG_H][IMG_W]) {
         
         if (result.v_found) {
             if (is_circle(c)) {
-                append_circle_if_valid(&result, c);
+                append_circle_if_valid(&result, c, &v_exclusion);
             }
             continue;
         }
@@ -575,6 +587,9 @@ detection_result_t marker_detect(uint8 binary_img[IMG_H][IMG_W]) {
             result.v_found = true;
             result.v_center_x = (int16)(c->sum_x / c->area);
             result.v_center_y = (int16)(c->sum_y / c->area);
+            // Expand the V bounding box to suppress nearby light blobs misclassified as beacons.
+            build_v_exclusion_region(c, &v_exclusion);
+            filter_circles_in_region(&result, &v_exclusion);
             
             compute_v_direction(
                 hull, hull_len,
@@ -591,7 +606,7 @@ detection_result_t marker_detect(uint8 binary_img[IMG_H][IMG_W]) {
             result.v_contour_len = contour_len;
             memcpy(result.v_contour, contour, contour_len * sizeof(tuple_i16_t));
         } else if (is_circle(c)) {
-            append_circle_if_valid(&result, c);
+            append_circle_if_valid(&result, c, &v_exclusion);
         }
     }
     

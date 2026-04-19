@@ -11,7 +11,7 @@
 #define ROTATE_COMP_DIR_PROJ_PIX    (20)
 
 rotate_comp_t rotate_comp;
-static volatile uint8 s_publish_enable = 1U;
+static volatile uint8 s_publish_enable = 0U;
 
 static void transform_and_extract(quaternion_t q, int16_t x, int16_t y, float *out_x, float *out_y) {
     float r = sqrtf((float)x * x + (float)y * y);
@@ -101,7 +101,7 @@ void target_point_update(void) {
     tuple_f_t comp_center_raw = {0.0f, 0.0f};
     tuple_f_t comp_dir_end = {0.0f, 0.0f};
     car_comm_t *comm;
-    printf("1 ");
+
     if (!shared_detection_result_read(&rotate_comp.detection_result)) {
         rotate_comp.comp_vel.x = 0.0f;
         rotate_comp.comp_vel.y = 0.0f;
@@ -165,15 +165,14 @@ void target_point_update(void) {
                                &rotate_comp.car_msg.points[i].x,
                                &rotate_comp.car_msg.points[i].y);
     }
-    printf("2 ");
-    // if (s_publish_enable != 0U) {
+
+    if (s_publish_enable != 0U) {
         comm = car_comm_get_default();
         if (NULL != comm) {
             (void)car_comm_send_msg(comm, &rotate_comp.car_msg);
         }
-    printf("3\n");
     
-    // }
+    }
 }
 
 void rotate_comp_init() {
@@ -190,7 +189,7 @@ void rotate_comp_init() {
     filter_bw2_init(&rotate_comp.bw2_vel_y, 50, 5);
 
     rotate_comp.dt = 0.02;
-    s_publish_enable = 1U;
+    s_publish_enable = 0U;
 }
 
 float rotate_comp_get_x(void) {

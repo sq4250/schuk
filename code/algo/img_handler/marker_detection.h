@@ -24,7 +24,7 @@
 
 /* ============================ 检测参数 ============================ */
 
-#define BINARY_THRESHOLD    180
+#define BINARY_THRESHOLD    220
 #define MAX_LABELS          255
 #define MAX_CONTOUR         512
 #define MAX_HULL            MAX_CONTOUR
@@ -40,12 +40,13 @@
 #define CIRCLE_AREA_MAX     1500
 #define CIRCLE_AXIS_RATIO   0.0f
 #define V_DIR_SEARCH_DEPTH  50
+#define V_BEACON_EXCLUDE_PAD     4
 
 // 目标点屏蔽范围
-#define TARGET_MASK_X_MIN   91
-#define TARGET_MASK_X_MAX   95
-#define TARGET_MASK_Y_MIN   62
-#define TARGET_MASK_Y_MAX   66
+#define TARGET_MASK_X_MIN   84
+#define TARGET_MASK_X_MAX   91
+#define TARGET_MASK_Y_MIN   55
+#define TARGET_MASK_Y_MAX   58
 
 /* ============================ 数据结构 ============================ */
 
@@ -69,6 +70,35 @@ typedef struct {
     int16_t x;
     int16_t y;
 } target_point_t;
+
+/* ============================ 内部数据结构 ============================ */
+
+typedef struct {
+    uint32_t sum_x;
+    uint32_t sum_y;
+    uint32_t sum_xx;
+    uint32_t sum_xy;
+    uint32_t sum_yy;
+    int16_t bbox_xmin;
+    int16_t bbox_ymin;
+    int16_t bbox_xmax;
+    int16_t bbox_ymax;
+    uint16_t area;
+    bool valid;
+} component_info_t;
+
+typedef struct {
+    uint8 parent[MAX_LABELS + 1];
+    uint8 rank[MAX_LABELS + 1];
+} union_find_t;
+
+typedef struct {
+    int16_t xmin;
+    int16_t ymin;
+    int16_t xmax;
+    int16_t ymax;
+    bool valid;
+} exclusion_region_t;
 
 /* ============================ 函数声明 ============================ */
 
