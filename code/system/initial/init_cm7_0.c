@@ -75,12 +75,7 @@ static void system_msg_init_cm7_0(void)
 
     // car_comm_init(&s_car_comm, &g_cm7_0_manager.comm);
     car_comm_init(&s_car_comm);
-    wifi_uart_init("aaaa","12345678", WIFI_UART_STATION);
-
-    printf("\r\nmodule version:%s", wifi_uart_information.wifi_uart_version);   // 模块固件版本
-    printf("\r\nmodule mac    :%s", wifi_uart_information.wifi_uart_mac);       // 模块 MAC 信息
-    printf("\r\nmodule ip     :%s", wifi_uart_information.wifi_uart_local_ip);  // 模块 IP 地址
-    printf("\r\nmodule port   :%s", wifi_uart_information.wifi_uart_local_port);// 模块 PORT 信息
+    wifi_uart_init("B207_SUPERCAR","88888888", WIFI_UART_STATION);
 
     while(wifi_uart_connect_udp_client(                                    // 向指定目标 IP 的 UDP Client 端口建立 UDP 连接
         WIFI_UART_TARGET_IP,                                                // 这里使用与自动连接时一样的目标 IP 实际使用时也可以直接填写目标 IP 字符串
@@ -92,6 +87,13 @@ static void system_msg_init_cm7_0(void)
         printf("\r\n Connect UDP Client error, try again.");
         system_delay_ms(500);                                               // 建立连接失败 等待 500ms
     }
+
+    printf("\r\nmodule version:%s", wifi_uart_information.wifi_uart_version);   // 模块固件版本
+    printf("\r\nmodule mac    :%s", wifi_uart_information.wifi_uart_mac);       // 模块 MAC 信息
+    printf("\r\nmodule ip     :%s", wifi_uart_information.wifi_uart_local_ip);  // 模块 IP 地址
+    printf("\r\nmodule port   :%s", wifi_uart_information.wifi_uart_local_port);// 模块 PORT 信息
+
+
 }
 
 static void system_device_init_cm7_0(void)

@@ -33,7 +33,6 @@ void pit0_ch2_isr()                     // 定时器通道 2 周期中断服务�
 void pit0_ch10_isr()                    // 定时器通道 10 周期中断服务函数 - 2ms 导航状态估计
 {
     pit_isr_flag_clear(PIT_CH10);
-    target_point_update();
 }
 
 void pit0_ch11_isr()                    // 定时器通道 11 周期中断服务函数 - 10ms 光流更新

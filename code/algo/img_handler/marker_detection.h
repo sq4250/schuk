@@ -34,8 +34,8 @@
 #define V_AREA_MAX          1500
 #define V_HULL_PTS_MIN      3
 #define V_HULL_PTS_MAX      30
-#define V_ROUNDNESS_MAX     0.55f
-#define V_AXIS_RATIO_MIN    0.45f
+#define V_ROUNDNESS_MAX     0.80f
+#define V_AXIS_RATIO_MIN    0.10f
 #define CIRCLE_AREA_MIN     0
 #define CIRCLE_AREA_MAX     1500
 #define CIRCLE_AXIS_RATIO   0.0f
@@ -43,10 +43,10 @@
 #define V_BEACON_EXCLUDE_PAD     4
 
 // 目标点屏蔽范围
-#define TARGET_MASK_X_MIN   84
-#define TARGET_MASK_X_MAX   91
-#define TARGET_MASK_Y_MIN   55
-#define TARGET_MASK_Y_MAX   58
+#define TARGET_MASK_X_MIN   105
+#define TARGET_MASK_X_MAX   111
+#define TARGET_MASK_Y_MIN   58
+#define TARGET_MASK_Y_MAX   63
 
 /* ============================ 数据结构 ============================ */
 

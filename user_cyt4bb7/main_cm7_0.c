@@ -20,6 +20,7 @@ int main(void)
         upper_comm_service_all();
         car_comm_service_all();
 
+        // printf("%f,%f\n", rotate_comp_get_y(), rotate_comp_get_x());
         target_point_update();
         system_delay_ms(30);
     }
