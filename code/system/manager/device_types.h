@@ -18,6 +18,7 @@ typedef enum
     DEVICE_TFMINI,
     DEVICE_SPL06,
     DEVICE_PMW3901,    // 光流传感器
+    DEVICE_STP23L,     // 多点 TOF 激光雷达
     DEVICE_COUNT
 } device_id_t;
 

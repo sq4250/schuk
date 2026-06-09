@@ -23,29 +23,32 @@ static spl06_obj_t *spl06_get_from_handle(device_handle_t *handle)
 
 static int32_t spl06_read_raw_pressure(spl06_obj_t *spl06_obj)
 {
-    uint8 b2 = soft_iic_read_8bit_register(&spl06_obj->iic_obj, SPL06_REG_PSR_B2);
-    uint8 b1 = soft_iic_read_8bit_register(&spl06_obj->iic_obj, SPL06_REG_PSR_B1);
-    uint8 b0 = soft_iic_read_8bit_register(&spl06_obj->iic_obj, SPL06_REG_PSR_B0);
-    int32_t raw = ((int32_t)b2 << 16) | ((int32_t)b1 << 8) | ((int32_t)b0);
+    uint8 buf[3];
 
-    raw = (raw << 8) >> 8;
-    return raw;
+    soft_iic_read_8bit_registers(&spl06_obj->iic_obj, SPL06_REG_PSR_B2, buf, 3);
+    int32_t raw = ((int32_t)buf[0] << 16) | ((int32_t)buf[1] << 8) | ((int32_t)buf[2]);
+
+    return (raw << 8) >> 8;
 }
 
 static int32_t spl06_read_raw_temperature(spl06_obj_t *spl06_obj)
 {
-    uint8 b2 = soft_iic_read_8bit_register(&spl06_obj->iic_obj, SPL06_REG_TMP_B2);
-    uint8 b1 = soft_iic_read_8bit_register(&spl06_obj->iic_obj, SPL06_REG_TMP_B1);
-    uint8 b0 = soft_iic_read_8bit_register(&spl06_obj->iic_obj, SPL06_REG_TMP_B0);
-    int32_t raw = ((int32_t)b2 << 16) | ((int32_t)b1 << 8) | ((int32_t)b0);
+    uint8 buf[3];
 
-    raw = (raw << 8) >> 8;
-    return raw;
+    soft_iic_read_8bit_registers(&spl06_obj->iic_obj, SPL06_REG_TMP_B2, buf, 3);
+    int32_t raw = ((int32_t)buf[0] << 16) | ((int32_t)buf[1] << 8) | ((int32_t)buf[2]);
+
+    return (raw << 8) >> 8;
 }
 
 static uint8 spl06_is_pressure_ready(spl06_obj_t *spl06_obj)
 {
-    return (spl06_read_register(spl06_obj, SPL06_REG_MEAS_CFG) & 0x10U) ? 1U : 0U;
+    return (spl06_read_register(spl06_obj, SPL06_REG_MEAS_CFG) & SPL06_MEAS_PRS_RDY) ? 1U : 0U;
+}
+
+static uint8 spl06_is_temperature_ready(spl06_obj_t *spl06_obj)
+{
+    return (spl06_read_register(spl06_obj, SPL06_REG_MEAS_CFG) & SPL06_MEAS_TMP_RDY) ? 1U : 0U;
 }
 
 static void spl06_read_calibration_coefficients(spl06_obj_t *spl06_obj)
@@ -85,15 +88,11 @@ static void spl06_read_calibration_coefficients(spl06_obj_t *spl06_obj)
     spl06_obj->c30 = (int16_t)((coef[16] << 8) | coef[17]);
 }
 
-static float spl06_compensate_pressure(spl06_obj_t *spl06_obj, int32_t raw_p, int32_t raw_t)
+static float spl06_compensate_pressure(spl06_obj_t *spl06_obj, int32_t raw_p)
 {
-    float Traw_sc = (float)raw_t / SPL06_KT;
     float Praw_sc = (float)raw_p / SPL06_KP;
-
     return (float)spl06_obj->c00
-           + Praw_sc * ((float)spl06_obj->c10 + Praw_sc * ((float)spl06_obj->c20 + Praw_sc * (float)spl06_obj->c30))
-           + Traw_sc * (float)spl06_obj->c01
-           + Traw_sc * Praw_sc * ((float)spl06_obj->c11 + Praw_sc * (float)spl06_obj->c21);
+           + Praw_sc * ((float)spl06_obj->c10 + Praw_sc * ((float)spl06_obj->c20 + Praw_sc * (float)spl06_obj->c30));
 }
 
 static float spl06_compensate_temperature(spl06_obj_t *spl06_obj, int32_t raw_t)
@@ -106,39 +105,27 @@ static float spl06_compensate_temperature(spl06_obj_t *spl06_obj, int32_t raw_t)
 static void spl06_calibrate_initial_pressure(spl06_obj_t *spl06_obj)
 {
     float pressure_sum = 0.0f;
-    const uint8 avg_count = 20U;
 
-    for (uint8 i = 0U; i < 5U; i++)
+    /* phase 1: 预热, 丢弃数据让传感器达到热平衡 */
+    for (uint8 i = 0U; i < SPL06_CALIB_WARMUP_SAMPLES; i++)
     {
-        while (!spl06_is_pressure_ready(spl06_obj))
-        {
-        }
-
-        for (volatile uint32 delay = 0xFFFF; delay > 0; delay--)
-        {
-        }
+        while (!spl06_is_pressure_ready(spl06_obj)) {}
+        spl06_read_raw_pressure(spl06_obj);
+        spl06_read_raw_temperature(spl06_obj);
     }
 
-    for (uint8 i = 0U; i < avg_count; i++)
+    /* phase 2: 采集样本求平均作为地面基准 */
+    for (uint8 i = 0U; i < SPL06_CALIB_AVG_SAMPLES; i++)
     {
-        int32_t raw_p = 0;
-        int32_t raw_t = 0;
-
-        while (!spl06_is_pressure_ready(spl06_obj))
-        {
-        }
-
+        int32_t raw_p;
+        while (!spl06_is_pressure_ready(spl06_obj)) {}
         raw_p = spl06_read_raw_pressure(spl06_obj);
-        raw_t = spl06_read_raw_temperature(spl06_obj);
-        pressure_sum += spl06_compensate_pressure(spl06_obj, raw_p, raw_t);
-
-        for (volatile uint32 delay = 0xFFFF; delay > 0; delay--)
-        {
-        }
+        pressure_sum += spl06_compensate_pressure(spl06_obj, raw_p);
     }
 
-    spl06_obj->initial_pressure = pressure_sum / (float)avg_count;
+    spl06_obj->initial_pressure = pressure_sum / (float)SPL06_CALIB_AVG_SAMPLES;
     spl06_obj->pressure = spl06_obj->initial_pressure;
+    spl06_obj->filtered_pressure = spl06_obj->initial_pressure;
     spl06_obj->temperature = 0.0f;
     spl06_obj->relative_altitude = 0.0f;
     spl06_obj->updated = 0U;
@@ -154,6 +141,7 @@ spl06_obj_t spl06_init(uint32 scl_pin, uint32 sda_pin, uint32 delay)
     spl06_obj.pressure = 0.0f;
     spl06_obj.temperature = 0.0f;
     spl06_obj.relative_altitude = 0.0f;
+    spl06_obj.filtered_pressure = 0.0f;
     spl06_obj.updated = 0U;
     spl06_obj.data_valid = 0U;
     spl06_obj.is_initialized = 0U;
@@ -166,26 +154,31 @@ spl06_obj_t spl06_init(uint32 scl_pin, uint32 sda_pin, uint32 delay)
 
     system_delay_ms(SPL06_POWER_ON_DELAY_MS);
 
-    for (volatile uint32 delay = 0xFFFF; delay > 0; delay--)
+    /* 芯片 ID 校验 */
     {
+        uint8 chip_id = 0;
+        chip_id = (uint8)spl06_read_register(&spl06_obj, SPL06_REG_ID);
+        if (SPL06_CHIP_ID_EXPECTED != chip_id)
+        {
+            return spl06_obj;   /* is_initialized == 0, 调用方检查即可得知失败 */
+        }
     }
 
-    spl06_write_register(&spl06_obj, SPL06_REG_RESET, 0x09);
-
-    for (volatile uint32 delay = 0xFFFFF; delay > 0; delay--)
-    {
-    }
+    /* 软复位 + FIFO 清空 */
+    spl06_write_register(&spl06_obj, SPL06_REG_RESET, SPL06_RESET_CMD);
+    system_delay_ms(50);
 
     spl06_read_calibration_coefficients(&spl06_obj);
 
-    spl06_write_register(&spl06_obj, SPL06_REG_PRS_CFG, SPL06_PRS_CFG_RATE_128HZ);
-    spl06_write_register(&spl06_obj, SPL06_REG_TMP_CFG, SPL06_TMP_CFG_EXT);
-    spl06_write_register(&spl06_obj, SPL06_REG_CFG_REG, SPL06_CFG_REG_SHIFT_DIS);
-    spl06_write_register(&spl06_obj, SPL06_REG_MEAS_CFG, SPL06_MEAS_CTRL_CONTINUOUS);
+    /* 配置压力/温度测量参数 */
+    spl06_write_register(&spl06_obj, SPL06_REG_PRS_CFG, SPL06_PRS_CFG_VAL);
+    spl06_write_register(&spl06_obj, SPL06_REG_TMP_CFG, SPL06_TMP_CFG_VAL);
+    /* PRC_32 > 8, 需使能测量结果右移 */
+    spl06_write_register(&spl06_obj, SPL06_REG_CFG_REG,
+                         SPL06_CFG_P_SHIFT | SPL06_CFG_T_SHIFT);
+    spl06_write_register(&spl06_obj, SPL06_REG_MEAS_CFG, SPL06_MEAS_CTRL_CONT_PRESS_TEMP);
 
-    for (volatile uint32 delay = 0xFFFF; delay > 0; delay--)
-    {
-    }
+    system_delay_ms(10);
 
     spl06_obj.is_initialized = 1U;
     spl06_calibrate_initial_pressure(&spl06_obj);
@@ -211,11 +204,22 @@ void spl06_update(device_handle_t *handle)
 
     raw_p = spl06_read_raw_pressure(spl06_obj);
     raw_t = spl06_read_raw_temperature(spl06_obj);
-    pressure = spl06_compensate_pressure(spl06_obj, raw_p, raw_t);
+    pressure = spl06_compensate_pressure(spl06_obj, raw_p);
 
     spl06_obj->pressure = pressure;
     spl06_obj->temperature = spl06_compensate_temperature(spl06_obj, raw_t);
-    spl06_obj->relative_altitude = 8.43f * (spl06_obj->initial_pressure - pressure);
+
+    /* 软件低通, 抑制残余噪声 */
+    if (spl06_obj->filtered_pressure == 0.0f) {
+        spl06_obj->filtered_pressure = pressure;
+    } else {
+        spl06_obj->filtered_pressure += SPL06_LPF_ALPHA * (pressure - spl06_obj->filtered_pressure);
+    }
+
+    /* 基准冻结: 开机校准后不再自动跟新. 需要归零调用 spl06_zero_altitude(). */
+
+    spl06_obj->relative_altitude =
+        spl06_pressure_to_altitude(spl06_obj->filtered_pressure, spl06_obj->initial_pressure);
     spl06_obj->updated = 1U;
     spl06_obj->data_valid = 1U;
 }
@@ -238,6 +242,7 @@ spl06_data_t spl06_read(device_handle_t *handle, uint8 *updated)
     data.pressure = spl06_obj->pressure;
     data.temperature = spl06_obj->temperature;
     data.relative_altitude = spl06_obj->relative_altitude;
+    data.initial_pressure = spl06_obj->initial_pressure;
     data.valid = spl06_obj->data_valid;
     data.updated = spl06_obj->updated;
 
@@ -248,4 +253,33 @@ spl06_data_t spl06_read(device_handle_t *handle, uint8 *updated)
 
     spl06_obj->updated = 0U;
     return data;
+}
+
+/* 压力 → 高度 (cm).  线性化 ISA: h = 8436*(P0-P)/P0 [m] = 843600*(P0-P)/P0 [cm] */
+float spl06_pressure_to_altitude(float pressure, float ref_pressure) {
+    return 843600.0f * (ref_pressure - pressure) / ref_pressure;
+}
+
+/* 当前位置高度归零: 将当前压力设为基准 */
+void spl06_zero_altitude(device_handle_t *handle) {
+    spl06_obj_t *obj = spl06_get_from_handle(handle);
+    if (obj && obj->is_initialized && obj->data_valid) {
+        obj->initial_pressure = obj->filtered_pressure;
+        obj->relative_altitude = 0.0f;
+    }
+}
+
+/* 用外部绝对高度参考（激光雷达等）持续校准气压基准，消除漂移 */
+void spl06_calibrate_reference(device_handle_t *handle, float ref_height_cm, float alpha) {
+    spl06_obj_t *obj = spl06_get_from_handle(handle);
+    if (!obj || !obj->is_initialized || !obj->data_valid) return;
+    if (alpha <= 0.0f || alpha > 1.0f) return;
+
+    /* 反算: ref_height = 843600*(P0_new - P)/P0_new → P0_new = P*843600/(843600-ref_height) */
+    float p0_new = obj->pressure * 843600.0f / (843600.0f - ref_height_cm);
+
+    /* 低通滤波平滑基准压力 */
+    obj->initial_pressure += alpha * (p0_new - obj->initial_pressure);
+    obj->relative_altitude =
+        spl06_pressure_to_altitude(obj->pressure, obj->initial_pressure);
 }

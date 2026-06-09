@@ -50,6 +50,9 @@ void device_init(device_manager_t *manager_ptr)
     handles[DEVICE_PMW3901].device = &s_manager->pmw3901;
     handles[DEVICE_PMW3901].type = DEVICE_PMW3901;
 
+    handles[DEVICE_STP23L].device = &s_manager->stp23l;
+    handles[DEVICE_STP23L].type = DEVICE_STP23L;
+
     data_link_attach(&s_manager->comm);
     data_link_attach(&s_manager->log_link);
 }

@@ -11,6 +11,7 @@
 #include "tfmini.h"
 #include "spl06.h"
 #include "pmw3901.h"
+#include "stp23l.h"
 
 typedef struct
 {
@@ -25,6 +26,7 @@ typedef struct
     tfmini_obj_t tfmini;
     spl06_obj_t spl06;
     pmw3901_obj_t pmw3901;
+    stp23l_obj_t stp23l;
 } device_manager_t;
 
 void device_init(device_manager_t *manager);
