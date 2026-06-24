@@ -1,7 +1,15 @@
 #include "turn.h"
-#include "hal_imu.h"
-#include "attitude.h"
+#include "hal/imu/hal_imu.h"
+#include "core/attitude/attitude.h"
 #include <math.h>
+
+typedef struct {
+    pid_t turn_gyro_controller, turn_angle_controller;
+    float target_gyro, target_angle;
+    float actual_gyro, actual_angle;
+    float output_gyro;
+    filter_lp1_t turn_gyro_lpf, turn_gyro_d_err_lpf, turn_angle_d_lpf;
+} turn_controller_t;
 
 static turn_controller_t turn_controller;
 

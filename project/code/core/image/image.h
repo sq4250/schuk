@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common.h"
+#include "zf_common_typedef.h"
 
 #define IMG_W           188
 #define IMG_H           120
@@ -32,7 +32,7 @@
 typedef struct {
     int16 pixel_x;
     int16 pixel_y;
-} Vec2I16;
+} vec2i16_t;
 
 typedef struct {
     bool v_found;
@@ -40,16 +40,16 @@ typedef struct {
     int16 v_center_pixel_y;
     float v_dir_pixel_x;
     float v_dir_pixel_y;
-    Vec2I16 circles[MAX_LABELS];
+    vec2i16_t circles[MAX_LABELS];
     uint16 circle_count;
     bool label_overflow;
-} DetectionResult;
+} detection_result_t;
 
 /* 可视化: 文件作用域 extern, image_detect() 后可用, 不走 IPC */
-extern Vec2I16 g_contour[MAX_CONTOUR];
+extern vec2i16_t g_contour[MAX_CONTOUR];
 extern uint16 g_contour_len;
-extern Vec2I16 g_hull[MAX_HULL];
+extern vec2i16_t g_hull[MAX_HULL];
 extern uint16 g_hull_len;
 
 void image_binary(uint8 *image, uint16 width, uint16 height, uint8 threshold);
-DetectionResult image_detect(uint8 binary_img[IMG_H][IMG_W]);
+detection_result_t image_detect(uint8 binary_img[IMG_H][IMG_W]);

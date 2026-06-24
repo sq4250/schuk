@@ -21,8 +21,8 @@ void world_est_init(void) {
 }
 
 void world_est_set_car(float wx, float wy, float ax, float ay) {
-    s_car.world_x = wx; s_car.world_y = wy;
-    s_car.world_ax = ax; s_car.world_ay = ay;
+    s_car.north = wx; s_car.west = wy;
+    s_car.an = ax; s_car.aw = ay;
     s_car_ok = true;
 }
 
@@ -31,12 +31,12 @@ const drone_world_state_t *world_est_get_car(void) { return s_car_ok ? &s_car : 
 void world_est_set_position(float wx, float wy) {
     wx = filter_bw2_calc(&s_bw2_x, wx);
     wy = filter_bw2_calc(&s_bw2_y, wy);
-    s_drone.world_x  = filter_ab_calc(&s_ab_x, wx);
-    s_drone.world_y  = filter_ab_calc(&s_ab_y, wy);
-    s_drone.world_vx = s_ab_x.vel;
-    s_drone.world_vy = s_ab_y.vel;
+    s_drone.north  = filter_ab_calc(&s_ab_x, wx);
+    s_drone.west  = filter_ab_calc(&s_ab_y, wy);
+    s_drone.vn = s_ab_x.vel;
+    s_drone.vw = s_ab_y.vel;
 }
 
 const drone_world_state_t *world_est_get(void) { return &s_drone; }
 
-void world_est_stop(void) { s_drone.world_vx = s_drone.world_vy = 0; }
+void world_est_stop(void) { s_drone.vn = s_drone.vw = 0; }

@@ -9,9 +9,9 @@ typedef struct {
     uint8  keep_alive;
     uint8  id;
     bool reached;
-} TrackPoint;
+} track_point_t;
 
-static TrackPoint pts[TRACKER_MAX_POINTS];
+static track_point_t pts[TRACKER_MAX_POINTS];
 static uint8 next_id;
 static bool changed;
 
@@ -38,12 +38,12 @@ void tracker_update(const vec2f_t *detections, uint8 n) {
         float best_d = match_sq;
         for (uint8 j = 0; j < TRACKER_MAX_POINTS; j++) {
             if (!pts[j].active || matched_old[j]) continue;
-            float d = dist_sq(detections[i].x, detections[i].y, pts[j].world_x, pts[j].world_y);
+            float d = dist_sq(detections[i].x, detections[i].y, pts[j].north, pts[j].west);
             if (d < best_d) { best_d = d; best_j = (int8)j; }
         }
         if (best_j >= 0) {
-            pts[best_j].world_x = detections[i].x;
-            pts[best_j].world_y = detections[i].y;
+            pts[best_j].north = detections[i].x;
+            pts[best_j].west = detections[i].y;
             pts[best_j].keep_alive = (uint8)TRACKER_KEEP_ALIVE_LONG;
             pts[best_j].reached = false;
             matched_new[i] = true;
@@ -55,8 +55,8 @@ void tracker_update(const vec2f_t *detections, uint8 n) {
         if (matched_new[i]) continue;
         for (uint8 j = 0; j < TRACKER_MAX_POINTS; j++) {
             if (!pts[j].active) {
-                pts[j].world_x = detections[i].x;
-                pts[j].world_y = detections[i].y;
+                pts[j].north = detections[i].x;
+                pts[j].west = detections[i].y;
                 pts[j].active = true;
                 pts[j].keep_alive = (uint8)TRACKER_KEEP_ALIVE_LONG;
                 pts[j].id = next_id++;
@@ -81,7 +81,7 @@ static int8 nearest_to(float ref_wx, float ref_wy) {
     int8 best = -1; float best_d = 1e20f;
     for (uint8 j = 0; j < TRACKER_MAX_POINTS; j++) {
         if (!pts[j].active) continue;
-        float d = dist_sq(ref_wx, ref_wy, pts[j].world_x, pts[j].world_y);
+        float d = dist_sq(ref_wx, ref_wy, pts[j].north, pts[j].west);
         if (d < best_d) { best_d = d; best = (int8)j; }
     }
     return best;
@@ -90,8 +90,8 @@ static int8 nearest_to(float ref_wx, float ref_wy) {
 bool tracker_get_cur(vec2f_t *out, float ref_wx, float ref_wy) {
     int8 idx = nearest_to(ref_wx, ref_wy);
     if (idx < 0) return false;
-    out->x = pts[idx].world_x; out->y = pts[idx].world_y;
-    if (dist_sq(ref_wx, ref_wy, pts[idx].world_x, pts[idx].world_y)
+    out->x = pts[idx].north; out->y = pts[idx].west;
+    if (dist_sq(ref_wx, ref_wy, pts[idx].north, pts[idx].west)
         < TRACKER_REACH_DIST * TRACKER_REACH_DIST)
         pts[idx].reached = true;
     return true;
@@ -104,7 +104,7 @@ bool tracker_get_nxt(vec2f_t *out, float ref_wx, float ref_wy) {
     int8 nxt = nearest_to(ref_wx, ref_wy);
     pts[cur].active = true;
     if (nxt < 0) return false;
-    out->x = pts[nxt].world_x; out->y = pts[nxt].world_y;
+    out->x = pts[nxt].north; out->y = pts[nxt].west;
     return true;
 }
 

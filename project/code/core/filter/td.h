@@ -1,5 +1,4 @@
-#ifndef _ALGO_TD_H_
-#define _ALGO_TD_H_
+#pragma once
 
 #include "zf_common_typedef.h"
 
@@ -20,5 +19,3 @@ void filter_td_init(filter_td_t *td, float r, float h);
 // 进行一次TD迭代，input为当前测量到的位置(例如out_x)
 // 执行完毕后，td->v1 为滤波后的位置，td->v2 为微分速度
 void filter_td_calc(filter_td_t *td, float input);
-
-#endif

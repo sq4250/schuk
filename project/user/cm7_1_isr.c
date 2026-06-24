@@ -1,440 +1,52 @@
-/*********************************************************************************************************************
-* CYT4BB Opensourec Library ¼´£¨ CYT4BB ¿ªÔ´¿â£©ÊÇÒ»¸ö»ùÓÚ¹Ù·½ SDK ½Ó¿ÚµÄµÚÈı·½¿ªÔ´¿â
-* Copyright (c) 2022 SEEKFREE Öğ·É¿Æ¼¼
-*
-* ±¾ÎÄ¼şÊÇ CYT4BB ¿ªÔ´¿âµÄÒ»²¿·Ö
-*
-* CYT4BB ¿ªÔ´¿â ÊÇÃâ·ÑÈí¼ş
-* Äú¿ÉÒÔ¸ù¾İ×ÔÓÉÈí¼ş»ù½ğ»á·¢²¼µÄ GPL£¨GNU General Public License£¬¼´ GNUÍ¨ÓÃ¹«¹²Ğí¿ÉÖ¤£©µÄÌõ¿î
-* ¼´ GPL µÄµÚ3°æ£¨¼´ GPL3.0£©»ò£¨ÄúÑ¡ÔñµÄ£©ÈÎºÎºóÀ´µÄ°æ±¾£¬ÖØĞÂ·¢²¼ºÍ/»òĞŞ¸ÄËü
-*
-* ±¾¿ªÔ´¿âµÄ·¢²¼ÊÇÏ£ÍûËüÄÜ·¢»Ó×÷ÓÃ£¬µ«²¢Î´¶ÔÆä×÷ÈÎºÎµÄ±£Ö¤
-* ÉõÖÁÃ»ÓĞÒşº¬µÄÊÊÏúĞÔ»òÊÊºÏÌØ¶¨ÓÃÍ¾µÄ±£Ö¤
-* ¸ü¶àÏ¸½ÚÇë²Î¼û GPL
-*
-* ÄúÓ¦¸ÃÔÚÊÕµ½±¾¿ªÔ´¿âµÄÍ¬Ê±ÊÕµ½Ò»·İ GPL µÄ¸±±¾
-* Èç¹ûÃ»ÓĞ£¬Çë²ÎÔÄ<https://www.gnu.org/licenses/>
-*
-* ¶îÍâ×¢Ã÷£º
-* ±¾¿ªÔ´¿âÊ¹ÓÃ GPL3.0 ¿ªÔ´Ğí¿ÉÖ¤Ğ­Òé ÒÔÉÏĞí¿ÉÉêÃ÷ÎªÒëÎÄ°æ±¾
-* Ğí¿ÉÉêÃ÷Ó¢ÎÄ°æÔÚ libraries/doc ÎÄ¼ş¼ĞÏÂµÄ GPL3_permission_statement.txt ÎÄ¼şÖĞ
-* Ğí¿ÉÖ¤¸±±¾ÔÚ libraries ÎÄ¼ş¼ĞÏÂ ¼´¸ÃÎÄ¼ş¼ĞÏÂµÄ LICENSE ÎÄ¼ş
-* »¶Ó­¸÷Î»Ê¹ÓÃ²¢´«²¥±¾³ÌĞò µ«ĞŞ¸ÄÄÚÈİÊ±±ØĞë±£ÁôÖğ·É¿Æ¼¼µÄ°æÈ¨ÉùÃ÷£¨¼´±¾ÉùÃ÷£©
-*
-* ÎÄ¼şÃû³Æ          cm7_1_isr
-* ¹«Ë¾Ãû³Æ          ³É¶¼Öğ·É¿Æ¼¼ÓĞÏŞ¹«Ë¾
-* °æ±¾ĞÅÏ¢          ²é¿´ libraries/doc ÎÄ¼ş¼ĞÄÚ version ÎÄ¼ş °æ±¾ËµÃ÷
-* ¿ª·¢»·¾³          IAR 9.40.1
-* ÊÊÓÃÆ½Ì¨          CYT4BB
-* µêÆÌÁ´½Ó          https://seekfree.taobao.com/
-*
-* ĞŞ¸Ä¼ÇÂ¼
-* ÈÕÆÚ              ×÷Õß                ±¸×¢
-* 2024-1-9      pudding            first version
-* 2024-5-14     pudding            ĞÂÔö12¸öpitÖÜÆÚÖĞ¶Ï Ôö¼Ó²¿·Ö×¢ÊÍËµÃ÷
-* 2025-2-4      pudding            ÓÅ»¯´®¿ÚÖĞ¶ÏÂß¼­£¬·ÀÖ¹ÒâÍâ¸ÉÈÅµ¼ÖÂµÄ¿¨ËÀÎÊÌâ£¬ÓÅ»¯´®¿Ú²¨ÌØÂÊ¼ÆËãÂß¼­
-* 2025-2-4      pudding            ĞÂÔöÁ½¸ö´®¿Ú½Ó¿Ú
-********************************************************************************************************************/
-
 #include "zf_common_headfile.h"
 
-// **************************** PITÖĞ¶Ïº¯Êı ****************************
-void pit0_ch0_isr()                     // ¶¨Ê±Æ÷Í¨µÀ 0 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH0);
-  
-    
-    
-}
-
-void pit0_ch1_isr()                     // ¶¨Ê±Æ÷Í¨µÀ 1 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH1);
-    
-}
-
-void pit0_ch2_isr()                     // ¶¨Ê±Æ÷Í¨µÀ 2 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH2);
-    
-}
-
-void pit0_ch10_isr()                    // ¶¨Ê±Æ÷Í¨µÀ 10 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH10);
-    
-}
-
-void pit0_ch11_isr()                    // ¶¨Ê±Æ÷Í¨µÀ 11 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH11);
-    
-}
-
-void pit0_ch12_isr()                    // ¶¨Ê±Æ÷Í¨µÀ 12 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH12);
-    
-}
-
-void pit0_ch13_isr()                    // ¶¨Ê±Æ÷Í¨µÀ 13 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH13);
-    
-}
-
-void pit0_ch14_isr()                    // ¶¨Ê±Æ÷Í¨µÀ 14 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH14);
-    
-}
-
-void pit0_ch15_isr()                    // ¶¨Ê±Æ÷Í¨µÀ 15 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH15);
-    
-}
-
-void pit0_ch16_isr()                    // ¶¨Ê±Æ÷Í¨µÀ 16 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH16);
-    
-}
-
-void pit0_ch17_isr()                    // ¶¨Ê±Æ÷Í¨µÀ 17 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH17);
-    
-}
-
-void pit0_ch18_isr()                    // ¶¨Ê±Æ÷Í¨µÀ 18 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH18);
-    
-}
-
-void pit0_ch19_isr()                    // ¶¨Ê±Æ÷Í¨µÀ 19 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH19);
-    
-}
-
-void pit0_ch20_isr()                    // ¶¨Ê±Æ÷Í¨µÀ 20 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH20);
-    
-}
-
-void pit0_ch21_isr()                    // ¶¨Ê±Æ÷Í¨µÀ 21 ÖÜÆÚÖĞ¶Ï·şÎñº¯Êı      
-{
-    pit_isr_flag_clear(PIT_CH21);
-    tsl1401_collect_pit_handler();
-}
-// **************************** PITÖĞ¶Ïº¯Êı ****************************
-
-
-// **************************** ´®¿ÚÖĞ¶Ïº¯Êı ****************************
-// ´®¿Ú0Ä¬ÈÏ×÷Îªµ÷ÊÔ´®¿Ú
-void uart0_isr (void)
-{
-    if(uart_isr_mask(UART_0))            // ´®¿Ú0½ÓÊÕÖĞ¶Ï
-    {
-        
-#if DEBUG_UART_USE_INTERRUPT             // Èç¹û¿ªÆô debug ´®¿ÚÖĞ¶Ï
-        debug_interrupr_handler();       // µ÷ÓÃ debug ´®¿Ú½ÓÊÕ´¦Àíº¯Êı Êı¾İ»á±» debug »·ĞÎ»º³åÇø¶ÁÈ¡
-#endif                                   // Èç¹ûĞŞ¸ÄÁË DEBUG_UART_INDEX ÄÇÕâ¶Î´úÂëĞèÒª·Åµ½¶ÔÓ¦µÄ´®¿ÚÖĞ¶ÏÈ¥
-      
-    }
-    else                                 // ´®¿Ú0·¢ËÍÖĞ¶Ï
-    {           
-        
-        
-        
-    }
-}
-
-void uart1_isr (void)
-{
-    if(uart_isr_mask(UART_1))            // ´®¿Ú1½ÓÊÕÖĞ¶Ï
-    {
-        
-        wireless_module_uart_handler();
-      
-    }
-    else                                // ´®¿Ú1·¢ËÍÖĞ¶Ï
-    {
-      
-        
-        
-    }
-}
-
-void uart2_isr (void)
-{
-    if(uart_isr_mask(UART_2))            // ´®¿Ú2½ÓÊÕÖĞ¶Ï
-    {
-        
-        gnss_uart_callback();
-        
-    }
-    else                                // ´®¿Ú2·¢ËÍÖĞ¶Ï
-    {
-        
-        
-       
-    }
-}
-
-void uart3_isr (void)
-{
-    if(uart_isr_mask(UART_3))            // ´®¿Ú3½ÓÊÕÖĞ¶Ï
-    {
-        
-        
-        
-    }
-    else                                // ´®¿Ú3·¢ËÍÖĞ¶Ï
-    {
-      
-        
-        
-    }
-}
-
-void uart4_isr (void)
-{
-    if(uart_isr_mask(UART_4))            // ´®¿Ú4½ÓÊÕÖĞ¶Ï
-    {
-
-        uart_receiver_handler();                                                                // ´®¿Ú½ÓÊÕ»ú»Øµ÷º¯Êı
-       
-    }
-    else                                // ´®¿Ú4·¢ËÍÖĞ¶Ï
-    {
-      
-        
-        
-    }
-}
-
-void uart5_isr (void)
-{
-    if(uart_isr_mask(UART_5))            // ´®¿Ú5½ÓÊÕÖĞ¶Ï
-    {
-        
-        
-       
-    }
-    else                                // ´®¿Ú5·¢ËÍÖĞ¶Ï
-    {
-      
-        
-        
-    }
-}
-
-void uart6_isr (void)
-{
-    if(uart_isr_mask(UART_6))            // ´®¿Ú6½ÓÊÕÖĞ¶Ï
-    {
-
-        
-       
-    }
-    else                                // ´®¿Ú6·¢ËÍÖĞ¶Ï
-    {
-      
-        
-        
-    }
-}
-// **************************** ´®¿ÚÖĞ¶Ïº¯Êı ****************************
-
-// **************************** Íâ²¿ÖĞ¶Ïº¯Êı ****************************
-void gpio_0_exti_isr()                  // Íâ²¿ GPIO_0 ÖĞ¶Ï·şÎñº¯Êı     
-{
-    
-  
-  
-}
-
-void gpio_1_exti_isr()                  // Íâ²¿ GPIO_1 ÖĞ¶Ï·şÎñº¯Êı     
-{
-    if(exti_flag_get(P01_0))		// Ê¾ÀıP1_0¶Ë¿ÚÍâ²¿ÖĞ¶ÏÅĞ¶Ï
-    {
-
-      
-      
-            
-    }
-    if(exti_flag_get(P01_1))
-    {
-
-            
-            
-    }
-}
-
-void gpio_2_exti_isr()                  // Íâ²¿ GPIO_2 ÖĞ¶Ï·şÎñº¯Êı     
-{
-    if(exti_flag_get(P02_0))
-    {
-            
-            
-    }
-    if(exti_flag_get(P02_4))
-    {
-            
-            
-    }
-
-}
-
-void gpio_3_exti_isr()                  // Íâ²¿ GPIO_3 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_4_exti_isr()                  // Íâ²¿ GPIO_4 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_5_exti_isr()                  // Íâ²¿ GPIO_5 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-
-void gpio_6_exti_isr()                  // Íâ²¿ GPIO_6 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_7_exti_isr()                  // Íâ²¿ GPIO_7 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_8_exti_isr()                  // Íâ²¿ GPIO_8 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_9_exti_isr()                  // Íâ²¿ GPIO_9 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_10_exti_isr()                  // Íâ²¿ GPIO_10 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_11_exti_isr()                  // Íâ²¿ GPIO_11 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_12_exti_isr()                  // Íâ²¿ GPIO_12 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_13_exti_isr()                  // Íâ²¿ GPIO_13 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_14_exti_isr()                  // Íâ²¿ GPIO_14 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_15_exti_isr()                  // Íâ²¿ GPIO_15 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_16_exti_isr()                  // Íâ²¿ GPIO_16 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_17_exti_isr()                  // Íâ²¿ GPIO_17 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_18_exti_isr()                  // Íâ²¿ GPIO_18 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_19_exti_isr()                  // Íâ²¿ GPIO_19 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_20_exti_isr()                  // Íâ²¿ GPIO_20 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_21_exti_isr()                  // Íâ²¿ GPIO_21 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_22_exti_isr()                  // Íâ²¿ GPIO_22 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-
-void gpio_23_exti_isr()                  // Íâ²¿ GPIO_23 ÖĞ¶Ï·şÎñº¯Êı     
-{
-
-
-
-}
-// **************************** ´®¿ÚÖĞ¶Ïº¯Êı ****************************
+/* CM7_1 ä»…è·‘æ‘„åƒå¤´, æ‰€æœ‰ ISR ä¿ç•™ SDK æ¨¡æ¿ */
+
+void pit0_ch0_isr(void)  { pit_isr_flag_clear(PIT_CH0); }
+void pit0_ch1_isr(void)  { pit_isr_flag_clear(PIT_CH1); }
+void pit0_ch2_isr(void)  { pit_isr_flag_clear(PIT_CH2); }
+void pit0_ch10_isr(void) { pit_isr_flag_clear(PIT_CH10); }
+void pit0_ch11_isr(void) { pit_isr_flag_clear(PIT_CH11); }
+void pit0_ch12_isr(void) { pit_isr_flag_clear(PIT_CH12); }
+void pit0_ch13_isr(void) { pit_isr_flag_clear(PIT_CH13); }
+void pit0_ch14_isr(void) { pit_isr_flag_clear(PIT_CH14); }
+void pit0_ch15_isr(void) { pit_isr_flag_clear(PIT_CH15); }
+void pit0_ch16_isr(void) { pit_isr_flag_clear(PIT_CH16); }
+void pit0_ch17_isr(void) { pit_isr_flag_clear(PIT_CH17); }
+void pit0_ch18_isr(void) { pit_isr_flag_clear(PIT_CH18); }
+void pit0_ch19_isr(void) { pit_isr_flag_clear(PIT_CH19); }
+void pit0_ch20_isr(void) { pit_isr_flag_clear(PIT_CH20); }
+void pit0_ch21_isr(void) { pit_isr_flag_clear(PIT_CH21); tsl1401_collect_pit_handler(); }
+
+void uart0_isr(void) { if (uart_isr_mask(UART_0)) { debug_interrupr_handler(); } }
+void uart1_isr(void) { if (uart_isr_mask(UART_1)) wireless_module_uart_handler(); }
+void uart2_isr(void) { uart_isr_mask(UART_2); }
+void uart3_isr(void) { uart_isr_mask(UART_3); }
+void uart4_isr(void) { if (uart_isr_mask(UART_4)) uart_receiver_handler(); }
+void uart5_isr(void) { uart_isr_mask(UART_5); }
+void uart6_isr(void) { uart_isr_mask(UART_6); }
+
+void gpio_0_exti_isr(void)  {}
+void gpio_1_exti_isr(void)  { exti_flag_get(P01_0); exti_flag_get(P01_1); }
+void gpio_2_exti_isr(void)  { exti_flag_get(P02_0); exti_flag_get(P02_4); }
+void gpio_3_exti_isr(void)  {}
+void gpio_4_exti_isr(void)  {}
+void gpio_5_exti_isr(void)  {}
+void gpio_6_exti_isr(void)  {}
+void gpio_7_exti_isr(void)  {}
+void gpio_8_exti_isr(void)  {}
+void gpio_9_exti_isr(void)  {}
+void gpio_10_exti_isr(void) {}
+void gpio_11_exti_isr(void) {}
+void gpio_12_exti_isr(void) {}
+void gpio_13_exti_isr(void) {}
+void gpio_14_exti_isr(void) {}
+void gpio_15_exti_isr(void) {}
+void gpio_16_exti_isr(void) {}
+void gpio_17_exti_isr(void) {}
+void gpio_18_exti_isr(void) {}
+void gpio_19_exti_isr(void) {}
+void gpio_20_exti_isr(void) {}
+void gpio_21_exti_isr(void) {}
+void gpio_22_exti_isr(void) {}
+void gpio_23_exti_isr(void) {}

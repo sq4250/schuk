@@ -10,9 +10,9 @@ typedef struct {
     uint16 head;
     uint16 tail;
     uint32 last_rx_ms;
-} RxBuffer;
+} rx_buf_t;
 
-static volatile RxBuffer s_rx;
+static volatile rx_buf_t s_rx;
 
 /* ═══════════════════════════════════════════════════════
  *  公开 API

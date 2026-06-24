@@ -3,7 +3,6 @@
 #include "zf_common_typedef.h"
 
 typedef struct { float w, x, y, z; } quat_t;
-
 typedef struct { float x, y; } vec2f_t;
 
 typedef struct {
@@ -13,7 +12,7 @@ typedef struct {
 } nav_state_t;
 
 typedef struct {
-    float world_x, world_y;
-    float world_vx, world_vy;
-    float world_ax, world_ay;
+    float north, west;
+    float vn, vw;
+    float an, aw;
 } drone_world_state_t;

@@ -1,5 +1,4 @@
-#ifndef _UTILS_H_
-#define _UTILS_H_
+#pragma once
 
 #include "zf_common_typedef.h"
 
@@ -143,5 +142,3 @@ static inline void normalize_3f(float *value1, float *value2, float *value3, flo
     *value2 *= scale;
     *value3 *= scale;
 }
-
-#endif

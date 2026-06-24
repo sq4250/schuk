@@ -7,24 +7,24 @@ typedef struct {
     int16 bbox_xmin, bbox_ymin, bbox_xmax, bbox_ymax;
     uint16 area;
     bool is_valid;
-} ComponentInfo;
+} comp_info_t;
 
 static uint8 label_img[IMG_H][IMG_W];
-static ComponentInfo components[MAX_LABELS + 1];
-Vec2I16 g_contour[MAX_CONTOUR];
+static comp_info_t components[MAX_LABELS + 1];
+vec2i16_t g_contour[MAX_CONTOUR];
 uint16 g_contour_len;
-Vec2I16 g_hull[MAX_HULL];
+vec2i16_t g_hull[MAX_HULL];
 uint16 g_hull_len;
 
 typedef struct {
     uint8 parent[MAX_LABELS + 1];
     uint8 rank[MAX_LABELS + 1];
-} UnionFind;
+} union_find_t;
 
 typedef struct {
     int16 xmin, ymin, xmax, ymax;
     bool is_valid;
-} ExclusionRegion;
+} excl_region_t;
 
 /* ================================================================
  *  二值化 (LUT)
@@ -51,11 +51,11 @@ static inline float distance(int16 x1, int16 y1, int16 x2, int16 y2) {
     return sqrtf(dx * dx + dy * dy);
 }
 
-static inline int32 cross_product(Vec2I16 o, Vec2I16 a, Vec2I16 b) {
+static inline int32 cross_product(vec2i16_t o, vec2i16_t a, vec2i16_t b) {
     return (int32)(a.pixel_x - o.pixel_x) * (b.pixel_y - o.pixel_y) - (int32)(a.pixel_y - o.pixel_y) * (b.pixel_x - o.pixel_x);
 }
 
-static inline float axis_ratio(const ComponentInfo *c) {
+static inline float axis_ratio(const comp_info_t *c) {
     float area = (float)c->area;
     float cx = (float)c->sum_x / area;
     float cy = (float)c->sum_y / area;
@@ -82,11 +82,11 @@ static inline bool in_target_mask(int16 x, int16 y) {
             y >= TARGET_MASK_Y_MIN && y <= TARGET_MASK_Y_MAX);
 }
 
-static inline bool in_exclusion(const ExclusionRegion *r, int16 x, int16 y) {
+static inline bool in_exclusion(const excl_region_t *r, int16 x, int16 y) {
     return r->is_valid && x >= r->xmin && x <= r->xmax && y >= r->ymin && y <= r->ymax;
 }
 
-static void build_exclusion(const ComponentInfo *c, ExclusionRegion *r) {
+static void build_exclusion(const comp_info_t *c, excl_region_t *r) {
     r->xmin = (c->bbox_xmin > V_EXCLUDE_MARGIN) ? (int16)(c->bbox_xmin - V_EXCLUDE_MARGIN) : 0;
     r->ymin = (c->bbox_ymin > V_EXCLUDE_MARGIN) ? (int16)(c->bbox_ymin - V_EXCLUDE_MARGIN) : 0;
     r->xmax = (c->bbox_xmax + V_EXCLUDE_MARGIN < IMG_W) ? (int16)(c->bbox_xmax + V_EXCLUDE_MARGIN) : (IMG_W - 1);
@@ -94,21 +94,21 @@ static void build_exclusion(const ComponentInfo *c, ExclusionRegion *r) {
     r->is_valid = true;
 }
 
-static void filter_circles(DetectionResult *res, const ExclusionRegion *r) {
+static void filter_circles(detection_result_t *res, const excl_region_t *r) {
     uint16 w = 0;
     for (uint16 i = 0; i < res->circle_count; ++i) {
-        Vec2I16 c = res->circles[i];
+        vec2i16_t c = res->circles[i];
         if (!in_exclusion(r, c.pixel_x, c.pixel_y)) res->circles[w++] = c;
     }
     res->circle_count = w;
 }
 
-static void append_circle(DetectionResult *res, const ComponentInfo *c, const ExclusionRegion *r) {
+static void append_circle(detection_result_t *res, const comp_info_t *c, const excl_region_t *r) {
     int16 cx = (int16)(c->sum_x / c->area);
     int16 cy = (int16)(c->sum_y / c->area);
     if (in_target_mask(cx, cy) || in_exclusion(r, cx, cy)) return;
     if (res->circle_count < MAX_LABELS) {
-        res->circles[res->circle_count++] = (Vec2I16){cx, cy};
+        res->circles[res->circle_count++] = (vec2i16_t){cx, cy};
     }
 }
 
@@ -116,14 +116,14 @@ static void append_circle(DetectionResult *res, const ComponentInfo *c, const Ex
  *  并查集
  * ================================================================ */
 
-static void uf_init(UnionFind *uf) {
+static void uf_init(union_find_t *uf) {
     for (uint16 i = 0; i <= MAX_LABELS; i++) {
         uf->parent[i] = (uint8)i;
         uf->rank[i] = 0;
     }
 }
 
-static uint8 uf_find(UnionFind *uf, uint8 x) {
+static uint8 uf_find(union_find_t *uf, uint8 x) {
     uint8 r = x;
     while (uf->parent[r] != r) r = uf->parent[r];
     while (uf->parent[x] != r) {
@@ -134,7 +134,7 @@ static uint8 uf_find(UnionFind *uf, uint8 x) {
     return r;
 }
 
-static void uf_union(UnionFind *uf, uint8 a, uint8 b) {
+static void uf_union(union_find_t *uf, uint8 a, uint8 b) {
     uint8 ra = uf_find(uf, a), rb = uf_find(uf, b);
     if (ra == rb) return;
     if (uf->rank[ra] < uf->rank[rb]) { uf->parent[ra] = rb; }
@@ -142,7 +142,7 @@ static void uf_union(UnionFind *uf, uint8 a, uint8 b) {
     else { uf->parent[rb] = ra; uf->rank[ra]++; }
 }
 
-static void uf_flatten(UnionFind *uf) {
+static void uf_flatten(union_find_t *uf) {
     for (uint16 i = 1; i <= MAX_LABELS; i++) {
         uf->parent[i] = uf_find(uf, (uint8)i);
     }
@@ -152,8 +152,8 @@ static void uf_flatten(UnionFind *uf) {
  *  连通域标记
  * ================================================================ */
 
-static uint16 label_components(DetectionResult *res, uint8 bin[IMG_H][IMG_W]) {
-    UnionFind uf;
+static uint16 label_components(detection_result_t *res, uint8 bin[IMG_H][IMG_W]) {
+    union_find_t uf;
     uf_init(&uf);
 
     uint16 next = 1;
@@ -189,7 +189,7 @@ static uint16 label_components(DetectionResult *res, uint8 bin[IMG_H][IMG_W]) {
     memset(remap, 0, sizeof(remap));
 
     for (uint16 i = 1; i <= MAX_LABELS; i++) {
-        components[i] = (ComponentInfo){0};
+        components[i] = (comp_info_t){0};
         components[i].bbox_xmin = IMG_W;
         components[i].bbox_ymin = IMG_H;
         components[i].bbox_xmax = -1;
@@ -209,7 +209,7 @@ static uint16 label_components(DetectionResult *res, uint8 bin[IMG_H][IMG_W]) {
             uint8 nl = remap[rt];
             label_img[y][x] = nl;
 
-            ComponentInfo *c = &components[nl];
+            comp_info_t *c = &components[nl];
             c->area++;
             c->sum_x  += x;  c->sum_y  += y;
             c->sum_xx += (uint32)x*x; c->sum_xy += (uint32)x*y; c->sum_yy += (uint32)y*y;
@@ -247,8 +247,8 @@ static inline int8 back_dir(int16 px, int16 py, int16 cx, int16 cy) {
     return 7;
 }
 
-static uint16 trace_contour(uint8 label, Vec2I16 *out) {
-    ComponentInfo *c = &components[label];
+static uint16 trace_contour(uint8 label, vec2i16_t *out) {
+    comp_info_t *c = &components[label];
     int16 sx = -1, sy = -1;
     bool cl = true;
 
@@ -286,9 +286,9 @@ static uint16 trace_contour(uint8 label, Vec2I16 *out) {
  *  凸包
  * ================================================================ */
 
-static void insertion_sort(Vec2I16 *pts, uint16 n) {
+static void insertion_sort(vec2i16_t *pts, uint16 n) {
     for (uint16 i = 1; i < n; i++) {
-        Vec2I16 k = pts[i];
+        vec2i16_t k = pts[i];
         int16 j = (int16)i - 1;
         while (j >= 0 && (pts[j].pixel_x > k.pixel_x || (pts[j].pixel_x == k.pixel_x && pts[j].pixel_y > k.pixel_y))) {
             pts[j+1] = pts[j]; j--;
@@ -297,22 +297,22 @@ static void insertion_sort(Vec2I16 *pts, uint16 n) {
     }
 }
 
-static uint16 dedup(Vec2I16 *pts, uint16 n) {
+static uint16 dedup(vec2i16_t *pts, uint16 n) {
     if (n <= 1) return n;
     uint16 j = 0;
     for (uint16 i = 1; i < n; i++) if (pts[i].pixel_x != pts[j].pixel_x || pts[i].pixel_y != pts[j].pixel_y) pts[++j] = pts[i];
     return j + 1;
 }
 
-static void convex_hull(Vec2I16 *pts, uint16 n, Vec2I16 *out, uint16 *out_n) {
-    if (n < 3) { if (n) memcpy(out, pts, n * sizeof(Vec2I16)); *out_n = n; return; }
+static void convex_hull(vec2i16_t *pts, uint16 n, vec2i16_t *out, uint16 *out_n) {
+    if (n < 3) { if (n) memcpy(out, pts, n * sizeof(vec2i16_t)); *out_n = n; return; }
 
-    static Vec2I16 sorted[MAX_CONTOUR];
+    static vec2i16_t sorted[MAX_CONTOUR];
     uint16 m = n;
-    memcpy(sorted, pts, m * sizeof(Vec2I16));
+    memcpy(sorted, pts, m * sizeof(vec2i16_t));
     insertion_sort(sorted, m);
     m = dedup(sorted, m);
-    if (m < 3) { memcpy(out, sorted, m * sizeof(Vec2I16)); *out_n = m; return; }
+    if (m < 3) { memcpy(out, sorted, m * sizeof(vec2i16_t)); *out_n = m; return; }
 
     uint16 k = 0;
     for (uint16 i = 0; i < m; i++) {
@@ -332,19 +332,19 @@ static void convex_hull(Vec2I16 *pts, uint16 n, Vec2I16 *out, uint16 *out_n) {
  *  形状判别
  * ================================================================ */
 
-static float perimeter(Vec2I16 *pts, uint16 n) {
+static float perimeter(vec2i16_t *pts, uint16 n) {
     float p = 0.0f;
     for (uint16 i = 0; i < n - 1; i++) p += distance(pts[i].pixel_x, pts[i].pixel_y, pts[i+1].pixel_x, pts[i+1].pixel_y);
     if (n > 0) p += distance(pts[n-1].pixel_x, pts[n-1].pixel_y, pts[0].pixel_x, pts[0].pixel_y);
     return p;
 }
 
-static bool detect_circle(ComponentInfo *c) {
+static bool detect_circle(comp_info_t *c) {
     return (c->area >= CIRCLE_AREA_MIN && c->area <= CIRCLE_AREA_MAX &&
             axis_ratio(c) >= CIRCLE_AXIS_RATIO);
 }
 
-static float poly_area(Vec2I16 *pts, uint16 n) {
+static float poly_area(vec2i16_t *pts, uint16 n) {
     if (n < 3) return 0;
     int32 a = 0;
     for (uint16 i = 0; i < n; i++) {
@@ -355,7 +355,7 @@ static float poly_area(Vec2I16 *pts, uint16 n) {
 }
 
 static bool detect_v_shape(uint16 label, float *roundness) {
-    ComponentInfo *c = &components[label];
+    comp_info_t *c = &components[label];
     if (c->area < V_AREA_MIN || c->area > V_AREA_MAX) return false;
     if (axis_ratio(c) < V_AXIS_RATIO_MIN) return false;
 
@@ -378,7 +378,7 @@ static bool detect_v_shape(uint16 label, float *roundness) {
  *  其指向凸包内侧的法向量 = 尖端方向。
  * ================================================================ */
 static void v_direction(
-    Vec2I16 *hp, uint16 hn, int16 cx, int16 cy,
+    vec2i16_t *hp, uint16 hn, int16 cx, int16 cy,
     int16 bx0, int16 bx1, int16 by0, int16 by1, float *dx, float *dy)
 {
     *dx = 0; *dy = 0;
@@ -459,9 +459,9 @@ static uint16 sort_by_area(uint16 n, uint16 *idx) {
  *  主检测
  * ================================================================ */
 
-DetectionResult image_detect(uint8 bin[IMG_H][IMG_W]) {
-    DetectionResult r = {0};
-    ExclusionRegion vex = {0};
+detection_result_t image_detect(uint8 bin[IMG_H][IMG_W]) {
+    detection_result_t r = {0};
+    excl_region_t vex = {0};
 
     uint16 nl = label_components(&r, bin);
     if (nl == 0) return r;
@@ -471,7 +471,7 @@ DetectionResult image_detect(uint8 bin[IMG_H][IMG_W]) {
 
     for (uint16 i = 0; i < cnt; i++) {
         uint16 lb = idx[i];
-        ComponentInfo *c = &components[lb];
+        comp_info_t *c = &components[lb];
 
         if (r.v_found) {
             if (detect_circle(c)) append_circle(&r, c, &vex);

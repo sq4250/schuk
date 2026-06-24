@@ -1,12 +1,10 @@
-#ifndef _ATTITUDE_H_
-#define _ATTITUDE_H_
+#pragma once
 
 #include "zf_common_typedef.h"
 
-/* ── 姿态输出 ── */
 typedef struct {
-    float roll, pitch, yaw;   /* deg */
-    float q[4];               /* 四元数 w,x,y,z */
+    float roll, pitch, yaw;
+    float q[4];
 } attitude_t;
 
 #ifdef __cplusplus
@@ -19,6 +17,4 @@ attitude_t *attitude_get(void);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

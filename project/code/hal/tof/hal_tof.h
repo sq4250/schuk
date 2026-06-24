@@ -1,12 +1,11 @@
 #pragma once
 
-#include "common.h"
+#include "zf_common_typedef.h"
 
-/* ── TOF 测距数据 ── */
 typedef struct {
-    float    height;
-    uint32    seq;
-    uint8  fresh;       /* 本次是否有新数据 */
+    float  height;
+    uint32 seq;
+    uint8  fresh;
 } tof_data_t;
 
 #ifdef __cplusplus

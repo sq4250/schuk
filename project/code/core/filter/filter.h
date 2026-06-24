@@ -1,5 +1,4 @@
-#ifndef _ALGO_FILTER_H_
-#define _ALGO_FILTER_H_
+#pragma once
 
 #include "zf_common_typedef.h"
 
@@ -131,5 +130,3 @@ void filter_median_init(volatile filter_median_t *filter, uint8 size);
  */
 float filter_median_calc(volatile filter_median_t *filter, float input);
 
-
-#endif

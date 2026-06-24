@@ -1,10 +1,10 @@
 #include "mixer.h"
-#include "hal_motor.h"
-#include "balance.h"
-#include "turn.h"
-#include "height.h"
-#include "state.h"
-#include "utils.h"
+#include "hal/motor/hal_motor.h"
+#include "app/controller/balance/balance.h"
+#include "app/controller/turn/turn.h"
+#include "app/controller/height/height.h"
+#include "app/state/state.h"
+#include "utils/utils.h"
 
 /* ── 混控矩阵: FR, BR, BL, FL (X 型) ──
  *   cmd = base + H*mh + P*mp + R*mr + Y*my              */

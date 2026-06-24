@@ -5,10 +5,24 @@
 /* ================================================================
  *  视觉 & 图像参数
  * ================================================================ */
+/* ── 相机内参 ── */
 #define CAM_K_DEG_PER_PIX         0.7933f
 #define CAM_CX                    94.0f
 #define CAM_CY                    60.0f
 #define V_DIR_PX_STEP             15
+
+/* ── 相机安装角 (相机系→机体 NWU, °) ──
+ *   pitch: 镜头俯角, 0=正下, +前倾
+ *   roll:  镜头侧倾, +右倾
+ *   yaw:   传感器旋转, +CCW (俯视)                             */
+#define CAM_MOUNT_PITCH_DEG       0.0f
+#define CAM_MOUNT_ROLL_DEG        0.0f
+#define CAM_MOUNT_YAW_DEG         0.0f
+
+/* ── IMU 安装校准 (传感器系→机体 NWU, °) ── */
+#define IMU_MOUNT_ROLL_DEG        0.0f
+#define IMU_MOUNT_PITCH_DEG       0.0f
+#define IMU_MOUNT_YAW_DEG         0.0f
 
 /* ================================================================
  *  目标跟踪
@@ -42,3 +56,8 @@
 #define ZVEL_OFFSET_X           50.0f
 #define ZVEL_OFFSET_Y           0.0f
 #define ZVEL_OFFSET_Z           0.0f
+#define ZVEL_NOISE_VEL          0.01f
+#define ZVEL_NOISE_BIAS         0.001f
+#define ZVEL_NOISE_TOF          4.0f
+#define ZVEL_PERIOD_ACCEL        1
+#define ZVEL_PERIOD_TOF          20

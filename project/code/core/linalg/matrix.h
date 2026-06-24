@@ -1,5 +1,4 @@
-#ifndef _EKF_Matrix_h_
-#define _EKF_Matrix_h_
+#pragma once
 
 #include "zf_common_typedef.h"
 
@@ -165,5 +164,3 @@ arm_status arm_mat_trans_f32(
   arm_status arm_mat_inverse_f32(
   const arm_matrix_instance_f32 * src,
   arm_matrix_instance_f32 * dst);
-
-#endif

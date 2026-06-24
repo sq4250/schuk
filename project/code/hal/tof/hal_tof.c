@@ -24,7 +24,7 @@ typedef enum {
     S_LEN_HI,
     S_PAYLOAD,
     S_CHECKSUM,
-} TofRxState;
+} tof_rx_state_t;
 
 /* ── 点云数据 ── */
 typedef struct {
@@ -34,12 +34,12 @@ typedef struct {
     uint8  confidence;
     uint32 intg;
     int16 reftof;
-} TofRawPoint;
+} tof_raw_point_t;
 
 typedef struct {
-    TofRawPoint points[TOF_LIDAR_POINT_NUM];
+    tof_raw_point_t points[TOF_LIDAR_POINT_NUM];
     uint32 timestamp;
-} TofFrame;
+} tof_frame_t;
 
 /* ── 内部状态 ── */
 static bool s_init;
@@ -49,11 +49,11 @@ static uint32  s_last_seq;       /* 追踪 fresh */
 
 static uint8  s_rx_buf[TOF_RX_BUF_SIZE];
 static int16 s_rx_idx;
-static TofRxState s_state;
+static tof_rx_state_t s_state;
 static uint8  s_preamble_cnt;
 static uint8  s_cmd;
 static uint16 s_data_len;
-static TofFrame s_frame;
+static tof_frame_t s_frame;
 
 /* ── 复位解析器 ── */
 static void reset_parser(void)
@@ -96,7 +96,7 @@ static int32 build_packet(uint8 device_addr, uint8 rcmd, uint16 offset,
 }
 
 /* ── 解析帧 ── */
-static int32 parse_frame(const uint8 *payload, int32 len, TofFrame *frame)
+static int32 parse_frame(const uint8 *payload, int32 len, tof_frame_t *frame)
 {
     const int32 per_pt = 15;
     const int32 expected = TOF_LIDAR_POINT_NUM * per_pt + 4;
@@ -104,7 +104,7 @@ static int32 parse_frame(const uint8 *payload, int32 len, TofFrame *frame)
 
     for (int32 i = 0; i < TOF_LIDAR_POINT_NUM; ++i) {
         int32 p = i * per_pt;
-        TofRawPoint *pt = &frame->points[i];
+        tof_raw_point_t *pt = &frame->points[i];
         pt->distance   = (int16)((uint16)payload[p]     | ((uint16)payload[p+1]  << 8));
         pt->noise      =         (uint16)payload[p+2]  | ((uint16)payload[p+3]  << 8);
         pt->peak       = (uint32)payload[p+4] | ((uint32)payload[p+5] << 8) | ((uint32)payload[p+6] << 16) | ((uint32)payload[p+7] << 24);
@@ -143,7 +143,7 @@ static void extract_height(void)
 static void process_data(const uint8 *payload, int32 len, uint8 rcmd)
 {
     if (rcmd == TOF_CMD_GET_DISTANCE) {
-        TofFrame temp;
+        tof_frame_t temp;
         if (parse_frame(payload, len, &temp) == 0) {
             s_frame = temp;
             extract_height();

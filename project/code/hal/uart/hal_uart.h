@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common.h"
+#include "zf_common_typedef.h"
 
 #ifdef __cplusplus
 extern "C" {

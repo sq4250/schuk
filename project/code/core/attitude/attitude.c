@@ -1,7 +1,7 @@
 #include "attitude.h"
-#include "hal_imu.h"
-#include "ekf.h"
-#include "phys_const.h"
+#include "hal/imu/hal_imu.h"
+#include "core/attitude/ekf.h"
+#include "utils/phys_const.h"
 #include <math.h>
 #include <string.h>
 
