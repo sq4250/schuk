@@ -1,0 +1,268 @@
+#include "balance.h"
+#include "hal_imu.h"
+#include "attitude.h"
+#include "height.h"
+#include "rotate_comp.h"
+#include <math.h>
+#include <stdio.h>
+
+static balance_controller_t balance_controller;
+
+void balance_init(void)
+{
+    filter_bw2_init(&balance_controller.pitch_gyro_lpf,        1000.0f, 100.0f);
+    filter_bw2_init(&balance_controller.roll_gyro_lpf,         1000.0f, 100.0f);
+    filter_lp1_init(&balance_controller.pitch_gyro_d_err_lpf,  0.1f);
+    filter_lp1_init(&balance_controller.roll_gyro_d_err_lpf,   0.1f);
+    filter_lp1_init(&balance_controller.pitch_angle_d_lpf,     0.1f);
+    filter_lp1_init(&balance_controller.roll_angle_d_lpf,      0.1f);
+    filter_lp1_init(&balance_controller.pitch_speed_lpf,       0.8f);
+    filter_lp1_init(&balance_controller.roll_speed_lpf,        0.8f);
+    filter_lp1_init(&balance_controller.pitch_speed_d_err_lpf, 0.2f);
+    filter_lp1_init(&balance_controller.roll_speed_d_err_lpf,  0.2f);
+    filter_bw2_init(&balance_controller.pitch_speed_bw2,       66.0f, 30.0f);
+    filter_bw2_init(&balance_controller.roll_speed_bw2,        66.0f, 30.0f);
+    filter_bw2_init(&balance_controller.pitch_speed_d_err_bw2, 66.0f, 3.0f);
+    filter_bw2_init(&balance_controller.roll_speed_d_err_bw2,  66.0f, 3.0f);
+    filter_bw2_init(&balance_controller.pitch_position_d_bw2,  40.0f, 5.0f);
+    filter_bw2_init(&balance_controller.roll_position_d_bw2,   40.0f, 5.0f);
+}
+
+void balance_reset(void)
+{
+    pid_reset(&balance_controller.pitch_angle_controller);
+    pid_reset(&balance_controller.pitch_gyro_controller);
+    pid_reset(&balance_controller.roll_angle_controller);
+    pid_reset(&balance_controller.roll_gyro_controller);
+    pid_reset(&balance_controller.pitch_speed_controller);
+    pid_reset(&balance_controller.roll_speed_controller);
+    pid_reset(&balance_controller.pitch_position_controller);
+    pid_reset(&balance_controller.roll_position_controller);
+
+    balance_controller.target_pitch_gyro     = 0.0f;
+    balance_controller.target_roll_gyro      = 0.0f;
+    balance_controller.target_pitch_angle    = 0.0f;
+    balance_controller.target_roll_angle     = 0.0f;
+    balance_controller.target_pitch_speed    = 0.0f;
+    balance_controller.target_roll_speed     = 0.0f;
+    balance_controller.target_pitch_position = 0.0f;
+    balance_controller.target_roll_position  = 0.0f;
+
+    balance_controller.actual_pitch_gyro     = 0.0f;
+    balance_controller.actual_roll_gyro      = 0.0f;
+    balance_controller.actual_pitch_angle    = 0.0f;
+    balance_controller.actual_roll_angle     = 0.0f;
+    balance_controller.actual_pitch_speed    = 0.0f;
+    balance_controller.actual_roll_speed     = 0.0f;
+    balance_controller.actual_pitch_position = 0.0f;
+    balance_controller.actual_roll_position  = 0.0f;
+
+    balance_controller.output_pitch_gyro = 0.0f;
+    balance_controller.output_roll_gyro  = 0.0f;
+
+    balance_controller.pitch_gyro_lpf.x1 = 0.0f;
+    balance_controller.pitch_gyro_lpf.x2 = 0.0f;
+    balance_controller.pitch_gyro_lpf.y1 = 0.0f;
+    balance_controller.pitch_gyro_lpf.y2 = 0.0f;
+    balance_controller.roll_gyro_lpf.x1  = 0.0f;
+    balance_controller.roll_gyro_lpf.x2  = 0.0f;
+    balance_controller.roll_gyro_lpf.y1  = 0.0f;
+    balance_controller.roll_gyro_lpf.y2  = 0.0f;
+
+    balance_controller.pitch_gyro_d_err_lpf.last_out  = 0.0f;
+    balance_controller.roll_gyro_d_err_lpf.last_out   = 0.0f;
+    balance_controller.pitch_angle_d_lpf.last_out     = 0.0f;
+    balance_controller.roll_angle_d_lpf.last_out      = 0.0f;
+    balance_controller.pitch_speed_lpf.last_out       = 0.0f;
+    balance_controller.roll_speed_lpf.last_out        = 0.0f;
+    balance_controller.pitch_speed_d_err_lpf.last_out = 0.0f;
+    balance_controller.roll_speed_d_err_lpf.last_out  = 0.0f;
+}
+
+void balance_control_loop(void)
+{
+    static uint16 tick_pitch_gyro     = 0;
+    static uint16 tick_roll_gyro      = 0;
+    static uint16 tick_pitch_angle    = 0;
+    static uint16 tick_roll_angle     = 0;
+    static uint16 tick_pitch_speed    = 0;
+    static uint16 tick_roll_speed     = 0;
+    static uint16 tick_pitch_position = 0;
+    static uint16 tick_roll_position  = 0;
+
+    /* ── pitch 位置环 ── */
+    if (++tick_pitch_position >= balance_controller.pitch_position_controller.param.period
+        || balance_controller.pitch_position_controller.param.period == 0)
+    {
+        tick_pitch_position = 0;
+        balance_controller.actual_pitch_position = rotate_comp_get_y();
+
+        float err   = balance_controller.target_pitch_position
+                    - balance_controller.actual_pitch_position;
+        float d_err = filter_bw2_calc(&balance_controller.pitch_position_d_bw2,
+                                      -rotate_comp_get_vy());
+
+        balance_controller.target_pitch_speed = pid_calculate(
+            &balance_controller.pitch_position_controller, err, d_err);
+    }
+
+    /* ── pitch 速度环 ── */
+    if (++tick_pitch_speed >= balance_controller.pitch_speed_controller.param.period
+        || balance_controller.pitch_speed_controller.param.period == 0)
+    {
+        tick_pitch_speed = 0;
+
+        balance_controller.actual_pitch_speed =
+            filter_bw2_calc(&balance_controller.pitch_speed_bw2,
+                            rotate_comp_get_vy())
+            * height_get_target() / 1000.0f;
+
+        float err   = balance_controller.target_pitch_speed
+                    - balance_controller.actual_pitch_speed;
+        float raw_d = err - balance_controller.pitch_speed_controller.last_error;
+        float d_err = filter_bw2_calc(&balance_controller.pitch_speed_d_err_bw2, raw_d);
+
+        balance_controller.target_pitch_angle = pid_calculate(
+            &balance_controller.pitch_speed_controller, err, d_err);
+    }
+
+    /* ── pitch 角度环 ── */
+    if (++tick_pitch_angle >= balance_controller.pitch_angle_controller.param.period
+        || balance_controller.pitch_angle_controller.param.period == 0)
+    {
+        tick_pitch_angle = 0;
+
+        imu_data_t  imu = hal_imu_read();
+        attitude_t *att = attitude_get();
+
+        balance_controller.actual_pitch_angle = att->pitch;
+        float err_angle = balance_controller.target_pitch_angle
+                        - balance_controller.actual_pitch_angle;
+        float d_err_angle = filter_lp1_calc(&balance_controller.pitch_angle_d_lpf, imu.gyro_y);
+
+        balance_controller.target_pitch_gyro = pid_calculate(
+            &balance_controller.pitch_angle_controller, err_angle, d_err_angle);
+    }
+
+    /* ── pitch 角速度环 ── */
+    if (++tick_pitch_gyro >= balance_controller.pitch_gyro_controller.param.period
+        || balance_controller.pitch_gyro_controller.param.period == 0)
+    {
+        tick_pitch_gyro = 0;
+
+        imu_data_t imu = hal_imu_read();
+        balance_controller.actual_pitch_gyro =
+            filter_bw2_calc(&balance_controller.pitch_gyro_lpf, imu.gyro_y);
+
+        float err_gyro = balance_controller.target_pitch_gyro
+                       - balance_controller.actual_pitch_gyro;
+        float raw_d_err = err_gyro - balance_controller.pitch_gyro_controller.last_error;
+        float d_err_gyro = filter_lp1_calc(&balance_controller.pitch_gyro_d_err_lpf,
+                                           raw_d_err);
+
+        balance_controller.output_pitch_gyro = pid_calculate(
+            &balance_controller.pitch_gyro_controller, err_gyro, d_err_gyro);
+    }
+
+    /* ── roll 位置环 ── */
+    if (++tick_roll_position >= balance_controller.roll_position_controller.param.period
+        || balance_controller.roll_position_controller.param.period == 0)
+    {
+        tick_roll_position = 0;
+        balance_controller.target_roll_position  = 0.7f;
+        balance_controller.actual_roll_position  = rotate_comp_get_x();
+
+        float err   = balance_controller.target_roll_position
+                    - balance_controller.actual_roll_position;
+        float d_err = filter_bw2_calc(&balance_controller.roll_position_d_bw2,
+                                      -rotate_comp_get_vx());
+
+        balance_controller.target_roll_speed = pid_calculate(
+            &balance_controller.roll_position_controller, err, d_err);
+    }
+
+    /* ── roll 速度环 ── */
+    if (++tick_roll_speed >= balance_controller.roll_speed_controller.param.period
+        || balance_controller.roll_speed_controller.param.period == 0)
+    {
+        tick_roll_speed = 0;
+
+        balance_controller.actual_roll_speed =
+            filter_bw2_calc(&balance_controller.roll_speed_bw2,
+                            rotate_comp_get_vx())
+            * height_get_target() / 1000.0f;
+
+        float err   = balance_controller.target_roll_speed
+                    - balance_controller.actual_roll_speed;
+        float raw_d = err - balance_controller.roll_speed_controller.last_error;
+        float d_err = filter_bw2_calc(&balance_controller.roll_speed_d_err_bw2, raw_d);
+
+        balance_controller.target_roll_angle = pid_calculate(
+            &balance_controller.roll_speed_controller, err, d_err);
+    }
+
+    /* ── roll 角度环 ── */
+    if (++tick_roll_angle >= balance_controller.roll_angle_controller.param.period
+        || balance_controller.roll_angle_controller.param.period == 0)
+    {
+        tick_roll_angle = 0;
+
+        imu_data_t  imu = hal_imu_read();
+        attitude_t *att = attitude_get();
+
+        balance_controller.actual_roll_angle = att->roll;
+        float err_angle = balance_controller.target_roll_angle
+                        - balance_controller.actual_roll_angle;
+        float d_err_angle = filter_lp1_calc(&balance_controller.roll_angle_d_lpf, imu.gyro_x);
+
+        balance_controller.target_roll_gyro = pid_calculate(
+            &balance_controller.roll_angle_controller, err_angle, d_err_angle);
+    }
+
+    /* ── roll 角速度环 ── */
+    if (++tick_roll_gyro >= balance_controller.roll_gyro_controller.param.period
+        || balance_controller.roll_gyro_controller.param.period == 0)
+    {
+        tick_roll_gyro = 0;
+
+        imu_data_t imu = hal_imu_read();
+        balance_controller.actual_roll_gyro =
+            filter_bw2_calc(&balance_controller.roll_gyro_lpf, imu.gyro_x);
+
+        float err_gyro = balance_controller.target_roll_gyro
+                       - balance_controller.actual_roll_gyro;
+        float raw_d_err = err_gyro - balance_controller.roll_gyro_controller.last_error;
+        float d_err_gyro = filter_lp1_calc(&balance_controller.roll_gyro_d_err_lpf,
+                                           raw_d_err);
+
+        balance_controller.output_roll_gyro = pid_calculate(
+            &balance_controller.roll_gyro_controller, err_gyro, d_err_gyro);
+    }
+}
+
+float balance_get_pitch_output(void) { return balance_controller.output_pitch_gyro; }
+float balance_get_roll_output(void)  { return balance_controller.output_roll_gyro; }
+
+void balance_freeze(void)
+{
+    pid_freeze(&balance_controller.pitch_position_controller);
+    pid_freeze(&balance_controller.pitch_speed_controller);
+    pid_freeze(&balance_controller.pitch_angle_controller);
+    pid_freeze(&balance_controller.pitch_gyro_controller);
+    pid_freeze(&balance_controller.roll_position_controller);
+    pid_freeze(&balance_controller.roll_speed_controller);
+    pid_freeze(&balance_controller.roll_angle_controller);
+    pid_freeze(&balance_controller.roll_gyro_controller);
+}
+
+void balance_thaw(void)
+{
+    pid_thaw(&balance_controller.pitch_position_controller);
+    pid_thaw(&balance_controller.pitch_speed_controller);
+    pid_thaw(&balance_controller.pitch_angle_controller);
+    pid_thaw(&balance_controller.pitch_gyro_controller);
+    pid_thaw(&balance_controller.roll_position_controller);
+    pid_thaw(&balance_controller.roll_speed_controller);
+    pid_thaw(&balance_controller.roll_angle_controller);
+    pid_thaw(&balance_controller.roll_gyro_controller);
+}
