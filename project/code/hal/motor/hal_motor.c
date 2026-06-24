@@ -1,6 +1,6 @@
 #include "hal_motor.h"
-#include "hal_tick.h"
 #include "zf_driver_pwm.h"
+#include "zf_driver_delay.h"
 
 /* ── 常量 ── */
 #define MOTOR_PWM_FREQ   50
@@ -17,7 +17,6 @@ static const pwm_channel_enum s_ch[MOTOR_COUNT] = {
 };
 
 /* ── 内部状态 ── */
-static uint32  s_arm_tick;
 static bool s_armed;
 static bool s_init;
 
@@ -32,9 +31,8 @@ static uint32 throttle_to_pulse(float t)
 /* ── 检查解锁 ── */
 static void check_arm(void)
 {
-    if (!s_armed && (hal_tick_get() - s_arm_tick >= MOTOR_ARM_MS)) {
-        s_armed = true;
-    }
+    /* 已在 hal_motor_init 中延时后解锁 */
+    (void)0;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -49,8 +47,8 @@ void hal_motor_init(void)
     for (int i = 0; i < MOTOR_COUNT; i++) {
         pwm_init(s_ch[i], MOTOR_PWM_FREQ, MOTOR_PULSE_IDLE);
     }
-    s_arm_tick = hal_tick_get();
-    s_armed = false;
+    system_delay_ms(MOTOR_ARM_MS);
+    s_armed = true;
 }
 
 void hal_motor_set(motor_t ch, float throttle)

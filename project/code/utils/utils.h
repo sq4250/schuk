@@ -53,15 +53,15 @@ static inline float utils_fp16_to_float(uint16 half)
     uint32 mantissa = half & 0x03FF;
     union
     {
-        uint32 uint32;
-        float float;
+        uint32 u32;
+        float   f32;
     } result;
 
     if (exponent == 0)
     {
         if (mantissa == 0)
         {
-            result.uint32 = sign << 31;
+            result.u32 = sign << 31;
         }
         else
         {
@@ -72,19 +72,19 @@ static inline float utils_fp16_to_float(uint16 half)
                 exponent--;
             }
             mantissa &= 0x03FF;
-            result.uint32 = (sign << 31) | ((exponent + 127 - 15) << 23) | (mantissa << 13);
+            result.u32 = (sign << 31) | ((exponent + 127 - 15) << 23) | (mantissa << 13);
         }
     }
     else if (exponent == 31)
     {
-        result.uint32 = (sign << 31) | 0x7F800000 | (mantissa << 13);
+        result.u32 = (sign << 31) | 0x7F800000 | (mantissa << 13);
     }
     else
     {
-        result.uint32 = (sign << 31) | ((exponent + 127 - 15) << 23) | (mantissa << 13);
+        result.u32 = (sign << 31) | ((exponent + 127 - 15) << 23) | (mantissa << 13);
     }
 
-    return result.float;
+    return result.f32;
 }
 
 // ============================================================================

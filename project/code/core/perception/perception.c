@@ -42,7 +42,7 @@ bool perception_update(const nav_state_t *ns) {
     float vc_fwd, vc_left;
     {
         float gr[2];
-        pixel_to_ground(gr, px, py, M, h);
+        pixel_to_ground(gr, M, px, py, h);
         vc_fwd = gr[0];  vc_left = gr[1];
     }
 
@@ -55,9 +55,9 @@ bool perception_update(const nav_state_t *ns) {
         if (vn > 1e-6f) {
             float step = (float)V_DIR_PX_STEP / vn;
             float gr_tip[2];
-            pixel_to_ground(gr_tip,
+            pixel_to_ground(gr_tip, M,
                 px + step * vis.v_dir_pixel_x,
-                py + step * vis.v_dir_pixel_y, M, h);
+                py + step * vis.v_dir_pixel_y, h);
             float d_fwd = gr_tip[0] - vc_fwd;
             float d_left = gr_tip[1] - vc_left;
             float dn = sqrtf(d_fwd * d_fwd + d_left * d_left);
@@ -77,8 +77,8 @@ bool perception_update(const nav_state_t *ns) {
     ground_to_world(&vc_north, &vc_west, vc_fwd, vc_left, yaw_est_get());
 
     const drone_world_state_t *car = world_est_get_car();
-    float drone_north = (car ? car->world_x : 0.0f) - vc_north;
-    float drone_west  = (car ? car->world_y : 0.0f) - vc_west;
+    float drone_north = (car ? car->north : 0.0f) - vc_north;
+    float drone_west  = (car ? car->west : 0.0f) - vc_west;
     world_est_set_position(drone_north, drone_west);
 
     /* 5. 圆形目标 → ground → world → tracker */
@@ -90,7 +90,7 @@ bool perception_update(const nav_state_t *ns) {
             float cx = (float)vis.circles[i].pixel_x - CAM_CX;
             float cy = (float)vis.circles[i].pixel_y - CAM_CY;
             float gr[2], c_north, c_west;
-            pixel_to_ground(gr, cx, cy, M, h);
+            pixel_to_ground(gr, M, cx, cy, h);
             ground_to_world(&c_north, &c_west, gr[0], gr[1], yaw_est_get());
             det[i].x = drone_north + c_north;
             det[i].y = drone_west  + c_west;

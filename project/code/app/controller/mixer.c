@@ -98,8 +98,8 @@ void mixer_control_loop(void)
     if (remain > 0.0f) CLAMP(y, -remain, remain);
     else               y = 0.0f;
 
-    if (limit < 0.05f && fabsf(h) > 0.01f) height_freeze();
-    else                                    height_thaw();
+    if (limit < 0.05f) height_freeze();
+    else                height_thaw();
 
     float cmd[4] = { p, r, y, h };
     float m[4];

@@ -1,6 +1,7 @@
 #include "turn.h"
 #include "hal/imu/hal_imu.h"
 #include "core/attitude/attitude.h"
+#include "config.h"
 #include <math.h>
 
 typedef struct {
@@ -15,9 +16,9 @@ static turn_controller_t turn_controller;
 
 void turn_init(void)
 {
-    filter_lp1_init(&turn_controller.turn_gyro_lpf, 0.3f);
-    filter_lp1_init(&turn_controller.turn_gyro_d_err_lpf, 0.2f);
-    filter_lp1_init(&turn_controller.turn_angle_d_lpf, 0.3f);
+    filter_lp1_init(&turn_controller.turn_gyro_lpf, TURN_GYRO_LPF);
+    filter_lp1_init(&turn_controller.turn_gyro_d_err_lpf, TURN_GYRO_D_ERR_LPF);
+    filter_lp1_init(&turn_controller.turn_angle_d_lpf, TURN_ANGLE_D_LPF);
 }
 
 void turn_reset(void)

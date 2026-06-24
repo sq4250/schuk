@@ -1,6 +1,5 @@
 #include "hal_uart.h"
 #include "zf_driver_uart.h"
-#include "hal_tick.h"
 #include "cmsis_compiler.h"
 #include "zf_common_headfile.h"
 
@@ -9,7 +8,6 @@ typedef struct {
     uint8  data[BUFFER_SIZE];
     uint16 head;
     uint16 tail;
-    uint32 last_rx_ms;
 } rx_buf_t;
 
 static volatile rx_buf_t s_rx;
@@ -22,7 +20,6 @@ void hal_uart_init(void)
 {
     s_rx.head = 0;
     s_rx.tail = 0;
-    s_rx.last_rx_ms = 0;
     uart_init(HAL_UART_INDEX, HAL_UART_BAUDRATE, HAL_UART_TX, HAL_UART_RX);
     uart_rx_interrupt(HAL_UART_INDEX, 1);
 }
@@ -36,7 +33,6 @@ void hal_uart_callback(void)
         if (s_rx.head == s_rx.tail) {
             s_rx.tail = (s_rx.tail + 1) % BUFFER_SIZE;
         }
-        s_rx.last_rx_ms = hal_tick_get();
     }
 }
 

@@ -4,7 +4,7 @@
 #include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
 #include "utils/phys_const.h"
-#include "utils/utils.h"
+#include "config.h"
 #include <math.h>
 
 typedef struct {
@@ -37,14 +37,14 @@ static bool height_read_vertical_acceleration(float *accel_mmss) {
 }
 
 void height_init(void) {
-    filter_lp1_init(&height_controller.velocity_lpf,   0.5f);
-    filter_lp1_init(&height_controller.velocity_d_lpf, 0.1f);
-    filter_lp1_init(&height_controller.height_lpf,     0.1f);
-    filter_lp1_init(&height_controller.height_d_lpf,   0.2f);
-    filter_bw2_init(&height_controller.height_d_bw2,   100.0f, 5.0f);
-    filter_bw2_init(&height_controller.velocity_bw2,   200.0f, 10.0f);
-    filter_bw2_init(&height_controller.velocity_d_bw2, 200.0f, 30.0f);
-    filter_bw2_init(&height_controller.height_bw2,     100.0f, 50.0f);
+    filter_lp1_init(&height_controller.velocity_lpf,   HGT_VEL_LPF);
+    filter_lp1_init(&height_controller.velocity_d_lpf, HGT_VEL_D_LPF);
+    filter_lp1_init(&height_controller.height_lpf,     HGT_HEIGHT_LPF);
+    filter_lp1_init(&height_controller.height_d_lpf,   HGT_HEIGHT_D_LPF);
+    filter_bw2_init(&height_controller.height_d_bw2,   HGT_HEIGHT_D_BW2_FS, HGT_HEIGHT_D_BW2_FC);
+    filter_bw2_init(&height_controller.velocity_bw2,   HGT_VEL_BW2_FS, HGT_VEL_BW2_FC);
+    filter_bw2_init(&height_controller.velocity_d_bw2, HGT_VEL_D_BW2_FS, HGT_VEL_D_BW2_FC);
+    filter_bw2_init(&height_controller.height_bw2,     HGT_HEIGHT_BW2_FS, HGT_HEIGHT_BW2_FC);
     height_controller.sensor_valid = 0U;
 }
 
@@ -69,11 +69,6 @@ static void height_control_height(void) {
         height_controller.target_velocity = 0.0f;
         return;
     }
-    if (tof.height >= HEIGHT_LIMIT_MM) {
-        height_controller.target_velocity = 0.0f;
-        return;
-    }
-
     height_controller.actual_height = filter_bw2_calc(&height_controller.height_bw2, tof.height);
     float err   = height_controller.target_height - height_controller.actual_height;
     float d_err = filter_bw2_calc(&height_controller.height_d_bw2, -vert_estimator_velocity());
@@ -114,7 +109,6 @@ void height_control_loop(void) {
 float height_get_throttle_output(void) { return height_controller.output_throttle; }
 
 void height_set_target(float target_height) {
-    CLAMP(target_height, 0.0f, HEIGHT_LIMIT_MM);
     height_controller.target_height = target_height;
 }
 

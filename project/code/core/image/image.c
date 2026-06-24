@@ -340,7 +340,7 @@ static float perimeter(vec2i16_t *pts, uint16 n) {
 }
 
 static bool detect_circle(comp_info_t *c) {
-    return (c->area >= CIRCLE_AREA_MIN && c->area <= CIRCLE_AREA_MAX &&
+    return (c->area <= CIRCLE_AREA_MAX &&
             axis_ratio(c) >= CIRCLE_AXIS_RATIO);
 }
 
@@ -412,7 +412,7 @@ static void v_direction(
         /* 边向量 & 内法向 (顺时针凸包内侧=右法向=-dy,dx) */
         int16 hx = hp[ea].pixel_x, hy = hp[ea].pixel_y;
         int32 ex = (int32)hp[eb].pixel_x - hx, ey = (int32)hp[eb].pixel_y - hy;
-        i64 el2 = (i64)ex*ex + (i64)ey*ey;
+        int64 el2 = (int64)ex*ex + (int64)ey*ey;
         if (el2 == 0) continue;
 
         float nl = sqrtf((float)(ey*ey + ex*ex));
@@ -424,7 +424,7 @@ static void v_direction(
         while (1) {
             if (j != cs && j != ce) {
                 int32 c = (int32)(g_contour[j].pixel_x - hx)*ey - (int32)(g_contour[j].pixel_y - hy)*ex;
-                float d2 = (float)((i64)c*c) / (float)el2;
+                float d2 = (float)((int64)c*c) / (float)el2;
                 if (d2 > max_d2) max_d2 = d2;
             }
             if (j == ce) break;

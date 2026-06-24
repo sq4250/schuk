@@ -1,0 +1,27 @@
+# IAR build output
+project/iar/Debug_m7_0/
+project/iar/Debug_m7_1/
+project/iar/project_config/Debug_m7_0/Exe/
+project/iar/project_config/Debug_m7_1/Exe/
+
+# IAR settings
+project/iar/settings/
+project/iar/project_config/settings/
+
+# IAR misc
+*.dep
+*.pbi
+*.pbd
+BrowseInfo/
+List/
+Obj/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo

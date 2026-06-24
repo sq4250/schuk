@@ -34,13 +34,13 @@
 #define TRACKER_REACH_DIST         10.0f
 
 /* ================================================================
- *  航向估计
+ *  航向估计 (Yaw Estimator)
  * ================================================================ */
 #define YAW_P                      0.5f
 #define BEARING_FILT_ALPHA         0.02f
 
 /* ================================================================
- *  视觉位置滤波
+ *  视觉位置滤波 (World Estimator)
  * ================================================================ */
 #define VISION_DT                  20.0f
 #define VISION_BW2_FC              5.0f
@@ -48,16 +48,41 @@
 #define VISION_AB_BETA             0.05f
 
 /* ================================================================
- *  垂直速度估计 (Kalman)
+ *  平衡控制器 (Balance Controller)
  * ================================================================ */
-#define ZVEL_Y_LIMIT            35.0f
-#define ZVEL_LOCK_TIMES         20
-#define ZVEL_LOCK_UPDATE_ALPHA  0.8f
-#define ZVEL_OFFSET_X           50.0f
-#define ZVEL_OFFSET_Y           0.0f
-#define ZVEL_OFFSET_Z           0.0f
-#define ZVEL_NOISE_VEL          0.01f
-#define ZVEL_NOISE_BIAS         0.001f
-#define ZVEL_NOISE_TOF          4.0f
-#define ZVEL_PERIOD_ACCEL        1
-#define ZVEL_PERIOD_TOF          20
+#define BAL_GYRO_BW2_FS          1000.0f
+#define BAL_GYRO_BW2_FC          100.0f
+#define BAL_GYRO_D_ERR_LPF       0.1f
+#define BAL_ANGLE_D_LPF          0.1f
+#define BAL_SPEED_LPF            0.8f
+#define BAL_SPEED_D_ERR_LPF      0.2f
+#define BAL_SPEED_BW2_FS         66.0f
+#define BAL_SPEED_BW2_FC         30.0f
+#define BAL_SPEED_D_ERR_BW2_FS   66.0f
+#define BAL_SPEED_D_ERR_BW2_FC   3.0f
+#define BAL_POS_D_BW2_FS         40.0f
+#define BAL_POS_D_BW2_FC         5.0f
+
+/* ================================================================
+ *  高度控制器 (Height Controller)
+ * ================================================================ */
+#define HGT_VEL_LPF              0.5f
+#define HGT_VEL_D_LPF            0.1f
+#define HGT_HEIGHT_LPF           0.1f
+#define HGT_HEIGHT_D_LPF         0.2f
+#define HGT_HEIGHT_D_BW2_FS      100.0f
+#define HGT_HEIGHT_D_BW2_FC      5.0f
+#define HGT_VEL_BW2_FS           200.0f
+#define HGT_VEL_BW2_FC           10.0f
+#define HGT_VEL_D_BW2_FS         200.0f
+#define HGT_VEL_D_BW2_FC         30.0f
+#define HGT_HEIGHT_BW2_FS        100.0f
+#define HGT_HEIGHT_BW2_FC        50.0f
+
+/* ================================================================
+ *  转向控制器 (Turn Controller)
+ * ================================================================ */
+#define TURN_GYRO_LPF            0.3f
+#define TURN_GYRO_D_ERR_LPF      0.2f
+#define TURN_ANGLE_D_LPF         0.3f
+

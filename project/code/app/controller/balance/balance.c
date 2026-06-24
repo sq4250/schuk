@@ -2,6 +2,7 @@
 #include "hal/imu/hal_imu.h"
 #include "core/attitude/attitude.h"
 #include "core/world_estimator/world_estimator.h"
+#include "config.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -33,22 +34,22 @@ static balance_controller_t balance_controller;
 
 void balance_init(void)
 {
-    filter_bw2_init(&balance_controller.pitch_gyro_lpf,        1000.0f, 100.0f);
-    filter_bw2_init(&balance_controller.roll_gyro_lpf,         1000.0f, 100.0f);
-    filter_lp1_init(&balance_controller.pitch_gyro_d_err_lpf,  0.1f);
-    filter_lp1_init(&balance_controller.roll_gyro_d_err_lpf,   0.1f);
-    filter_lp1_init(&balance_controller.pitch_angle_d_lpf,     0.1f);
-    filter_lp1_init(&balance_controller.roll_angle_d_lpf,      0.1f);
-    filter_lp1_init(&balance_controller.pitch_speed_lpf,       0.8f);
-    filter_lp1_init(&balance_controller.roll_speed_lpf,        0.8f);
-    filter_lp1_init(&balance_controller.pitch_speed_d_err_lpf, 0.2f);
-    filter_lp1_init(&balance_controller.roll_speed_d_err_lpf,  0.2f);
-    filter_bw2_init(&balance_controller.pitch_speed_bw2,       66.0f, 30.0f);
-    filter_bw2_init(&balance_controller.roll_speed_bw2,        66.0f, 30.0f);
-    filter_bw2_init(&balance_controller.pitch_speed_d_err_bw2, 66.0f, 3.0f);
-    filter_bw2_init(&balance_controller.roll_speed_d_err_bw2,  66.0f, 3.0f);
-    filter_bw2_init(&balance_controller.pitch_position_d_bw2,  40.0f, 5.0f);
-    filter_bw2_init(&balance_controller.roll_position_d_bw2,   40.0f, 5.0f);
+    filter_bw2_init(&balance_controller.pitch_gyro_lpf,        BAL_GYRO_BW2_FS, BAL_GYRO_BW2_FC);
+    filter_bw2_init(&balance_controller.roll_gyro_lpf,         BAL_GYRO_BW2_FS, BAL_GYRO_BW2_FC);
+    filter_lp1_init(&balance_controller.pitch_gyro_d_err_lpf,  BAL_GYRO_D_ERR_LPF);
+    filter_lp1_init(&balance_controller.roll_gyro_d_err_lpf,   BAL_GYRO_D_ERR_LPF);
+    filter_lp1_init(&balance_controller.pitch_angle_d_lpf,     BAL_ANGLE_D_LPF);
+    filter_lp1_init(&balance_controller.roll_angle_d_lpf,      BAL_ANGLE_D_LPF);
+    filter_lp1_init(&balance_controller.pitch_speed_lpf,       BAL_SPEED_LPF);
+    filter_lp1_init(&balance_controller.roll_speed_lpf,        BAL_SPEED_LPF);
+    filter_lp1_init(&balance_controller.pitch_speed_d_err_lpf, BAL_SPEED_D_ERR_LPF);
+    filter_lp1_init(&balance_controller.roll_speed_d_err_lpf,  BAL_SPEED_D_ERR_LPF);
+    filter_bw2_init(&balance_controller.pitch_speed_bw2,       BAL_SPEED_BW2_FS, BAL_SPEED_BW2_FC);
+    filter_bw2_init(&balance_controller.roll_speed_bw2,        BAL_SPEED_BW2_FS, BAL_SPEED_BW2_FC);
+    filter_bw2_init(&balance_controller.pitch_speed_d_err_bw2, BAL_SPEED_D_ERR_BW2_FS, BAL_SPEED_D_ERR_BW2_FC);
+    filter_bw2_init(&balance_controller.roll_speed_d_err_bw2,  BAL_SPEED_D_ERR_BW2_FS, BAL_SPEED_D_ERR_BW2_FC);
+    filter_bw2_init(&balance_controller.pitch_position_d_bw2,  BAL_POS_D_BW2_FS, BAL_POS_D_BW2_FC);
+    filter_bw2_init(&balance_controller.roll_position_d_bw2,   BAL_POS_D_BW2_FS, BAL_POS_D_BW2_FC);
 }
 
 void balance_reset(void)
@@ -120,12 +121,12 @@ void balance_control_loop(void)
         tick_pitch_position = 0;
 
         const drone_world_state_t *dw = world_est_get();
-        balance_controller.actual_pitch_position = dw->world_x;
+        balance_controller.actual_pitch_position = dw->north;
 
         float err   = balance_controller.target_pitch_position
                     - balance_controller.actual_pitch_position;
         float d_err = filter_bw2_calc(&balance_controller.pitch_position_d_bw2,
-                                      -dw->world_vx);
+                                      -dw->vn);
 
         balance_controller.target_pitch_speed = pid_calculate(
             &balance_controller.pitch_position_controller, err, d_err);
@@ -139,7 +140,7 @@ void balance_control_loop(void)
 
         const drone_world_state_t *dw = world_est_get();
         balance_controller.actual_pitch_speed =
-            filter_bw2_calc(&balance_controller.pitch_speed_bw2, dw->world_vx);
+            filter_bw2_calc(&balance_controller.pitch_speed_bw2, dw->vn);
 
         float err   = balance_controller.target_pitch_speed
                     - balance_controller.actual_pitch_speed;
@@ -196,12 +197,12 @@ void balance_control_loop(void)
 
         const drone_world_state_t *dw = world_est_get();
         balance_controller.target_roll_position  = 0.0f;
-        balance_controller.actual_roll_position  = dw->world_y;
+        balance_controller.actual_roll_position  = dw->west;
 
         float err   = balance_controller.target_roll_position
                     - balance_controller.actual_roll_position;
         float d_err = filter_bw2_calc(&balance_controller.roll_position_d_bw2,
-                                      -dw->world_vy);
+                                      -dw->vw);
 
         balance_controller.target_roll_speed = pid_calculate(
             &balance_controller.roll_position_controller, err, d_err);
@@ -215,7 +216,7 @@ void balance_control_loop(void)
 
         const drone_world_state_t *dw = world_est_get();
         balance_controller.actual_roll_speed =
-            filter_bw2_calc(&balance_controller.roll_speed_bw2, dw->world_vy);
+            filter_bw2_calc(&balance_controller.roll_speed_bw2, dw->vw);
 
         float err   = balance_controller.target_roll_speed
                     - balance_controller.actual_roll_speed;

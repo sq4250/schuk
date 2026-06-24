@@ -4,7 +4,7 @@
 #include <math.h>
 
 typedef struct {
-    float world_x, world_y;
+    float north, west;
     bool active;
     uint8  keep_alive;
     uint8  id;
@@ -13,7 +13,6 @@ typedef struct {
 
 static track_point_t pts[TRACKER_MAX_POINTS];
 static uint8 next_id;
-static bool changed;
 
 static float dist_sq(float x1, float y1, float x2, float y2) {
     float dx = x1 - x2, dy = y1 - y2;
@@ -23,7 +22,6 @@ static float dist_sq(float x1, float y1, float x2, float y2) {
 void tracker_init(void) {
     memset(pts, 0, sizeof(pts));
     next_id = 1;
-    changed = false;
 }
 
 void tracker_update(const vec2f_t *detections, uint8 n) {
@@ -62,7 +60,6 @@ void tracker_update(const vec2f_t *detections, uint8 n) {
                 pts[j].id = next_id++;
                 pts[j].reached = false;
                 if (next_id == 0) next_id = 1;
-                changed = true;
                 break;
             }
         }
@@ -73,7 +70,7 @@ void tracker_update(const vec2f_t *detections, uint8 n) {
         if (pts[j].reached && pts[j].keep_alive > TRACKER_KEEP_ALIVE_FAST)
             pts[j].keep_alive = (uint8)TRACKER_KEEP_ALIVE_FAST;
         if (pts[j].keep_alive > 0) pts[j].keep_alive--;
-        if (pts[j].keep_alive == 0) { pts[j].active = false; changed = true; }
+        if (pts[j].keep_alive == 0) { pts[j].active = false; }
     }
 }
 

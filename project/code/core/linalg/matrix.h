@@ -20,6 +20,17 @@
     ARM_MATH_DECOMPOSITION_FAILURE   = -7         /**< Decomposition Failed */
   } arm_status;
 
+/* ── mat_t 快捷类型 ── */
+typedef struct {
+    uint16_t rows;
+    uint16_t cols;
+    float   *data;
+} mat_t;
+
+static inline void mat_init(mat_t *m, uint16_t rows, uint16_t cols, float *data) {
+    m->rows = rows; m->cols = cols; m->data = data;
+}
+
 #define ELEM(A,ROW,COL) &((A)->pData[(A)->numCols* (ROW) + (COL)])
 
 
@@ -164,3 +175,43 @@ arm_status arm_mat_trans_f32(
   arm_status arm_mat_inverse_f32(
   const arm_matrix_instance_f32 * src,
   arm_matrix_instance_f32 * dst);
+
+/* ── mat_t → CMSIS-DSP 内联封装 ── */
+
+static inline arm_status mat_add(const mat_t *A, const mat_t *B, mat_t *C) {
+    arm_matrix_instance_f32 mA, mB, mC;
+    arm_mat_init_f32(&mA, A->rows, A->cols, A->data);
+    arm_mat_init_f32(&mB, B->rows, B->cols, B->data);
+    arm_mat_init_f32(&mC, C->rows, C->cols, C->data);
+    return arm_mat_add_f32(&mA, &mB, &mC);
+}
+
+static inline arm_status mat_sub(const mat_t *A, const mat_t *B, mat_t *C) {
+    arm_matrix_instance_f32 mA, mB, mC;
+    arm_mat_init_f32(&mA, A->rows, A->cols, A->data);
+    arm_mat_init_f32(&mB, B->rows, B->cols, B->data);
+    arm_mat_init_f32(&mC, C->rows, C->cols, C->data);
+    return arm_mat_sub_f32(&mA, &mB, &mC);
+}
+
+static inline arm_status mat_mul(const mat_t *A, const mat_t *B, mat_t *C) {
+    arm_matrix_instance_f32 mA, mB, mC;
+    arm_mat_init_f32(&mA, A->rows, A->cols, A->data);
+    arm_mat_init_f32(&mB, B->rows, B->cols, B->data);
+    arm_mat_init_f32(&mC, C->rows, C->cols, C->data);
+    return arm_mat_mult_f32(&mA, &mB, &mC);
+}
+
+static inline arm_status mat_trans(const mat_t *A, mat_t *B) {
+    arm_matrix_instance_f32 mA, mB;
+    arm_mat_init_f32(&mA, A->rows, A->cols, A->data);
+    arm_mat_init_f32(&mB, B->rows, B->cols, B->data);
+    return arm_mat_trans_f32(&mA, &mB);
+}
+
+static inline arm_status mat_inv(const mat_t *A, mat_t *B) {
+    arm_matrix_instance_f32 mA, mB;
+    arm_mat_init_f32(&mA, A->rows, A->cols, A->data);
+    arm_mat_init_f32(&mB, B->rows, B->cols, B->data);
+    return arm_mat_inverse_f32(&mA, &mB);
+}

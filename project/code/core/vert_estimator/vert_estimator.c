@@ -3,9 +3,26 @@
 #include "core/filter/filter.h"
 #include "hal/tof/hal_tof.h"
 #include "utils/phys_const.h"
-#include "config.h"
 #include <math.h>
 #include <string.h>
+
+#define ZVEL_Y_LIMIT            35.0f
+#define ZVEL_LOCK_TIMES         20
+#define ZVEL_LOCK_UPDATE_ALPHA  0.8f
+#define ZVEL_OFFSET_X           50.0f
+#define ZVEL_OFFSET_Y           0.0f
+#define ZVEL_OFFSET_Z           0.0f
+#define ZVEL_NOISE_VEL          0.01f
+#define ZVEL_NOISE_BIAS         0.001f
+#define ZVEL_NOISE_TOF          4.0f
+#define ZVEL_PERIOD_ACCEL        1
+#define ZVEL_PERIOD_TOF          20
+#define ZVEL_INIT_P_POS         100.0f
+#define ZVEL_INIT_P_VEL         100.0f
+#define ZVEL_INIT_P_BIAS        1.0f
+#define ZVEL_ACCEL_SCALE        1000.0f
+#define ZVEL_PROCESS_NOISE      0.01f
+#define ZVEL_TOF_FC             10.0f
 
 typedef struct {
     float pos, vel, bias;
@@ -24,11 +41,11 @@ static void predict(void) {
     float r = att->roll * DEG_TO_RAD_F, p = att->pitch * DEG_TO_RAD_F;
     float cr = cosf(r), sr = sinf(r), cp = cosf(p), sp = sinf(p);
 
-    float dt  = (float)s.pa * 0.001f;
+    float dt  = (float)s.pa * LOOP_DT_1KHZ;
     float dt2 = dt * dt;
     float h   = 0.5f * dt2;
 
-    float az = ((-sp * imu.accel_x + sr * cp * imu.accel_y + cr * cp * imu.accel_z) * 1000.0f) - s.bias;
+    float az = ((-sp * imu.accel_x + sr * cp * imu.accel_y + cr * cp * imu.accel_z) * ZVEL_ACCEL_SCALE) - s.bias;
     s.pos += s.vel * dt + 0.5f * az * dt2;
     s.vel += az * dt;
 
@@ -38,7 +55,7 @@ static void predict(void) {
     float a4 = s.p[4] - dt * s.p[5];
     float a5 = s.p[5] - dt * s.p[8];
 
-    s.p[0] = a0 + dt * a1 - h * a2 + 0.01f * s.nv * dt2 * dt2;
+    s.p[0] = a0 + dt * a1 - h * a2 + ZVEL_PROCESS_NOISE * s.nv * dt2 * dt2;
     s.p[1] = a1 - dt * a2;
     s.p[2] = a2;
     s.p[3] = s.p[1];
@@ -75,11 +92,11 @@ static void correct(void) {
 
 void vert_estimator_init(float nv, float nb, float nt, uint16 pa, uint16 pt) {
     memset(&s, 0, sizeof(s));
-    s.p[0] = 100.0f; s.p[4] = 100.0f; s.p[8] = 1.0f;
+    s.p[0] = ZVEL_INIT_P_POS; s.p[4] = ZVEL_INIT_P_VEL; s.p[8] = ZVEL_INIT_P_BIAS;
     s.nv = nv; s.nb = nb; s.nt = nt;
     s.pa = pa ? pa : 1; s.pt = pt;
     s.ox = ZVEL_OFFSET_X; s.oy = ZVEL_OFFSET_Y; s.oz = ZVEL_OFFSET_Z;
-    filter_bw2_init(&s.lpf, 1000.0f / (float)s.pt, 10.0f);
+    filter_bw2_init(&s.lpf, 1000.0f / (float)s.pt, ZVEL_TOF_FC);
 }
 
 void vert_estimator_tick(void) {

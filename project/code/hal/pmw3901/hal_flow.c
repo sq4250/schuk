@@ -128,7 +128,7 @@ static void snapshot(pmw3901_t *s)
  * ═══════════════════════════════════════════════════════ */
 
 void hal_flow_init(spi_index_enum    spi,
-                   spi_sck_pin_enum  sck,
+                   spi_clk_pin_enum  sck,
                    spi_mosi_pin_enum mosi,
                    spi_miso_pin_enum miso,
                    gpio_pin_enum     cs)

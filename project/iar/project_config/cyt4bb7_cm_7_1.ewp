@@ -172,11 +172,11 @@
                 </option>
                 <option>
                     <name>GenLocaleTags</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>GenLocaleDisplayOnly</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>DSPExtension</name>
@@ -278,15 +278,15 @@
                 </option>
                 <option>
                     <name>CCDiagRemark</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCDiagWarning</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCDiagError</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCObjPrefix</name>
@@ -315,7 +315,7 @@
                 </option>
                 <option>
                     <name>IExtraOptions</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCLangConformance</name>
@@ -351,7 +351,7 @@
                 </option>
                 <option>
                     <name>PreInclude</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CCIncludePath2</name>
@@ -374,6 +374,28 @@
                     <state>$PROJ_DIR$\..\..\..\libraries\zf_components</state>
                     <state>$PROJ_DIR$\..\..\user</state>
                     <state>$PROJ_DIR$\..\..\code</state>
+                    <state>$PROJ_DIR$\..\..\code\app\controller</state>
+                    <state>$PROJ_DIR$\..\..\code\app\controller\balance</state>
+                    <state>$PROJ_DIR$\..\..\code\app\controller\height</state>
+                    <state>$PROJ_DIR$\..\..\code\app\controller\turn</state>
+                    <state>$PROJ_DIR$\..\..\code\app\state</state>
+                    <state>$PROJ_DIR$\..\..\code\app\tasks</state>
+                    <state>$PROJ_DIR$\..\..\code\core\attitude</state>
+                    <state>$PROJ_DIR$\..\..\code\core\filter</state>
+                    <state>$PROJ_DIR$\..\..\code\core\image</state>
+                    <state>$PROJ_DIR$\..\..\code\core\linalg</state>
+                    <state>$PROJ_DIR$\..\..\code\core\perception</state>
+                    <state>$PROJ_DIR$\..\..\code\core\pid</state>
+                    <state>$PROJ_DIR$\..\..\code\core\vert_estimator</state>
+                    <state>$PROJ_DIR$\..\..\code\core\world_estimator</state>
+                    <state>$PROJ_DIR$\..\..\code\core\yaw_estimator</state>
+                    <state>$PROJ_DIR$\..\..\code\hal\imu</state>
+                    <state>$PROJ_DIR$\..\..\code\hal\motor</state>
+                    <state>$PROJ_DIR$\..\..\code\hal\pmw3901</state>
+                    <state>$PROJ_DIR$\..\..\code\hal\tof</state>
+                    <state>$PROJ_DIR$\..\..\code\hal\uart</state>
+                    <state>$PROJ_DIR$\..\..\code\mid</state>
+                    <state>$PROJ_DIR$\..\..\code\utils</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -533,15 +555,15 @@
                 </option>
                 <option>
                     <name>AWarnOne</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AWarnRange1</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AWarnRange2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>ADebug</name>
@@ -553,7 +575,7 @@
                 </option>
                 <option>
                     <name>ADefines</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AList</name>
@@ -645,7 +667,7 @@
                 </option>
                 <option>
                     <name>AUserIncludes</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AExtraOptionsCheckV2</name>
@@ -653,7 +675,7 @@
                 </option>
                 <option>
                     <name>AExtraOptionsV2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>AsmNoLiteralPool</name>
@@ -661,7 +683,7 @@
                 </option>
                 <option>
                     <name>PreInclude</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>A_32_64Device</name>
@@ -703,8 +725,8 @@
             <name>CUSTOM</name>
             <archiveVersion>3</archiveVersion>
             <data>
-                <extensions></extensions>
-                <cmdline></cmdline>
+                <extensions />
+                <cmdline />
                 <hasPrio>1</hasPrio>
                 <buildSequence>inputOutputBased</buildSequence>
             </data>
@@ -734,27 +756,27 @@
                 </option>
                 <option>
                     <name>IlinkKeepSymbols</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinaryFile</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinarySymbol</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinarySegment</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinaryAlign</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkDefines</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkConfigDefines</name>
@@ -795,7 +817,7 @@
                 </option>
                 <option>
                     <name>IlinkIcfFileSlave</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkEnableRemarks</name>
@@ -803,19 +825,19 @@
                 </option>
                 <option>
                     <name>IlinkSuppressDiags</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkTreatAsRem</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkTreatAsWarn</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkTreatAsErr</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkWarningsAreErrors</name>
@@ -827,7 +849,7 @@
                 </option>
                 <option>
                     <name>IlinkExtraOptions</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkLowLevelInterfaceSlave</name>
@@ -976,11 +998,11 @@
                 </option>
                 <option>
                     <name>IlinkStackControlFile</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkStackCallGraphFile</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>CrcAlgorithm</name>
@@ -1002,7 +1024,7 @@
                 </option>
                 <option>
                     <name>IlinkIcfFile_AltDefault</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkEncInput</name>
@@ -1034,19 +1056,19 @@
                 </option>
                 <option>
                     <name>IlinkRawBinaryFile2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinarySymbol2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinarySegment2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkRawBinaryAlign2</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkLogCrtRoutineSelection</name>
@@ -1074,7 +1096,7 @@
                 </option>
                 <option>
                     <name>IlinkWrapperFile</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IlinkProcessor</name>
@@ -1095,7 +1117,7 @@
                 <debug>1</debug>
                 <option>
                     <name>IarchiveInputs</name>
-                    <state></state>
+                    <state />
                 </option>
                 <option>
                     <name>IarchiveOverride</name>
@@ -1118,6 +1140,264 @@
         <file>
             <name>$PROJ_DIR$\..\..\code\本文件夹作用.txt</name>
         </file>
+        <file>
+            <name>$PROJ_DIR$\..\..\code\config.h</name>
+        </file>
+        <file>
+            <name>$PROJ_DIR$\..\..\code\types.h</name>
+        </file>
+        <group>
+            <name>app</name>
+            <group>
+                <name>controller</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\controller\mixer.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\controller\mixer.h</name>
+                </file>
+                <group>
+                    <name>balance</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\app\controller\balance\balance.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\app\controller\balance\balance.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>height</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\app\controller\height\height.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\app\controller\height\height.h</name>
+                    </file>
+                </group>
+                <group>
+                    <name>turn</name>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\app\controller\turn\turn.c</name>
+                    </file>
+                    <file>
+                        <name>$PROJ_DIR$\..\..\code\app\controller\turn\turn.h</name>
+                    </file>
+                </group>
+            </group>
+            <group>
+                <name>state</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\state\state.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\state\state.h</name>
+                </file>
+            </group>
+            <group>
+                <name>tasks</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\tasks\tasks.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\tasks\tasks.h</name>
+                </file>
+            </group>
+        </group>
+        <group>
+            <name>core</name>
+            <group>
+                <name>attitude</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\attitude\attitude.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\attitude\attitude.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\attitude\ekf.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\attitude\ekf.h</name>
+                </file>
+            </group>
+            <group>
+                <name>filter</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\filter\filter.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\filter\filter.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\filter\td.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\filter\td.h</name>
+                </file>
+            </group>
+            <group>
+                <name>image</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\image\image.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\image\image.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\image\projection.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\image\projection.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\image\tracker.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\image\tracker.h</name>
+                </file>
+            </group>
+            <group>
+                <name>linalg</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\linalg\linalg.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\linalg\linalg.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\linalg\matrix.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\linalg\matrix.h</name>
+                </file>
+            </group>
+            <group>
+                <name>perception</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\perception\perception.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\perception\perception.h</name>
+                </file>
+            </group>
+            <group>
+                <name>pid</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\pid\pid.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\pid\pid.h</name>
+                </file>
+            </group>
+            <group>
+                <name>vert_estimator</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\vert_estimator\vert_estimator.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\vert_estimator\vert_estimator.h</name>
+                </file>
+            </group>
+            <group>
+                <name>world_estimator</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\world_estimator\world_estimator.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\world_estimator\world_estimator.h</name>
+                </file>
+            </group>
+            <group>
+                <name>yaw_estimator</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\yaw_estimator\yaw_estimator.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\yaw_estimator\yaw_estimator.h</name>
+                </file>
+            </group>
+        </group>
+        <group>
+            <name>hal</name>
+            <group>
+                <name>imu</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\imu\hal_imu.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\imu\hal_imu.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\imu\imu_660ra.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\imu\imu_660rb.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\imu\imu_660rc.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\imu\imu_660rc_sflp.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\imu\imu_driver.h</name>
+                </file>
+            </group>
+            <group>
+                <name>motor</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\motor\hal_motor.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\motor\hal_motor.h</name>
+                </file>
+            </group>
+            <group>
+                <name>pmw3901</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\pmw3901\hal_flow.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\pmw3901\hal_flow.h</name>
+                </file>
+            </group>
+            <group>
+                <name>tof</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\tof\hal_tof.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\tof\hal_tof.h</name>
+                </file>
+            </group>
+            <group>
+                <name>uart</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\uart\hal_uart.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\uart\hal_uart.h</name>
+                </file>
+            </group>
+        </group>
+        <group>
+            <name>mid</name>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\mid\ipc.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\mid\ipc.h</name>
+            </file>
+        </group>
+        <group>
+            <name>utils</name>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\utils\phys_const.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\utils\utils.h</name>
+            </file>
+        </group>
     </group>
     <group>
         <name>doc</name>

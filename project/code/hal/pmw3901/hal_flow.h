@@ -16,7 +16,7 @@ typedef struct {
 extern "C" {
 #endif
 
-void        hal_flow_init(spi_index_enum spi, spi_sck_pin_enum sck,
+void        hal_flow_init(spi_index_enum spi, spi_clk_pin_enum sck,
                           spi_mosi_pin_enum mosi, spi_miso_pin_enum miso,
                           gpio_pin_enum cs);
 void        hal_flow_update(void);

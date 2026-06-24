@@ -1,5 +1,4 @@
 #include "tasks.h"
-#include "config.h"
 #include "app/state/state.h"
 #include "hal/imu/hal_imu.h"
 #include "hal/motor/hal_motor.h"
@@ -18,8 +17,7 @@ void tasks_init(void) {
     hal_uart_init();
 
     attitude_init();
-    vert_estimator_init(ZVEL_NOISE_VEL, ZVEL_NOISE_BIAS, ZVEL_NOISE_TOF,
-                        ZVEL_PERIOD_ACCEL, ZVEL_PERIOD_TOF);
+    vert_estimator_init(0.01f, 0.001f, 4.0f, 1, 20);
     perception_init();
     mixer_init();
 
