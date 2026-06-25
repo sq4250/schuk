@@ -23,57 +23,57 @@ float gcs_param[GCS_PARAM_COUNT];
 
 static const float s_default[GCS_PARAM_COUNT] = {
     /*  0-5: 平衡-角速度环 (FS=1000/period) */
-    100.0f,    /*  0: BAL_GYRO_BW2_FC        */
-    16.0f,     /*  1: BAL_GYRO_D_ERR_BW2_FC  */
-    3.0f,      /*  2: BAL_GYRO_KP            */
-    0.3f,      /*  3: BAL_GYRO_KI            */
-    0.02f,     /*  4: BAL_GYRO_KD            */
+    499.0f,      /*  0: BAL_GYRO_BW2_FC        */
+    499.0f,      /*  1: BAL_GYRO_D_ERR_BW2_FC  */
+    0.0f,      /*  2: BAL_GYRO_KP            */
+    0.0f,      /*  3: BAL_GYRO_KI            */
+    0.0f,      /*  4: BAL_GYRO_KD            */
     1.0f,      /*  5: BAL_GYRO_PERIOD         */
     /*  6-10: 平衡-角度环 */
-    16.0f,     /*  6: BAL_ANGLE_D_BW2_FC     */
-    5.0f,      /*  7: BAL_ANGLE_KP           */
+    99.0f,      /*  6: BAL_ANGLE_D_BW2_FC     */
+    0.0f,      /*  7: BAL_ANGLE_KP           */
     0.0f,      /*  8: BAL_ANGLE_KI           */
-    0.05f,     /*  9: BAL_ANGLE_KD           */
-    1.0f,      /* 10: BAL_ANGLE_PERIOD        */
+    0.0f,      /*  9: BAL_ANGLE_KD           */
+    5.0f,     /* 10: BAL_ANGLE_PERIOD 5ms      */
     /* 11-16: 平衡-速度环 */
-    30.0f,     /* 11: BAL_SPEED_BW2_FC       */
-    3.0f,      /* 12: BAL_SPEED_D_ERR_BW2_FC */
-    0.9f,      /* 13: BAL_SPEED_KP           */
+    25.0f,      /* 11: BAL_SPEED_BW2_FC       */
+    25.0f,      /* 12: BAL_SPEED_D_ERR_BW2_FC */
+    0.0f,      /* 13: BAL_SPEED_KP           */
     0.0f,      /* 14: BAL_SPEED_KI           */
-    0.009f,    /* 15: BAL_SPEED_KD           */
-    15.0f,     /* 16: BAL_SPEED_PERIOD        */
+    0.0f,      /* 15: BAL_SPEED_KD           */
+    20.0f,     /* 16: BAL_SPEED_PERIOD        */
     /* 17-21: 平衡-位置环 */
-    5.0f,      /* 17: BAL_POS_D_BW2_FC       */
+    12.0f,      /* 17: BAL_POS_D_BW2_FC       */
     0.0f,      /* 18: BAL_POS_KP             */
     0.0f,      /* 19: BAL_POS_KI             */
     0.0f,      /* 20: BAL_POS_KD             */
-    30.0f,     /* 21: BAL_POS_PERIOD          */
+    40.0f,     /* 21: BAL_POS_PERIOD          */
     /* 22-27: 高度-高度环 */
-    50.0f,     /* 22: HGT_HEIGHT_BW2_FC      */
-    5.0f,      /* 23: HGT_HEIGHT_D_BW2_FC    */
-    0.003f,    /* 24: HGT_HEIGHT_KP          */
-    0.0005f,   /* 25: HGT_HEIGHT_KI          */
-    0.002f,    /* 26: HGT_HEIGHT_KD          */
+    15.0f,      /* 22: HGT_HEIGHT_BW2_FC      */
+    15.0f,      /* 23: HGT_HEIGHT_D_BW2_FC    */
+    0.0f,      /* 24: HGT_HEIGHT_KP          */
+    0.0f,      /* 25: HGT_HEIGHT_KI          */
+    0.0f,      /* 26: HGT_HEIGHT_KD          */
     33.0f,     /* 27: HGT_HEIGHT_PERIOD       */
     /* 28-33: 高度-速度环 */
-    10.0f,     /* 28: HGT_VEL_BW2_FC         */
-    30.0f,     /* 29: HGT_VEL_D_BW2_FC       */
-    0.9f,      /* 30: HGT_VEL_KP             */
+    99.0f,      /* 28: HGT_VEL_BW2_FC         */
+    99.0f,      /* 29: HGT_VEL_D_BW2_FC       */
+    0.0f,      /* 30: HGT_VEL_KP             */
     0.0f,      /* 31: HGT_VEL_KI             */
-    0.009f,    /* 32: HGT_VEL_KD             */
+    0.0f,      /* 32: HGT_VEL_KD             */
     5.0f,      /* 33: HGT_VEL_PERIOD          */
     /* 34-38: 转向-角度环 */
-    48.0f,     /* 34: TURN_ANGLE_D_BW2_FC    */
-    5.0f,      /* 35: TURN_ANGLE_KP          */
+    99.0f,      /* 34: TURN_ANGLE_D_BW2_FC    */
+    0.0f,      /* 35: TURN_ANGLE_KP          */
     0.0f,      /* 36: TURN_ANGLE_KI          */
-    0.05f,     /* 37: TURN_ANGLE_KD          */
+    0.0f,      /* 37: TURN_ANGLE_KD          */
     5.0f,      /* 38: TURN_ANGLE_PERIOD       */
     /* 39-44: 转向-角速度环 */
-    48.0f,     /* 39: TURN_GYRO_BW2_FC       */
-    32.0f,     /* 40: TURN_GYRO_D_ERR_BW2_FC */
-    3.0f,      /* 41: TURN_GYRO_KP           */
-    0.3f,      /* 42: TURN_GYRO_KI           */
-    0.02f,     /* 43: TURN_GYRO_KD           */
+    499.0f,      /* 39: TURN_GYRO_BW2_FC       */
+    499.0f,      /* 40: TURN_GYRO_D_ERR_BW2_FC */
+    0.0f,      /* 41: TURN_GYRO_KP           */
+    0.0f,      /* 42: TURN_GYRO_KI           */
+    0.0f,      /* 43: TURN_GYRO_KD           */
     1.0f,      /* 44: TURN_GYRO_PERIOD        */
     /* 45-51: 相机 */
     0.7933f,   /* 45: CAM_K_DEG_PER_PIX      */

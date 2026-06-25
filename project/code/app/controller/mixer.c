@@ -23,7 +23,7 @@ void mix_hover(float duty) {
 
 void mix_init(void) { bal_init(); trn_init(); hgt_init(); m.hover = m.disarm = 0.f; m.armed = state_get_flag(); }
 
-void mix_loop(void) {
+void mix_loop(const imu_data_t *imu) {
     uint8 en = state_get_flag();
     if (!en) {
         if (m.armed) { bal_reset(); trn_reset(); hgt_reset(); m.armed = 0; }
@@ -32,9 +32,9 @@ void mix_loop(void) {
     }
     if (!m.armed) { bal_reset(); trn_reset(); hgt_reset(); m.armed = 1; }
 
-    bal_loop(); trn_loop(); hgt_loop();
+    bal_loop(imu); trn_loop(imu); hgt_loop(imu);
 
-    float p = bal_pitch(), r = bal_roll(), y = trn_out(), hgt = hgt_out();
+    float p = -bal_pitch(), r = -bal_roll(), y = trn_out(), hgt = hgt_out();
     float base = m.hover, limit = headroom(base);
     float bal = fabsf(p) + fabsf(r);
 

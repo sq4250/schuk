@@ -1,5 +1,5 @@
 #include "attitude.h"
-#include "hal/imu/hal_imu.h"
+#include "zf_driver_delay.h"
 #include "core/attitude/ekf.h"
 #include "utils/phys_const.h"
 #include <math.h>
@@ -13,7 +13,7 @@ static void q2e(const float *q, float *r, float *p, float *y)
 {
     float q0 = q[0], q1 = q[1], q2 = q[2], q3 = q[3];
     *r = RAD_TO_DEG_F * atan2f(q0*q1 + q2*q3, 0.5f - q1*q1 - q2*q2);
-    *p = RAD_TO_DEG_F * asinf(-2.0f * (q1*q3 - q0*q2));
+    *p = RAD_TO_DEG_F * asinf( 2.0f * (q1*q3 - q0*q2));   /* NWU: nose up = + */
     *y = RAD_TO_DEG_F * atan2f(q1*q2 + q0*q3, 0.5f - q2*q2 - q3*q3);
 }
 
@@ -24,15 +24,42 @@ attitude_t *attitude_get(void)
 
 void attitude_init(void)
 {
-    memset(&s_att, 0, sizeof(s_att));
     s_att.q[0] = 1.0f;
     s_hw_quat = hal_imu_has_quat();
-    if (!s_hw_quat) {
-        ekf_init(&s_ekf, 0.001f, 5.0f, 20.0f, 100.0f);
+    if (s_hw_quat) return;
+
+    /* 静止采零偏 + 首帧加速度 → 初始姿态 */
+    imu_data_t imu = {0};
+    float sum_gx = 0, sum_gy = 0, sum_gz = 0;
+    int   n = 0;
+    for (int i = 0; i < 100; i++) {
+        imu = hal_imu_read();
+        if (imu.ok) {
+            sum_gx += imu.gyro_x; sum_gy += imu.gyro_y; sum_gz += imu.gyro_z;
+            n++;
+        }
+        system_delay_ms(5);
+    }
+    if (imu.ok) {
+        float ax = imu.accel_x, ay = imu.accel_y, az = imu.accel_z;
+        float r = atan2f(-ay, az), p = atan2f(ax, sqrtf(ay*ay + az*az));
+        float cr = cosf(0.5f*r), sr = sinf(0.5f*r);
+        float cp = cosf(0.5f*p), sp = sinf(0.5f*p);
+        s_att.q[0] = cr*cp; s_att.q[1] = sr*cp;
+        s_att.q[2] = cr*sp; s_att.q[3] = -sr*sp;
+    }
+
+    ekf_init(&s_ekf, 0.001f, 5.0f, 20.0f, 100.0f);
+    memcpy(s_ekf.q, s_att.q, sizeof(s_att.q));
+    for (int i = 0; i < 4; i++) s_ekf.P[i*6+i] = 1.0f;
+    if (n > 0) {
+        s_ekf.bias[0] = sum_gx / (float)n * DEG_TO_RAD_F;
+        s_ekf.bias[1] = sum_gy / (float)n * DEG_TO_RAD_F;
+        s_ekf.bias[2] = sum_gz / (float)n * DEG_TO_RAD_F;
     }
 }
 
-void attitude_update(void)
+void attitude_update(const imu_data_t *imu)
 {
     if (s_hw_quat) {
         quat_t q;
@@ -40,15 +67,16 @@ void attitude_update(void)
             s_att.q[0] = q.w; s_att.q[1] = q.x;
             s_att.q[2] = q.y; s_att.q[3] = q.z;
         }
-    } else {
-        imu_data_t imu = hal_imu_read();
-        if (imu.ok) {
-            ekf_update(&s_ekf,
-                       imu.gyro_x, imu.gyro_y, imu.gyro_z,
-                       imu.accel_x, imu.accel_y, imu.accel_z);
-            s_att.q[0] = s_ekf.q[0]; s_att.q[1] = s_ekf.q[1];
-            s_att.q[2] = s_ekf.q[2]; s_att.q[3] = s_ekf.q[3];
-        }
+    } else if (imu && imu->ok) {
+        ekf_update(&s_ekf,
+                   imu->gyro_x * DEG_TO_RAD_F,
+                   imu->gyro_y * DEG_TO_RAD_F,
+                   imu->gyro_z * DEG_TO_RAD_F,
+                   imu->accel_x * GRAVITY_MSS,
+                   imu->accel_y * GRAVITY_MSS,
+                   imu->accel_z * GRAVITY_MSS);
+        s_att.q[0] = s_ekf.q[0]; s_att.q[1] = s_ekf.q[1];
+        s_att.q[2] = s_ekf.q[2]; s_att.q[3] = s_ekf.q[3];
     }
 
     q2e(s_att.q, &s_att.roll, &s_att.pitch, &s_att.yaw);

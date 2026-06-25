@@ -95,64 +95,64 @@
  *  平衡控制器 — 按环分组
  * ================================================================ */
 /* ── 角速度环 ── */
-#define BAL_GYRO_BW2_FC          100.0f
-#define BAL_GYRO_D_ERR_BW2_FC    16.0f
-#define BAL_GYRO_PID_KP          3.0f
-#define BAL_GYRO_PID_KI          0.3f
-#define BAL_GYRO_PID_KD          0.02f
+#define BAL_GYRO_BW2_FC          499.0f
+#define BAL_GYRO_D_ERR_BW2_FC    499.0f
+#define BAL_GYRO_PID_KP          0.0f
+#define BAL_GYRO_PID_KI          0.0f
+#define BAL_GYRO_PID_KD          0.0f
 #define BAL_GYRO_PERIOD          1
 /* ── 角度环 ── */
-#define BAL_ANGLE_D_BW2_FC       16.0f
-#define BAL_ANGLE_PID_KP         5.0f
+#define BAL_ANGLE_D_BW2_FC       99.0f
+#define BAL_ANGLE_PID_KP         0.0f
 #define BAL_ANGLE_PID_KI         0.0f
-#define BAL_ANGLE_PID_KD         0.05f
-#define BAL_ANGLE_PERIOD         1
+#define BAL_ANGLE_PID_KD         0.0f
+#define BAL_ANGLE_PERIOD         5
 /* ── 速度环 ── */
-#define BAL_SPEED_BW2_FC         30.0f
-#define BAL_SPEED_D_ERR_BW2_FC   3.0f
-#define BAL_SPEED_PID_KP         0.9f
+#define BAL_SPEED_BW2_FC         25.0f
+#define BAL_SPEED_D_ERR_BW2_FC   25.0f
+#define BAL_SPEED_PID_KP         0.0f
 #define BAL_SPEED_PID_KI         0.0f
-#define BAL_SPEED_PID_KD         0.009f
-#define BAL_SPEED_PERIOD         15
+#define BAL_SPEED_PID_KD         0.0f
+#define BAL_SPEED_PERIOD         20
 /* ── 位置环 ── */
-#define BAL_POS_D_BW2_FC         5.0f
+#define BAL_POS_D_BW2_FC         12.0f
 #define BAL_POS_PID_KP           0.0f
 #define BAL_POS_PID_KI           0.0f
 #define BAL_POS_PID_KD           0.0f
-#define BAL_POS_PERIOD           30
+#define BAL_POS_PERIOD           40
 
 /* ================================================================
  *  高度控制器 — 按环分组
  * ================================================================ */
 /* ── 高度环 ── */
-#define HGT_HEIGHT_BW2_FC        50.0f
-#define HGT_HEIGHT_D_BW2_FC      5.0f
-#define HGT_HEIGHT_PID_KP        0.003f
-#define HGT_HEIGHT_PID_KI        0.0005f
-#define HGT_HEIGHT_PID_KD        0.002f
+#define HGT_HEIGHT_BW2_FC        15.0f
+#define HGT_HEIGHT_D_BW2_FC      15.0f
+#define HGT_HEIGHT_PID_KP        0.0f
+#define HGT_HEIGHT_PID_KI        0.0f
+#define HGT_HEIGHT_PID_KD        0.0f
 #define HGT_HEIGHT_PERIOD        33
 /* ── 速度环 ── */
-#define HGT_VEL_BW2_FC           10.0f
-#define HGT_VEL_D_BW2_FC         30.0f
-#define HGT_VEL_PID_KP           0.9f
+#define HGT_VEL_BW2_FC           99.0f
+#define HGT_VEL_D_BW2_FC         99.0f
+#define HGT_VEL_PID_KP           0.0f
 #define HGT_VEL_PID_KI           0.0f
-#define HGT_VEL_PID_KD           0.009f
+#define HGT_VEL_PID_KD           0.0f
 #define HGT_VEL_PERIOD            5
 
 /* ================================================================
  *  转向控制器 — 按环分组
  * ================================================================ */
 /* ── 角度环 ── */
-#define TURN_ANGLE_D_BW2_FC      48.0f
-#define TURN_ANGLE_PID_KP        5.0f
+#define TURN_ANGLE_D_BW2_FC      99.0f
+#define TURN_ANGLE_PID_KP        0.0f
 #define TURN_ANGLE_PID_KI        0.0f
-#define TURN_ANGLE_PID_KD        0.05f
+#define TURN_ANGLE_PID_KD        0.0f
 #define TURN_ANGLE_PERIOD         5
 /* ── 角速度环 ── */
-#define TURN_GYRO_BW2_FC         48.0f
-#define TURN_GYRO_D_ERR_BW2_FC   32.0f
-#define TURN_GYRO_PID_KP         3.0f
-#define TURN_GYRO_PID_KI         0.3f
-#define TURN_GYRO_PID_KD         0.02f
+#define TURN_GYRO_BW2_FC         499.0f
+#define TURN_GYRO_D_ERR_BW2_FC   499.0f
+#define TURN_GYRO_PID_KP         0.0f
+#define TURN_GYRO_PID_KI         0.0f
+#define TURN_GYRO_PID_KD         0.0f
 #define TURN_GYRO_PERIOD          1
 

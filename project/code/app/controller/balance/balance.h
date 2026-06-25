@@ -1,10 +1,11 @@
 #pragma once
 #include "zf_common_typedef.h"
+#include "hal/imu/hal_imu.h"
 #include "pid.h"
 #include "filter.h"
 
 void  bal_init(void);
-void  bal_loop(void);
+void  bal_loop(const imu_data_t *imu);
 void  bal_reset(void);
 float bal_pitch(void);
 float bal_roll(void);

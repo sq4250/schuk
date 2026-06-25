@@ -1,9 +1,7 @@
 #include "height.h"
-#include "hal/imu/hal_imu.h"
 #include "hal/tof/hal_tof.h"
 #include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
-#include "utils/phys_const.h"
 #include "config.h"
 #include <math.h>
 
@@ -15,14 +13,12 @@ typedef struct {
 
 static hgt_t h;
 
-static float get_accel(void) {
-    imu_data_t imu = hal_imu_read();
+static inline float get_accel(const imu_data_t *imu) {
     attitude_t *att = attitude_get();
-    float n = imu.accel_x*imu.accel_x + imu.accel_y*imu.accel_y + imu.accel_z*imu.accel_z;
-    if (n < 1.f) return 0.f;
-    float cr = cosf(att->roll * DEG_TO_RAD_F), sr = sinf(att->roll * DEG_TO_RAD_F);
-    float cp = cosf(att->pitch * DEG_TO_RAD_F), sp = sinf(att->pitch * DEG_TO_RAD_F);
-    return (-sp*imu.accel_x + sr*cp*imu.accel_y + cr*cp*imu.accel_z - GRAVITY_MSS) * 1000.f;
+    float r = att->roll * DEG_TO_RAD_F, p = att->pitch * DEG_TO_RAD_F;
+    float cr = cosf(r), sr = sinf(r), cp = cosf(p), sp = sinf(p);
+    float gz = -sp*imu->accel_x + sr*cp*imu->accel_y + cr*cp*imu->accel_z;  /* G */
+    return (gz - 1.0f) * 1000.0f;  /* cm/s², 与 vert_estimator 统一 */
 }
 
 void hgt_init(void) {
@@ -38,7 +34,7 @@ void hgt_init(void) {
 
 void hgt_reset(void) { pid_reset(&h.vel); pid_reset(&h.hgt); memset(&h, 0, sizeof(h)); }
 
-void hgt_loop(void) {
+void hgt_loop(const imu_data_t *imu) {
     static uint16 t_hgt, t_vel;
 
     if (++t_hgt >= h.hgt.param.period || !h.hgt.param.period) {
@@ -51,7 +47,7 @@ void hgt_loop(void) {
     }
     if (++t_vel >= h.vel.param.period || !h.vel.param.period) {
         t_vel = 0;
-        float acc = get_accel();
+        float acc = get_accel(imu);
         h.fb_vel = bw2_calc(&h.bw2_vel, vert_estimator_velocity());
         h.out = pid_run(&h.vel, h.ref_vel - h.fb_vel,
                         acc ? bw2_calc(&h.bw2_dvel, acc) : 0.f);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "zf_common_typedef.h"
+#include "hal/imu/hal_imu.h"
 
 typedef struct {
     float roll, pitch, yaw;
@@ -12,7 +13,7 @@ extern "C" {
 #endif
 
 void        attitude_init(void);
-void        attitude_update(void);
+void        attitude_update(const imu_data_t *imu);
 attitude_t *attitude_get(void);
 
 #ifdef __cplusplus

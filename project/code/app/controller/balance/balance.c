@@ -1,9 +1,7 @@
 #include "balance.h"
-#include "hal/imu/hal_imu.h"
 #include "core/attitude/attitude.h"
 #include "core/world_estimator/world_estimator.h"
 #include "config.h"
-#include <math.h>
 #include <string.h>
 
 enum { P_RATE=0, P_ANG=1, P_SPD=2, P_POS=3, N_LOOP=4 };
@@ -60,7 +58,7 @@ static inline const float *dw_p(void) {
     return p;
 }
 
-void bal_loop(void) {
+void bal_loop(const imu_data_t *imu) {
     static uint16 tick[2][N_LOOP];
     int i;
 
@@ -85,9 +83,8 @@ void bal_loop(void) {
         }
     }
     /* ang + rate */
-    imu_data_t imu = hal_imu_read();
     attitude_t *att = attitude_get();
-    float gyro[2] = {imu.gyro_y, imu.gyro_x}; /* pitch, roll */
+    float gyro[2] = {imu->gyro_y, imu->gyro_x}; /* pitch, roll */
     float ang[2]  = {att->pitch, att->roll};
 
     for (i = 0; i < 2; i++) {

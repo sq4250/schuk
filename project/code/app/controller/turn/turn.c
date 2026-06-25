@@ -1,5 +1,4 @@
 #include "turn.h"
-#include "hal/imu/hal_imu.h"
 #include "core/attitude/attitude.h"
 #include "config.h"
 #include <string.h>
@@ -24,20 +23,19 @@ void trn_init(void) {
 
 void trn_reset(void) { pid_reset(&t.ang); pid_reset(&t.rate); memset(&t, 0, sizeof(t)); }
 
-void trn_loop(void) {
+void trn_loop(const imu_data_t *imu) {
     static uint16 ta, tr;
-    imu_data_t imu = hal_imu_read();
     attitude_t *att = attitude_get();
 
     if (++ta >= t.ang.param.period || !t.ang.param.period) {
         ta = 0;
         t.fb_ang = att->yaw;
         t.ref_rate = pid_run(&t.ang, t.ref_ang - t.fb_ang,
-                             bw2_calc(&t.bw2_ang_d, imu.gyro_z));
+                             bw2_calc(&t.bw2_ang_d, imu->gyro_z));
     }
     if (++tr >= t.rate.param.period || !t.rate.param.period) {
         tr = 0;
-        t.fb_rate = bw2_calc(&t.bw2_rate, imu.gyro_z);
+        t.fb_rate = bw2_calc(&t.bw2_rate, imu->gyro_z);
         float err = t.ref_rate - t.fb_rate;
         t.out = pid_run(&t.rate, err,
                         bw2_calc(&t.bw2_drate, err - t.rate.last_error));

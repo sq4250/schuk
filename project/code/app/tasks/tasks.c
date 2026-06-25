@@ -38,15 +38,26 @@ void tasks_init(void) {
 void task_flight_control(void) {
     static uint16 telem_div;
 
-    /* GCS: arm/disarm — 自检期间也处理, 但不跑飞控 */
+    imu_data_t imu = hal_imu_read();   /* 每周期只读一次 */
+
+    /* GCS: arm/disarm */
     {
         gcs_cmd_t cmd = gcs_get_cmd();
         if (cmd.armed  && !state_get_flag()) state_set_flag(1);
         if (!cmd.armed &&  state_get_flag()) state_set_flag(0);
     }
 
+    attitude_update(&imu);
+
+    /* 20Hz 遥测 — 不解锁也发 */
+    if (++telem_div >= 50) {
+        telem_div = 0;
+        attitude_t *att = attitude_get();
+        gcs_send(att->roll, att->pitch, att->yaw, 0);
+    }
+
     if (!state_get_flag()) return;
-    
+
     /* ── 上电电机自检: FR→BR→BL→FL 依次转 500ms ── */
     {
         static uint8  mt = 0;
@@ -74,7 +85,6 @@ void task_flight_control(void) {
         hgt_set(cmd.throttle);
     }
 
-    attitude_update();
     vert_estimator_tick();
 
     nav_state_t ns = {
@@ -83,13 +93,7 @@ void task_flight_control(void) {
     };
     yaw_est_update(&ns);
     perception_update(&ns);
-    // mix_loop();
-
-    if (++telem_div >= 50) {
-        telem_div = 0;
-        gcs_send(attitude_get()->roll, attitude_get()->pitch,
-                 yaw_est_get(), vert_estimator_position());
-    }
+    mix_loop(&imu);
 }
 
 void tasks_arm(void)   { state_set_flag(1); }

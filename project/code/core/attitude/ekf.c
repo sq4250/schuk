@@ -81,7 +81,7 @@ void ekf_update(ekf_t *f,
     /* ── 1. 去零偏 ── */
     float wx = gx - bx;
     float wy = gy - by;
-    float wz = gz;              /* z 轴零偏不可观, 不估计 */
+    float wz = gz - f->bias[2];  /* z 轴: 启动校准值, 不在线估计 */
 
     /* ── 2. 四元数预测 (1 阶积分 + 归一化) ── */
     {
@@ -227,5 +227,5 @@ void ekf_update(ekf_t *f,
 
     /* ── 7. 写回 ── */
     f->q[0] = q0;  f->q[1] = q1;  f->q[2] = q2;  f->q[3] = q3;
-    f->bias[0] = bx;  f->bias[1] = by;  f->bias[2] = 0.0f;
+    f->bias[0] = bx;  f->bias[1] = by;
 }
