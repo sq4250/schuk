@@ -56,26 +56,7 @@ void task_flight_control(void) {
         gcs_send(att->roll, att->pitch, att->yaw, 0);
     }
 
-    if (!state_get_flag()) return;
-
-    /* ── 上电电机自检: FR→BR→BL→FL 依次转 500ms ── */
-    {
-        static uint8  mt = 0;
-        static uint16 tick;
-
-        if (mt < 4) {
-            if (!tick) {
-                float m[4] = {0};
-                m[mt] = 0.2f;
-                hal_motor_set_all(m[0], m[1], m[2], m[3]);
-                tick = 500;
-            } else if (!--tick) {
-                hal_motor_stop();
-                mt++;
-            }
-            return;
-        }
-    }
+    if (!state_get_flag()) { hal_motor_stop(); return; }
 
     /* 遥控目标 */
     {

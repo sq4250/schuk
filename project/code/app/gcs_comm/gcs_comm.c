@@ -93,14 +93,16 @@ static const float s_default[GCS_PARAM_COUNT] = {
     50.0f,     /* 57: TRACKER_KEEP_ALIVE_LONG*/
     5.0f,      /* 58: TRACKER_KEEP_ALIVE_FAST*/
     10.0f,     /* 59: TRACKER_REACH_DIST     */
-    /* 60-61: 航向估计 */
-    0.5f,      /* 60: YAW_P                  */
-    0.02f,     /* 61: BEARING_FILT_ALPHA     */
-    /* 62-65: 视觉滤波 */
-    20.0f,     /* 62: VISION_DT              */
-    5.0f,      /* 63: VISION_BW2_FC          */
-    0.7f,      /* 64: VISION_AB_ALPHA        */
-    0.05f,     /* 65: VISION_AB_BETA         */
+    /* 60: 悬停油门 */
+    0.15f,     /* 60: HOVER_DUTY             */
+    /* 61-62: 航向估计 */
+    0.5f,      /* 61: YAW_P                  */
+    0.02f,     /* 62: BEARING_FILT_ALPHA     */
+    /* 63-66: 视觉滤波 */
+    20.0f,     /* 63: VISION_DT              */
+    5.0f,      /* 64: VISION_BW2_FC          */
+    0.7f,      /* 65: VISION_AB_ALPHA        */
+    0.05f,     /* 66: VISION_AB_BETA         */
 };
 
 /* ── 内部状态 ── */

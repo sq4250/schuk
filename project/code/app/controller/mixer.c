@@ -4,30 +4,26 @@
 #include "app/controller/turn/turn.h"
 #include "app/controller/height/height.h"
 #include "app/state/state.h"
+#include "app/gcs_comm/gcs_comm.h"
 #include "utils/utils.h"
 
 static const int8 s_mix[4][4] = {
     {-1,-1,-1,1}, {1,-1,1,1}, {1,1,-1,1}, {-1,1,1,1}, /* FR,BR,BL,FL */
 };
-static struct { float hover, disarm; uint8 armed; } m;
+static struct { uint8 armed; } m;
 
 static inline float headroom(float base) {
     float r = base < 1.f-base ? base : 1.f-base;
     return r > 0.f ? r : 0.f;
 }
 
-void mix_hover(float duty) {
-    if (duty < 0.f) duty = 0.f; if (duty > 1.f) duty = 1.f;
-    m.hover = duty;
-}
-
-void mix_init(void) { bal_init(); trn_init(); hgt_init(); m.hover = m.disarm = 0.f; m.armed = state_get_flag(); }
+void mix_init(void) { bal_init(); trn_init(); hgt_init(); m.armed = state_get_flag(); }
 
 void mix_loop(const imu_data_t *imu) {
     uint8 en = state_get_flag();
     if (!en) {
         if (m.armed) { bal_reset(); trn_reset(); hgt_reset(); m.armed = 0; }
-        hal_motor_set_all(m.disarm,m.disarm,m.disarm,m.disarm);
+        hal_motor_set_all(0,0,0,0);
         return;
     }
     if (!m.armed) { bal_reset(); trn_reset(); hgt_reset(); m.armed = 1; }
@@ -35,7 +31,9 @@ void mix_loop(const imu_data_t *imu) {
     bal_loop(imu); trn_loop(imu); hgt_loop(imu);
 
     float p = -bal_pitch(), r = -bal_roll(), y = trn_out(), hgt = hgt_out();
-    float base = m.hover, limit = headroom(base);
+    float base = gcs_param[PID_HOVER_DUTY];
+    if (base < 0.f) base = 0.f; if (base > 1.f) base = 1.f;
+    float limit = headroom(base);
     float bal = fabsf(p) + fabsf(r);
 
     if (!limit || bal >= limit) bal_freeze(); else bal_thaw();

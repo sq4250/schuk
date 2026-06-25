@@ -4,4 +4,3 @@
 
 void mix_init(void);
 void mix_loop(const imu_data_t *imu);
-void mix_hover(float duty);
