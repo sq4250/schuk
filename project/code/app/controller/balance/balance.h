@@ -12,5 +12,7 @@ void  balance_reset(void);
 float balance_get_pitch_output(void);
 float balance_get_roll_output(void);
 
+void  balance_set_target(float pitch_angle, float roll_angle);
+
 void  balance_freeze(void);
 void  balance_thaw(void);

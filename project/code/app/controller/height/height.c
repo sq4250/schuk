@@ -13,7 +13,6 @@ typedef struct {
     float actual_velocity, actual_height;
     float output_throttle;
     uint8 sensor_valid;
-    filter_lp1_t velocity_lpf, velocity_d_lpf, height_lpf, height_d_lpf;
     filter_bw2_t velocity_bw2, velocity_d_bw2, height_d_bw2, height_bw2;
 } height_controller_t;
 
@@ -37,14 +36,19 @@ static bool height_read_vertical_acceleration(float *accel_mmss) {
 }
 
 void height_init(void) {
-    filter_lp1_init(&height_controller.velocity_lpf,   HGT_VEL_LPF);
-    filter_lp1_init(&height_controller.velocity_d_lpf, HGT_VEL_D_LPF);
-    filter_lp1_init(&height_controller.height_lpf,     HGT_HEIGHT_LPF);
-    filter_lp1_init(&height_controller.height_d_lpf,   HGT_HEIGHT_D_LPF);
-    filter_bw2_init(&height_controller.height_d_bw2,   HGT_HEIGHT_D_BW2_FS, HGT_HEIGHT_D_BW2_FC);
-    filter_bw2_init(&height_controller.velocity_bw2,   HGT_VEL_BW2_FS, HGT_VEL_BW2_FC);
-    filter_bw2_init(&height_controller.velocity_d_bw2, HGT_VEL_D_BW2_FS, HGT_VEL_D_BW2_FC);
-    filter_bw2_init(&height_controller.height_bw2,     HGT_HEIGHT_BW2_FS, HGT_HEIGHT_BW2_FC);
+    static const pid_param_t height_pid = {HGT_HEIGHT_PID_KP, HGT_HEIGHT_PID_KI, HGT_HEIGHT_PID_KD, HGT_HEIGHT_PERIOD};
+    static const pid_param_t vel_pid    = {HGT_VEL_PID_KP,    HGT_VEL_PID_KI,    HGT_VEL_PID_KD,    HGT_VEL_PERIOD};
+
+    pid_init(&height_controller.height_controller,   &height_pid);
+    pid_init(&height_controller.velocity_controller, &vel_pid);
+
+    float fs_hgt = 1000.0f / HGT_HEIGHT_PERIOD;
+    float fs_vel = 1000.0f / HGT_VEL_PERIOD;
+
+    filter_bw2_init(&height_controller.height_d_bw2,   fs_hgt, HGT_HEIGHT_D_BW2_FC);
+    filter_bw2_init(&height_controller.velocity_bw2,   fs_vel, HGT_VEL_BW2_FC);
+    filter_bw2_init(&height_controller.velocity_d_bw2, fs_vel, HGT_VEL_D_BW2_FC);
+    filter_bw2_init(&height_controller.height_bw2,     fs_hgt, HGT_HEIGHT_BW2_FC);
     height_controller.sensor_valid = 0U;
 }
 
@@ -55,10 +59,6 @@ void height_reset(void) {
     height_controller.actual_velocity = 0.0f;
     height_controller.actual_height   = 0.0f;
     height_controller.output_throttle = 0.0f;
-    height_controller.velocity_lpf.last_out   = 0.0f;
-    height_controller.velocity_d_lpf.last_out = 0.0f;
-    height_controller.height_lpf.last_out     = 0.0f;
-    height_controller.height_d_lpf.last_out   = 0.0f;
     height_controller.sensor_valid = 0U;
 }
 

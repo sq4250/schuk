@@ -1,0 +1,213 @@
+#include "gcs_comm.h"
+#include "hal/uart/hal_uart.h"
+#include <string.h>
+
+/* ── 帧: AA 55 | cmd | len | payload[len] | xor ── */
+#define FRM_HDR0  0xAA
+#define FRM_HDR1  0x55
+
+/* GCS 命令 ID */
+#define CMD_PARAM_WRITE  0x30
+#define CMD_ATTITUDE     0x34
+#define CMD_ARM          0x35
+#define CMD_PATROL_ON    0x36
+#define CMD_TELEM_TOGGLE 0x37
+#define CMD_DISARM       0x38
+#define CMD_PATROL_OFF   0x39
+#define CMD_TELEM        0x40
+
+#define RX_BUF_SIZE  32
+
+/* ── 运行时参数 ── */
+float gcs_param[GCS_PARAM_COUNT];
+
+static const float s_default[GCS_PARAM_COUNT] = {
+    /*  0-5: 平衡-角速度环 (FS=1000/period) */
+    100.0f,    /*  0: BAL_GYRO_BW2_FC        */
+    16.0f,     /*  1: BAL_GYRO_D_ERR_BW2_FC  */
+    3.0f,      /*  2: BAL_GYRO_KP            */
+    0.3f,      /*  3: BAL_GYRO_KI            */
+    0.02f,     /*  4: BAL_GYRO_KD            */
+    1.0f,      /*  5: BAL_GYRO_PERIOD         */
+    /*  6-10: 平衡-角度环 */
+    16.0f,     /*  6: BAL_ANGLE_D_BW2_FC     */
+    5.0f,      /*  7: BAL_ANGLE_KP           */
+    0.0f,      /*  8: BAL_ANGLE_KI           */
+    0.05f,     /*  9: BAL_ANGLE_KD           */
+    1.0f,      /* 10: BAL_ANGLE_PERIOD        */
+    /* 11-16: 平衡-速度环 */
+    30.0f,     /* 11: BAL_SPEED_BW2_FC       */
+    3.0f,      /* 12: BAL_SPEED_D_ERR_BW2_FC */
+    0.9f,      /* 13: BAL_SPEED_KP           */
+    0.0f,      /* 14: BAL_SPEED_KI           */
+    0.009f,    /* 15: BAL_SPEED_KD           */
+    15.0f,     /* 16: BAL_SPEED_PERIOD        */
+    /* 17-21: 平衡-位置环 */
+    5.0f,      /* 17: BAL_POS_D_BW2_FC       */
+    0.0f,      /* 18: BAL_POS_KP             */
+    0.0f,      /* 19: BAL_POS_KI             */
+    0.0f,      /* 20: BAL_POS_KD             */
+    30.0f,     /* 21: BAL_POS_PERIOD          */
+    /* 22-27: 高度-高度环 */
+    50.0f,     /* 22: HGT_HEIGHT_BW2_FC      */
+    5.0f,      /* 23: HGT_HEIGHT_D_BW2_FC    */
+    0.003f,    /* 24: HGT_HEIGHT_KP          */
+    0.0005f,   /* 25: HGT_HEIGHT_KI          */
+    0.002f,    /* 26: HGT_HEIGHT_KD          */
+    33.0f,     /* 27: HGT_HEIGHT_PERIOD       */
+    /* 28-33: 高度-速度环 */
+    10.0f,     /* 28: HGT_VEL_BW2_FC         */
+    30.0f,     /* 29: HGT_VEL_D_BW2_FC       */
+    0.9f,      /* 30: HGT_VEL_KP             */
+    0.0f,      /* 31: HGT_VEL_KI             */
+    0.009f,    /* 32: HGT_VEL_KD             */
+    5.0f,      /* 33: HGT_VEL_PERIOD          */
+    /* 34-38: 转向-角度环 */
+    48.0f,     /* 34: TURN_ANGLE_D_BW2_FC    */
+    5.0f,      /* 35: TURN_ANGLE_KP          */
+    0.0f,      /* 36: TURN_ANGLE_KI          */
+    0.05f,     /* 37: TURN_ANGLE_KD          */
+    5.0f,      /* 38: TURN_ANGLE_PERIOD       */
+    /* 39-44: 转向-角速度环 */
+    48.0f,     /* 39: TURN_GYRO_BW2_FC       */
+    32.0f,     /* 40: TURN_GYRO_D_ERR_BW2_FC */
+    3.0f,      /* 41: TURN_GYRO_KP           */
+    0.3f,      /* 42: TURN_GYRO_KI           */
+    0.02f,     /* 43: TURN_GYRO_KD           */
+    1.0f,      /* 44: TURN_GYRO_PERIOD        */
+    /* 45-51: 相机 */
+    0.7933f,   /* 45: CAM_K_DEG_PER_PIX      */
+    94.0f,     /* 46: CAM_CX                 */
+    60.0f,     /* 47: CAM_CY                 */
+    15.0f,     /* 48: V_DIR_PX_STEP          */
+    0.0f,      /* 49: CAM_MOUNT_PITCH_DEG    */
+    0.0f,      /* 50: CAM_MOUNT_ROLL_DEG     */
+    0.0f,      /* 51: CAM_MOUNT_YAW_DEG      */
+    /* 52-54: IMU 安装 */
+    0.0f,      /* 52: IMU_MOUNT_ROLL_DEG     */
+    0.0f,      /* 53: IMU_MOUNT_PITCH_DEG    */
+    0.0f,      /* 54: IMU_MOUNT_YAW_DEG      */
+    /* 55-59: 目标跟踪 */
+    8.0f,      /* 55: TRACKER_MAX_POINTS     */
+    50.0f,     /* 56: TRACKER_MATCH_DIST     */
+    50.0f,     /* 57: TRACKER_KEEP_ALIVE_LONG*/
+    5.0f,      /* 58: TRACKER_KEEP_ALIVE_FAST*/
+    10.0f,     /* 59: TRACKER_REACH_DIST     */
+    /* 60-61: 航向估计 */
+    0.5f,      /* 60: YAW_P                  */
+    0.02f,     /* 61: BEARING_FILT_ALPHA     */
+    /* 62-65: 视觉滤波 */
+    20.0f,     /* 62: VISION_DT              */
+    5.0f,      /* 63: VISION_BW2_FC          */
+    0.7f,      /* 64: VISION_AB_ALPHA        */
+    0.05f,     /* 65: VISION_AB_BETA         */
+};
+
+/* ── 内部状态 ── */
+static gcs_cmd_t s_cmd;
+static uint32   s_cmd_seq;   /* seqlock */
+
+static uint8  s_buf[RX_BUF_SIZE];
+static uint8  s_pos;
+static uint8  s_state;       /* 0=等AA, 1=等55, 2=收数据 */
+static uint8  s_need;        /* 总帧长 */
+
+/* ── 帧调度 ── */
+static void dispatch(uint8 cmd, const uint8 *pay, uint8 len) {
+    switch (cmd) {
+    case CMD_PARAM_WRITE:   /* 0x30: id(u8) + value(f32) */
+        if (len == 5) {
+            uint8 id = pay[0];
+            if (id < GCS_PARAM_COUNT) {
+                memcpy(&gcs_param[id], &pay[1], 4);
+            }
+        }
+        break;
+    case CMD_ATTITUDE:      /* 0x34: roll pitch yaw_rate throttle (f32×4) */
+        if (len == 16) {
+            memcpy(&s_cmd.roll,     &pay[0],  4);
+            memcpy(&s_cmd.pitch,    &pay[4],  4);
+            memcpy(&s_cmd.yaw_rate, &pay[8],  4);
+            memcpy(&s_cmd.throttle, &pay[12], 4);
+            s_cmd_seq++;
+        }
+        break;
+    case CMD_ARM:           s_cmd.armed = true;   s_cmd_seq++; break;
+    case CMD_DISARM:        s_cmd.armed = false;  s_cmd_seq++; break;
+    case CMD_PATROL_ON:     s_cmd.patrol = true;  s_cmd_seq++; break;
+    case CMD_PATROL_OFF:    s_cmd.patrol = false; s_cmd_seq++; break;
+    case CMD_TELEM_TOGGLE:  s_cmd.telem_en = !s_cmd.telem_en; s_cmd_seq++; break;
+    default: break;
+    }
+}
+
+/* ── UART ISR 逐字节送入 ── */
+void gcs_comm_feed(uint8 byte) {
+    switch (s_state) {
+    case 0:   /* 等 AA */
+        if (byte == FRM_HDR0) { s_buf[0] = byte; s_pos = 1; s_state = 1; }
+        break;
+    case 1:   /* 等 55 */
+        if (byte == FRM_HDR1) { s_buf[1] = byte; s_pos = 2; s_state = 2; }
+        else if (byte == FRM_HDR0) { s_buf[0] = byte; s_pos = 1; }
+        else { s_state = 0; }
+        break;
+    case 2:   /* 收剩余字节 */
+        s_buf[s_pos++] = byte;
+        if (s_pos == 4) {        /* 读到 len 字段 */
+            s_need = 5 + s_buf[3];
+            if (s_need > RX_BUF_SIZE) { s_state = 0; break; }
+        }
+        if (s_pos >= 4 && s_pos == s_need) {
+            /* XOR 校验 */
+            uint8 x = 0;
+            for (int j = 0; j < 2 + s_buf[3]; j++) x ^= s_buf[2 + j];
+            if (x == s_buf[s_need - 1]) {
+                dispatch(s_buf[2], &s_buf[4], s_buf[3]);
+            }
+            s_state = 0;
+        }
+        break;
+    }
+}
+
+/* ── 初始化 ── */
+void gcs_comm_init(void) {
+    memcpy(gcs_param, s_default, sizeof(s_default));
+    memset(&s_cmd, 0, sizeof(s_cmd));
+    s_state = 0;
+    s_pos   = 0;
+    hal_uart_add_rx_callback(gcs_comm_feed);
+}
+
+/* ── 无锁一致性读 ── */
+gcs_cmd_t gcs_comm_get_cmd(void) {
+    gcs_cmd_t out;
+    uint32 s1, s2;
+    do {
+        s1  = s_cmd_seq;
+        out = s_cmd;
+        s2  = s_cmd_seq;
+    } while (s1 != s2);
+    return out;
+}
+
+/* ── 发送遥测 (CMD 0x40, 20Hz 调用) ── */
+void gcs_comm_send_telem(float roll, float pitch, float yaw, float height) {
+    uint8 buf[22];
+    buf[0] = FRM_HDR0;
+    buf[1] = FRM_HDR1;
+    buf[2] = CMD_TELEM;
+    buf[3] = 16;
+
+    memcpy(&buf[4],  &roll,   4);
+    memcpy(&buf[8],  &pitch,  4);
+    memcpy(&buf[12], &yaw,    4);
+    memcpy(&buf[16], &height, 4);
+
+    uint8 x = 0;
+    for (int j = 0; j < 18; j++) x ^= buf[2 + j];
+    buf[21] = x;
+
+    hal_uart_write(buf, 22);
+}
