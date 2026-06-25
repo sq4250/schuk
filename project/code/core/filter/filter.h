@@ -130,3 +130,8 @@ void filter_median_init(volatile filter_median_t *filter, uint8 size);
  */
 float filter_median_calc(volatile filter_median_t *filter, float input);
 
+/* ── 简写 ── */
+#define bw2_t    filter_bw2_t
+#define bw2_init filter_bw2_init
+#define bw2_calc filter_bw2_calc
+

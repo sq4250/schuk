@@ -2,105 +2,49 @@
 #include "hal/imu/hal_imu.h"
 #include "core/attitude/attitude.h"
 #include "config.h"
-#include <math.h>
 #include <string.h>
 
 typedef struct {
-    pid_t turn_gyro_controller, turn_angle_controller;
-    float target_gyro, target_angle;
-    float actual_gyro, actual_angle;
-    float output_gyro;
-    filter_bw2_t turn_gyro_bw2, turn_gyro_d_err_bw2, turn_angle_d_bw2;
-} turn_controller_t;
+    pid_t ang, rate;
+    float ref_ang, ref_rate, fb_ang, fb_rate, out;
+    filter_bw2_t bw2_rate, bw2_drate, bw2_ang_d;
+} trn_t;
 
-static turn_controller_t turn_controller;
+static trn_t t;
 
-void turn_init(void)
-{
-    static const pid_param_t angle_pid = {TURN_ANGLE_PID_KP, TURN_ANGLE_PID_KI, TURN_ANGLE_PID_KD, TURN_ANGLE_PERIOD};
-    static const pid_param_t gyro_pid  = {TURN_GYRO_PID_KP,  TURN_GYRO_PID_KI,  TURN_GYRO_PID_KD,  TURN_GYRO_PERIOD};
-
-    pid_init(&turn_controller.turn_angle_controller, &angle_pid);
-    pid_init(&turn_controller.turn_gyro_controller,  &gyro_pid);
-
-    float fs_angle = 1000.0f / TURN_ANGLE_PERIOD;
-    float fs_gyro  = 1000.0f / TURN_GYRO_PERIOD;
-
-    filter_bw2_init(&turn_controller.turn_gyro_bw2,       fs_gyro,  TURN_GYRO_BW2_FC);
-    filter_bw2_init(&turn_controller.turn_gyro_d_err_bw2, fs_gyro,  TURN_GYRO_D_ERR_BW2_FC);
-    filter_bw2_init(&turn_controller.turn_angle_d_bw2,    fs_angle, TURN_ANGLE_D_BW2_FC);
+void trn_init(void) {
+    static const pid_param_t ap = {TURN_ANGLE_PID_KP,TURN_ANGLE_PID_KI,TURN_ANGLE_PID_KD,TURN_ANGLE_PERIOD};
+    static const pid_param_t rp = {TURN_GYRO_PID_KP,TURN_GYRO_PID_KI,TURN_GYRO_PID_KD,TURN_GYRO_PERIOD};
+    pid_init(&t.ang, &ap); pid_init(&t.rate, &rp);
+    float fa = 1000.f/TURN_ANGLE_PERIOD, fr = 1000.f/TURN_GYRO_PERIOD;
+    bw2_init(&t.bw2_rate,  fr, TURN_GYRO_BW2_FC);
+    bw2_init(&t.bw2_drate, fr, TURN_GYRO_D_ERR_BW2_FC);
+    bw2_init(&t.bw2_ang_d, fa, TURN_ANGLE_D_BW2_FC);
 }
 
-void turn_reset(void)
-{
-    pid_reset(&turn_controller.turn_gyro_controller);
-    pid_reset(&turn_controller.turn_angle_controller);
+void trn_reset(void) { pid_reset(&t.ang); pid_reset(&t.rate); memset(&t, 0, sizeof(t)); }
 
-    turn_controller.target_gyro   = 0.0f;
-    turn_controller.target_angle  = 0.0f;
-    turn_controller.actual_gyro   = 0.0f;
-    turn_controller.actual_angle  = 0.0f;
-    turn_controller.output_gyro   = 0.0f;
+void trn_loop(void) {
+    static uint16 ta, tr;
+    imu_data_t imu = hal_imu_read();
+    attitude_t *att = attitude_get();
 
-    memset(&turn_controller.turn_gyro_bw2,       0, sizeof(filter_bw2_t));
-    memset(&turn_controller.turn_gyro_d_err_bw2, 0, sizeof(filter_bw2_t));
-    memset(&turn_controller.turn_angle_d_bw2,    0, sizeof(filter_bw2_t));
-}
-
-void turn_control_loop(void)
-{
-    static uint16 tick_angle = 0;
-    static uint16 tick_gyro  = 0;
-
-    if (++tick_angle >= turn_controller.turn_angle_controller.param.period
-        || turn_controller.turn_angle_controller.param.period == 0)
-    {
-        tick_angle = 0;
-
-        imu_data_t  imu = hal_imu_read();
-        attitude_t *att = attitude_get();
-
-        turn_controller.actual_angle = att->yaw;
-
-        float err_angle   = turn_controller.target_angle - turn_controller.actual_angle;
-        float d_err_angle = filter_bw2_calc(&turn_controller.turn_angle_d_bw2, imu.gyro_z);
-
-        turn_controller.target_gyro = pid_calculate(
-            &turn_controller.turn_angle_controller, err_angle, d_err_angle);
+    if (++ta >= t.ang.param.period || !t.ang.param.period) {
+        ta = 0;
+        t.fb_ang = att->yaw;
+        t.ref_rate = pid_run(&t.ang, t.ref_ang - t.fb_ang,
+                             bw2_calc(&t.bw2_ang_d, imu.gyro_z));
     }
-
-    if (++tick_gyro >= turn_controller.turn_gyro_controller.param.period
-        || turn_controller.turn_gyro_controller.param.period == 0)
-    {
-        tick_gyro = 0;
-
-        imu_data_t imu = hal_imu_read();
-        turn_controller.actual_gyro = filter_bw2_calc(
-            &turn_controller.turn_gyro_bw2, imu.gyro_z);
-
-        float err_gyro   = turn_controller.target_gyro - turn_controller.actual_gyro;
-        float raw_d_err  = err_gyro - turn_controller.turn_gyro_controller.last_error;
-        float d_err_gyro = filter_bw2_calc(&turn_controller.turn_gyro_d_err_bw2, raw_d_err);
-
-        turn_controller.output_gyro = pid_calculate(
-            &turn_controller.turn_gyro_controller, err_gyro, d_err_gyro);
+    if (++tr >= t.rate.param.period || !t.rate.param.period) {
+        tr = 0;
+        t.fb_rate = bw2_calc(&t.bw2_rate, imu.gyro_z);
+        float err = t.ref_rate - t.fb_rate;
+        t.out = pid_run(&t.rate, err,
+                        bw2_calc(&t.bw2_drate, err - t.rate.last_error));
     }
 }
 
-float turn_get_output(void) { return turn_controller.output_gyro; }
-
-void turn_set_target(float yaw_rate) {
-    turn_controller.target_gyro = yaw_rate;
-}
-
-void turn_freeze(void)
-{
-    pid_freeze(&turn_controller.turn_angle_controller);
-    pid_freeze(&turn_controller.turn_gyro_controller);
-}
-
-void turn_thaw(void)
-{
-    pid_thaw(&turn_controller.turn_angle_controller);
-    pid_thaw(&turn_controller.turn_gyro_controller);
-}
+float trn_out(void) { return t.out; }
+void  trn_set(float yaw_rate) { t.ref_rate = yaw_rate; }
+void  trn_freeze(void) { pid_freeze(&t.ang); pid_freeze(&t.rate); }
+void  trn_thaw(void)  { pid_thaw(&t.ang);  pid_thaw(&t.rate); }

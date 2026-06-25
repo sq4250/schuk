@@ -8,118 +8,58 @@
 #include <math.h>
 
 typedef struct {
-    pid_t velocity_controller, height_controller;
-    float target_velocity, target_height;
-    float actual_velocity, actual_height;
-    float output_throttle;
-    uint8 sensor_valid;
-    filter_bw2_t velocity_bw2, velocity_d_bw2, height_d_bw2, height_bw2;
-} height_controller_t;
+    pid_t vel, hgt;
+    float ref_vel, ref_hgt, fb_vel, fb_hgt, out;
+    filter_bw2_t bw2_vel, bw2_dvel, bw2_hgt, bw2_dhgt;
+} hgt_t;
 
-static height_controller_t height_controller;
+static hgt_t h;
 
-static bool height_read_vertical_acceleration(float *accel_mmss) {
-    if (!accel_mmss) return false;
-
-    imu_data_t  imu = hal_imu_read();
+static float get_accel(void) {
+    imu_data_t imu = hal_imu_read();
     attitude_t *att = attitude_get();
-
-    float n = imu.accel_x * imu.accel_x + imu.accel_y * imu.accel_y + imu.accel_z * imu.accel_z;
-    if (n < 1.0f) return false;
-
-    float rr = att->roll  * DEG_TO_RAD_F, pr = att->pitch * DEG_TO_RAD_F;
-    float cr = cosf(rr), sr = sinf(rr), cp = cosf(pr), sp = sinf(pr);
-
-    float az = (-sp * imu.accel_x + sr * cp * imu.accel_y + cr * cp * imu.accel_z);
-    *accel_mmss = (az - GRAVITY_MSS) * 1000.0f;
-    return true;
+    float n = imu.accel_x*imu.accel_x + imu.accel_y*imu.accel_y + imu.accel_z*imu.accel_z;
+    if (n < 1.f) return 0.f;
+    float cr = cosf(att->roll * DEG_TO_RAD_F), sr = sinf(att->roll * DEG_TO_RAD_F);
+    float cp = cosf(att->pitch * DEG_TO_RAD_F), sp = sinf(att->pitch * DEG_TO_RAD_F);
+    return (-sp*imu.accel_x + sr*cp*imu.accel_y + cr*cp*imu.accel_z - GRAVITY_MSS) * 1000.f;
 }
 
-void height_init(void) {
-    static const pid_param_t height_pid = {HGT_HEIGHT_PID_KP, HGT_HEIGHT_PID_KI, HGT_HEIGHT_PID_KD, HGT_HEIGHT_PERIOD};
-    static const pid_param_t vel_pid    = {HGT_VEL_PID_KP,    HGT_VEL_PID_KI,    HGT_VEL_PID_KD,    HGT_VEL_PERIOD};
-
-    pid_init(&height_controller.height_controller,   &height_pid);
-    pid_init(&height_controller.velocity_controller, &vel_pid);
-
-    float fs_hgt = 1000.0f / HGT_HEIGHT_PERIOD;
-    float fs_vel = 1000.0f / HGT_VEL_PERIOD;
-
-    filter_bw2_init(&height_controller.height_d_bw2,   fs_hgt, HGT_HEIGHT_D_BW2_FC);
-    filter_bw2_init(&height_controller.velocity_bw2,   fs_vel, HGT_VEL_BW2_FC);
-    filter_bw2_init(&height_controller.velocity_d_bw2, fs_vel, HGT_VEL_D_BW2_FC);
-    filter_bw2_init(&height_controller.height_bw2,     fs_hgt, HGT_HEIGHT_BW2_FC);
-    height_controller.sensor_valid = 0U;
+void hgt_init(void) {
+    static const pid_param_t hp = {HGT_HEIGHT_PID_KP,HGT_HEIGHT_PID_KI,HGT_HEIGHT_PID_KD,HGT_HEIGHT_PERIOD};
+    static const pid_param_t vp = {HGT_VEL_PID_KP,HGT_VEL_PID_KI,HGT_VEL_PID_KD,HGT_VEL_PERIOD};
+    pid_init(&h.hgt, &hp); pid_init(&h.vel, &vp);
+    float fs_h = 1000.f/HGT_HEIGHT_PERIOD, fs_v = 1000.f/HGT_VEL_PERIOD;
+    bw2_init(&h.bw2_hgt,  fs_h, HGT_HEIGHT_BW2_FC);
+    bw2_init(&h.bw2_dhgt, fs_h, HGT_HEIGHT_D_BW2_FC);
+    bw2_init(&h.bw2_vel,  fs_v, HGT_VEL_BW2_FC);
+    bw2_init(&h.bw2_dvel, fs_v, HGT_VEL_D_BW2_FC);
 }
 
-void height_reset(void) {
-    pid_reset(&height_controller.velocity_controller);
-    pid_reset(&height_controller.height_controller);
-    height_controller.target_velocity = 0.0f;
-    height_controller.actual_velocity = 0.0f;
-    height_controller.actual_height   = 0.0f;
-    height_controller.output_throttle = 0.0f;
-    height_controller.sensor_valid = 0U;
-}
+void hgt_reset(void) { pid_reset(&h.vel); pid_reset(&h.hgt); memset(&h, 0, sizeof(h)); }
 
-static void height_control_height(void) {
-    tof_data_t tof = hal_tof_read();
+void hgt_loop(void) {
+    static uint16 t_hgt, t_vel;
 
-    if (!tof.fresh) {
-        height_controller.target_velocity = 0.0f;
-        return;
+    if (++t_hgt >= h.hgt.param.period || !h.hgt.param.period) {
+        t_hgt = 0;
+        tof_data_t tof = hal_tof_read();
+        if (!tof.fresh) { h.ref_vel = 0.f; return; }
+        h.fb_hgt = bw2_calc(&h.bw2_hgt, HW_TOF_CEILING_CM - tof.height);
+        h.ref_vel = pid_run(&h.hgt, h.ref_hgt - h.fb_hgt,
+                            bw2_calc(&h.bw2_dhgt, -vert_estimator_velocity()));
     }
-    height_controller.actual_height = filter_bw2_calc(&height_controller.height_bw2, tof.height);
-    float err   = height_controller.target_height - height_controller.actual_height;
-    float d_err = filter_bw2_calc(&height_controller.height_d_bw2, -vert_estimator_velocity());
-
-    height_controller.target_velocity = pid_calculate(&height_controller.height_controller, err, d_err);
-}
-
-static void height_control_velocity(void) {
-    float measured_accel = 0.0f;
-    float d_err;
-
-    if (height_read_vertical_acceleration(&measured_accel))
-        d_err = filter_bw2_calc(&height_controller.velocity_d_bw2, measured_accel);
-    else
-        d_err = 0.0f;
-
-    height_controller.actual_velocity = filter_bw2_calc(&height_controller.velocity_bw2, vert_estimator_velocity());
-
-    float err = height_controller.target_velocity - height_controller.actual_velocity;
-    height_controller.output_throttle = pid_calculate(&height_controller.velocity_controller, err, -d_err);
-}
-
-void height_control_loop(void) {
-    static uint16 tick_height, tick_velocity;
-
-    if (++tick_height >= height_controller.height_controller.param.period
-        || height_controller.height_controller.param.period == 0) {
-        tick_height = 0;
-        height_control_height();
-    }
-    if (++tick_velocity >= height_controller.velocity_controller.param.period
-        || height_controller.velocity_controller.param.period == 0) {
-        tick_velocity = 0;
-        height_control_velocity();
+    if (++t_vel >= h.vel.param.period || !h.vel.param.period) {
+        t_vel = 0;
+        float acc = get_accel();
+        h.fb_vel = bw2_calc(&h.bw2_vel, vert_estimator_velocity());
+        h.out = pid_run(&h.vel, h.ref_vel - h.fb_vel,
+                        acc ? bw2_calc(&h.bw2_dvel, acc) : 0.f);
     }
 }
 
-float height_get_throttle_output(void) { return height_controller.output_throttle; }
-
-void height_set_target(float target_height) {
-    height_controller.target_height = target_height;
-}
-
-float height_get_target(void) { return height_controller.target_height; }
-
-void height_freeze(void) {
-    pid_freeze(&height_controller.height_controller);
-    pid_freeze(&height_controller.velocity_controller);
-}
-
-void height_thaw(void) {
-    pid_thaw(&height_controller.height_controller);
-    pid_thaw(&height_controller.velocity_controller);
-}
+float hgt_out(void) { return h.out; }
+void  hgt_set(float target) { h.ref_hgt = target; }
+float hgt_get(void) { return h.ref_hgt; }
+void  hgt_freeze(void) { pid_freeze(&h.hgt); pid_freeze(&h.vel); }
+void  hgt_thaw(void)  { pid_thaw(&h.hgt);  pid_thaw(&h.vel); }

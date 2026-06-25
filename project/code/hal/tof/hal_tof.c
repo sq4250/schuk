@@ -1,4 +1,5 @@
 #include "hal_tof.h"
+#include "config.h"
 #include "zf_driver_uart.h"
 #include "zf_driver_delay.h"
 #include "zf_common_headfile.h"
@@ -37,7 +38,7 @@ typedef struct {
 } tof_raw_point_t;
 
 typedef struct {
-    tof_raw_point_t points[TOF_LIDAR_POINT_NUM];
+    tof_raw_point_t points[HW_TOF_POINT_NUM];
     uint32 timestamp;
 } tof_frame_t;
 
@@ -47,7 +48,7 @@ static float  s_height;
 static volatile uint32 s_seq;
 static uint32  s_last_seq;       /* 追踪 fresh */
 
-static uint8  s_rx_buf[TOF_RX_BUF_SIZE];
+static uint8  s_rx_buf[HW_TOF_RX_BUF];
 static int16 s_rx_idx;
 static tof_rx_state_t s_state;
 static uint8  s_preamble_cnt;
@@ -99,10 +100,10 @@ static int32 build_packet(uint8 device_addr, uint8 rcmd, uint16 offset,
 static int32 parse_frame(const uint8 *payload, int32 len, tof_frame_t *frame)
 {
     const int32 per_pt = 15;
-    const int32 expected = TOF_LIDAR_POINT_NUM * per_pt + 4;
+    const int32 expected = HW_TOF_POINT_NUM * per_pt + 4;
     if (!payload || !frame || len < expected) return -1;
 
-    for (int32 i = 0; i < TOF_LIDAR_POINT_NUM; ++i) {
+    for (int32 i = 0; i < HW_TOF_POINT_NUM; ++i) {
         int32 p = i * per_pt;
         tof_raw_point_t *pt = &frame->points[i];
         pt->distance   = (int16)((uint16)payload[p]     | ((uint16)payload[p+1]  << 8));
@@ -113,7 +114,7 @@ static int32 parse_frame(const uint8 *payload, int32 len, tof_frame_t *frame)
         pt->reftof     = (int16)((uint16)payload[p+13] | ((uint16)payload[p+14] << 8));
     }
 
-    int32 tsp = TOF_LIDAR_POINT_NUM * per_pt;
+    int32 tsp = HW_TOF_POINT_NUM * per_pt;
     frame->timestamp = (uint32)payload[tsp] | ((uint32)payload[tsp+1] << 8) | ((uint32)payload[tsp+2] << 16) | ((uint32)payload[tsp+3] << 24);
     return 0;
 }
@@ -124,17 +125,17 @@ static void extract_height(void)
     float min_dist = 1e9f;
     uint8  min_conf = 0;
 
-    for (int32 i = 0; i < TOF_LIDAR_POINT_NUM; ++i) {
+    for (int32 i = 0; i < HW_TOF_POINT_NUM; ++i) {
         uint8 conf = s_frame.points[i].confidence;
         int16 d   = s_frame.points[i].distance;
-        if (conf >= TOF_CONFIDENCE_MIN && d > 0 && (float)d < min_dist) {
+        if (conf >= HW_TOF_CONF_MIN && d > 0 && (float)d < min_dist) {
             min_dist = (float)d;
             min_conf = conf;
         }
     }
 
-    if (min_conf >= TOF_CONFIDENCE_MIN) {
-        s_height = min_dist * TOF_DISTANCE_SCALE;
+    if (min_conf >= HW_TOF_CONF_MIN) {
+        s_height = min_dist * HW_TOF_DIST_SCALE;
         s_seq++;
     }
 }
@@ -203,18 +204,18 @@ static void feed_byte(uint8 byte)
     case S_LEN_HI:
         s_rx_buf[s_rx_idx++] = byte;
         s_data_len |= ((uint16)byte << 8);
-        if (s_data_len > (uint16)(TOF_RX_BUF_SIZE - TOF_HEADER_SIZE - 1)) {
+        if (s_data_len > (uint16)(HW_TOF_RX_BUF - TOF_HEADER_SIZE - 1)) {
             reset_parser();
             break;
         }
         s_state = (s_data_len == 0) ? S_CHECKSUM : S_PAYLOAD;
         break;
     case S_PAYLOAD:
-        if (s_rx_idx < TOF_RX_BUF_SIZE) s_rx_buf[s_rx_idx++] = byte;
+        if (s_rx_idx < HW_TOF_RX_BUF) s_rx_buf[s_rx_idx++] = byte;
         if (s_rx_idx >= TOF_HEADER_SIZE + s_data_len) s_state = S_CHECKSUM;
         break;
     case S_CHECKSUM:
-        if (s_rx_idx < TOF_RX_BUF_SIZE) s_rx_buf[s_rx_idx++] = byte;
+        if (s_rx_idx < HW_TOF_RX_BUF) s_rx_buf[s_rx_idx++] = byte;
         if (s_rx_idx > 4) {
             uint8 calc = calc_checksum(0, &s_rx_buf[4], (int32)(s_rx_idx - 5));
             if (calc == s_rx_buf[s_rx_idx - 1]) {
@@ -237,7 +238,7 @@ static void send_cmd(uint8 addr, uint8 rcmd, uint16 offset, const uint8 *data, u
 {
     uint8 tx[64];
     int32 n = build_packet(addr, rcmd, offset, data, dlen, tx);
-    uart_write_buffer((uart_index_enum)TOF_UART_NUM, tx, n);
+    uart_write_buffer((uart_index_enum)HW_TOF_UART_INDEX, tx, n);
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -249,11 +250,11 @@ void hal_tof_init(void)
     if (s_init) return;
     s_init = true;
 
-    uart_init((uart_index_enum)TOF_UART_NUM, TOF_BAUDRATE,
-              (uart_tx_pin_enum)TOF_TX_PIN,
-              (uart_rx_pin_enum)TOF_RX_PIN);
-    uart_rx_trigger_interrupt((uart_index_enum)TOF_UART_NUM, 1);
-    uart_rx_interrupt((uart_index_enum)TOF_UART_NUM, 1);
+    uart_init((uart_index_enum)HW_TOF_UART_INDEX, HW_TOF_BAUDRATE,
+              (uart_tx_pin_enum)HW_TOF_TX,
+              (uart_rx_pin_enum)HW_TOF_RX);
+    uart_rx_trigger_interrupt((uart_index_enum)HW_TOF_UART_INDEX, 1);
+    uart_rx_interrupt((uart_index_enum)HW_TOF_UART_INDEX, 1);
 
     reset_parser();
     s_height = 0.0f;
@@ -265,7 +266,7 @@ void hal_tof_init(void)
 void hal_tof_callback(void)
 {
     uint8 byte;
-    while (uart_query_byte((uart_index_enum)TOF_UART_NUM, &byte)) {
+    while (uart_query_byte((uart_index_enum)HW_TOF_UART_INDEX, &byte)) {
         feed_byte(byte);
     }
 }

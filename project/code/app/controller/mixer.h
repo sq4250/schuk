@@ -1,7 +1,6 @@
 #pragma once
-
 #include "zf_common_typedef.h"
 
-void mixer_init(void);
-void mixer_control_loop(void);
-void mixer_set_hover_duty(float duty);   /* [0, 1] */
+void mix_init(void);
+void mix_loop(void);
+void mix_hover(float duty);

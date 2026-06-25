@@ -142,7 +142,7 @@ static void dispatch(uint8 cmd, const uint8 *pay, uint8 len) {
 }
 
 /* ── UART ISR 逐字节送入 ── */
-void gcs_comm_feed(uint8 byte) {
+void gcs_feed(uint8 byte) {
     switch (s_state) {
     case 0:   /* 等 AA */
         if (byte == FRM_HDR0) { s_buf[0] = byte; s_pos = 1; s_state = 1; }
@@ -172,16 +172,17 @@ void gcs_comm_feed(uint8 byte) {
 }
 
 /* ── 初始化 ── */
-void gcs_comm_init(void) {
+void gcs_init(void) {
     memcpy(gcs_param, s_default, sizeof(s_default));
     memset(&s_cmd, 0, sizeof(s_cmd));
+    s_cmd.throttle = 100.0f;   /* 默认高度 1m */
     s_state = 0;
     s_pos   = 0;
-    hal_uart_add_rx_callback(gcs_comm_feed);
+    uart_cb_add(UART_CH_GCS, gcs_feed);
 }
 
 /* ── 无锁一致性读 ── */
-gcs_cmd_t gcs_comm_get_cmd(void) {
+gcs_cmd_t gcs_get_cmd(void) {
     gcs_cmd_t out;
     uint32 s1, s2;
     do {
@@ -192,9 +193,9 @@ gcs_cmd_t gcs_comm_get_cmd(void) {
     return out;
 }
 
-/* ── 发送遥测 (CMD 0x40, 20Hz 调用) ── */
-void gcs_comm_send_telem(float roll, float pitch, float yaw, float height) {
-    uint8 buf[22];
+/* ── 发送遥测 (CMD 0x40, 20Hz, 帧尾 \r\n) ── */
+void gcs_send(float roll, float pitch, float yaw, float height) {
+    uint8 buf[23];
     buf[0] = FRM_HDR0;
     buf[1] = FRM_HDR1;
     buf[2] = CMD_TELEM;
@@ -207,7 +208,9 @@ void gcs_comm_send_telem(float roll, float pitch, float yaw, float height) {
 
     uint8 x = 0;
     for (int j = 0; j < 18; j++) x ^= buf[2 + j];
-    buf[21] = x;
+    buf[20] = x;
+    buf[21] = 0x0D;
+    buf[22] = 0x0A;
 
-    hal_uart_write(buf, 22);
+    uart_write(UART_CH_GCS, buf, 23);
 }

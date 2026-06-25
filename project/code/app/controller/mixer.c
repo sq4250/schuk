@@ -6,109 +6,52 @@
 #include "app/state/state.h"
 #include "utils/utils.h"
 
-/* ── 混控矩阵: FR, BR, BL, FL (X 型) ──
- *   cmd = base + H*mh + P*mp + R*mr + Y*my              */
 static const int8 s_mix[4][4] = {
-    /*   P   R   Y   H  */
-    {   -1, -1, -1,  1 },  /* FR */
-    {    1, -1,  1,  1 },  /* BR */
-    {    1,  1, -1,  1 },  /* BL */
-    {   -1,  1,  1,  1 },  /* FL */
+    {-1,-1,-1,1}, {1,-1,1,1}, {1,1,-1,1}, {-1,1,1,1}, /* FR,BR,BL,FL */
 };
+static struct { float hover, disarm; uint8 armed; } m;
 
-static struct {
-    float hover;
-    float disarm;
-    uint8 armed;
-} s_mixer;
-
-/* ── 油门冗余量: min(base, 1-base) ── */
-static float headroom(float base)
-{
-    float r = (base < 1.0f - base) ? base : (1.0f - base);
-    return (r > 0.0f) ? r : 0.0f;
+static inline float headroom(float base) {
+    float r = base < 1.f-base ? base : 1.f-base;
+    return r > 0.f ? r : 0.f;
 }
 
-/* ═══════════════════════════════════════════════════════
- *  公开 API
- * ═══════════════════════════════════════════════════════ */
-
-void mixer_set_hover_duty(float duty)
-{
-    if (duty < 0.0f) duty = 0.0f;
-    if (duty > 1.0f) duty = 1.0f;
-    s_mixer.hover = duty;
+void mix_hover(float duty) {
+    if (duty < 0.f) duty = 0.f; if (duty > 1.f) duty = 1.f;
+    m.hover = duty;
 }
 
-void mixer_init(void)
-{
-    balance_init();
-    turn_init();
-    height_init();
-    s_mixer.hover  = 0.0f;
-    s_mixer.disarm = 0.0f;
-    s_mixer.armed  = state_get_flag();
-}
+void mix_init(void) { bal_init(); trn_init(); hgt_init(); m.hover = m.disarm = 0.f; m.armed = state_get_flag(); }
 
-void mixer_control_loop(void)
-{
-    uint8 enabled = state_get_flag();
-
-    if (!enabled) {
-        if (s_mixer.armed) {
-            balance_reset(); turn_reset(); height_reset();
-            s_mixer.armed = 0;
-        }
-        hal_motor_set_all(s_mixer.disarm, s_mixer.disarm,
-                          s_mixer.disarm, s_mixer.disarm);
+void mix_loop(void) {
+    uint8 en = state_get_flag();
+    if (!en) {
+        if (m.armed) { bal_reset(); trn_reset(); hgt_reset(); m.armed = 0; }
+        hal_motor_set_all(m.disarm,m.disarm,m.disarm,m.disarm);
         return;
     }
-    if (!s_mixer.armed) {
-        balance_reset(); turn_reset(); height_reset();
-        s_mixer.armed = 1;
-    }
+    if (!m.armed) { bal_reset(); trn_reset(); hgt_reset(); m.armed = 1; }
 
-    balance_control_loop();
-    turn_control_loop();
-    height_control_loop();
+    bal_loop(); trn_loop(); hgt_loop();
 
-    float p = balance_get_pitch_output();
-    float r = balance_get_roll_output();
-    float y = turn_get_output();
-    float h = height_get_throttle_output();
-    float base  = s_mixer.hover;
-    float limit = headroom(base);
-
+    float p = bal_pitch(), r = bal_roll(), y = trn_out(), hgt = hgt_out();
+    float base = m.hover, limit = headroom(base);
     float bal = fabsf(p) + fabsf(r);
-    if (limit <= 0.0f || bal >= limit) balance_freeze();
-    else                               balance_thaw();
 
-    float remain;
-    if (limit > 0.0f) {
-        normalize_2f(&p, &r, limit);
-        remain = limit - (fabsf(p) + fabsf(r));
-        if (remain < 0.0f) remain = 0.0f;
-    } else {
-        p = r = remain = 0.0f;
-    }
+    if (!limit || bal >= limit) bal_freeze(); else bal_thaw();
+    float remain = 0.f;
+    if (limit > 0.f) { normalize_2f(&p,&r,limit); remain = limit - (fabsf(p)+fabsf(r)); }
+    else p = r = 0.f;
+    if (!remain || fabsf(y) >= remain) trn_freeze(); else trn_thaw();
+    if (remain > 0.f) CLAMP(y, -remain, remain); else y = 0.f;
+    if (limit < .05f) hgt_freeze(); else hgt_thaw();
 
-    if (remain <= 0.0f || fabsf(y) >= remain) turn_freeze();
-    else                                       turn_thaw();
-
-    if (remain > 0.0f) CLAMP(y, -remain, remain);
-    else               y = 0.0f;
-
-    if (limit < 0.05f) height_freeze();
-    else                height_thaw();
-
-    float cmd[4] = { p, r, y, h };
-    float m[4];
+    float cmd[4] = {p,r,y,hgt}, mtr[4];
     for (int i = 0; i < 4; i++) {
-        float duty = base;
-        for (int j = 0; j < 4; j++) duty += (float)s_mix[i][j] * cmd[j];
-        if (duty < 0.0f) duty = 0.0f;
-        if (duty > 1.0f) duty = 1.0f;
-        m[i] = (float)duty;
+        float d = base;
+        for (int j = 0; j < 4; j++) d += (float)s_mix[i][j] * cmd[j];
+        if (d < 0.f) d = 0.f; if (d > 1.f) d = 1.f;
+        mtr[i] = d;
     }
-    hal_motor_set_all(m[0], m[1], m[2], m[3]);
+    hal_motor_set_all(mtr[0],mtr[1],mtr[2],mtr[3]);
 }

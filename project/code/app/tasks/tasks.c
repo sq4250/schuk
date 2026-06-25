@@ -1,4 +1,6 @@
 #include "tasks.h"
+#include "config.h"
+#include "zf_driver_pit.h"
 #include "app/state/state.h"
 #include "app/car_comm/car_comm.h"
 #include "app/gcs_comm/gcs_comm.h"
@@ -16,36 +18,61 @@
 #include "app/controller/height/height.h"
 
 void tasks_init(void) {
-    hal_imu_init(IMU_660RC_SFLP);
-    hal_motor_init();
+    hal_imu_init(HW_IMU_TYPE);
     hal_tof_init();
-    hal_uart_init();
-
+    hal_motor_init();
+    pit_ms_init(PIT_CH1, 1); 
+    uart_init_ch(UART_CH_GCS, HW_GCS_UART_INDEX, HW_GCS_UART_BAUDRATE, HW_GCS_UART_TX, HW_GCS_UART_RX);
+    uart_init_ch(UART_CH_CAR, HW_CAR_UART_INDEX, HW_CAR_UART_BAUDRATE, HW_CAR_UART_TX, HW_CAR_UART_RX);
+    
     attitude_init();
     vert_estimator_init(0.01f, 0.001f, 4.0f, 1, 20);
     perception_init();
-    car_comm_init();
-    gcs_comm_init();
-    mixer_init();
+    car_init();
+    gcs_init();
+    mix_init();
 
     state_set_flag(0);
 }
 
-/* ── 1kHz ISR ── */
 void task_flight_control(void) {
     static uint16 telem_div;
 
-    /* GCS 指令: 解锁/上锁 + 遥控姿态 */
+    /* GCS: arm/disarm — 自检期间也处理, 但不跑飞控 */
     {
-        gcs_cmd_t gcs = gcs_comm_get_cmd();
-        if (gcs.armed  && !state_get_flag()) state_set_flag(1);
-        if (!gcs.armed &&  state_get_flag()) state_set_flag(0);
-        balance_set_target(gcs.pitch, gcs.roll);
-        turn_set_target(gcs.yaw_rate);
-        height_set_target(gcs.throttle);
+        gcs_cmd_t cmd = gcs_get_cmd();
+        if (cmd.armed  && !state_get_flag()) state_set_flag(1);
+        if (!cmd.armed &&  state_get_flag()) state_set_flag(0);
     }
 
     if (!state_get_flag()) return;
+    
+    /* ── 上电电机自检: FR→BR→BL→FL 依次转 500ms ── */
+    {
+        static uint8  mt = 0;
+        static uint16 tick;
+
+        if (mt < 4) {
+            if (!tick) {
+                float m[4] = {0};
+                m[mt] = 0.2f;
+                hal_motor_set_all(m[0], m[1], m[2], m[3]);
+                tick = 500;
+            } else if (!--tick) {
+                hal_motor_stop();
+                mt++;
+            }
+            return;
+        }
+    }
+
+    /* 遥控目标 */
+    {
+        gcs_cmd_t cmd = gcs_get_cmd();
+        bal_set(cmd.pitch, cmd.roll);
+        trn_set(cmd.yaw_rate);
+        hgt_set(cmd.throttle);
+    }
 
     attitude_update();
     vert_estimator_tick();
@@ -55,20 +82,13 @@ void task_flight_control(void) {
         .height = vert_estimator_position(),
     };
     yaw_est_update(&ns);
-
-    /* 视觉数据到达立即处理 (vis_new 做门控, 无新数据时仅 IPC seqlock 读) */
     perception_update(&ns);
+    // mix_loop();
 
-    mixer_control_loop();
-
-    /* 20Hz 遥测 */
     if (++telem_div >= 50) {
         telem_div = 0;
-        gcs_comm_send_telem(
-            attitude_get()->roll,
-            attitude_get()->pitch,
-            yaw_est_get(),
-            vert_estimator_position());
+        gcs_send(attitude_get()->roll, attitude_get()->pitch,
+                 yaw_est_get(), vert_estimator_position());
     }
 }
 

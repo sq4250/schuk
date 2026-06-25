@@ -1,40 +1,41 @@
 #include "hal_uart.h"
 
-#define HAL_UART_MAX_CB  4
+#define MAX_CH  2
+#define MAX_CB  4
 
-static hal_uart_rx_cb_t   s_rx_cb[HAL_UART_MAX_CB];
-static uint8              s_rx_cb_cnt;
+typedef struct {
+    uart_index_enum idx;
+    uart_cb_t       cb[MAX_CB];
+    uint8           n_cb;
+} uart_ch_t;
 
-/* ═══════════════════════════════════════════════════════
- *  公开 API
- * ═══════════════════════════════════════════════════════ */
+static uart_ch_t s_ch[MAX_CH];
 
-void hal_uart_init(void)
-{
-    s_rx_cb_cnt = 0;
-    uart_init(HAL_UART_INDEX, HAL_UART_BAUDRATE, HAL_UART_TX, HAL_UART_RX);
-    uart_rx_interrupt(HAL_UART_INDEX, 1);
+void uart_init_ch(uint8 ch, uart_index_enum idx, uint32 baud,
+                  uart_tx_pin_enum tx, uart_rx_pin_enum rx) {
+    if (ch >= MAX_CH) return;
+    s_ch[ch].idx  = idx;
+    s_ch[ch].n_cb = 0;
+    uart_init(idx, baud, tx, rx);
+    uart_rx_interrupt(idx, 1);
 }
 
-void hal_uart_add_rx_callback(hal_uart_rx_cb_t cb)
-{
-    if (s_rx_cb_cnt < HAL_UART_MAX_CB) {
-        s_rx_cb[s_rx_cb_cnt++] = cb;
-    }
+void uart_cb_add(uint8 ch, uart_cb_t cb) {
+    if (ch >= MAX_CH) return;
+    uart_ch_t *c = &s_ch[ch];
+    if (c->n_cb < MAX_CB) c->cb[c->n_cb++] = cb;
 }
 
-void hal_uart_callback(void)
-{
+void uart_isr(uint8 ch) {
+    if (ch >= MAX_CH) return;
+    uart_ch_t *c = &s_ch[ch];
     uint8 byte;
-    while (uart_query_byte(HAL_UART_INDEX, &byte)) {
-        for (uint8 i = 0; i < s_rx_cb_cnt; i++) {
-            s_rx_cb[i](byte);
-        }
-    }
+    while (uart_query_byte(c->idx, &byte))
+        for (uint8 i = 0; i < c->n_cb; i++)
+            c->cb[i](byte);
 }
 
-void hal_uart_write(const uint8 *data, uint16 len)
-{
-    if (!data || !len) return;
-    uart_write_buffer(HAL_UART_INDEX, data, len);
+void uart_write(uint8 ch, const uint8 *data, uint16 len) {
+    if (ch >= MAX_CH || !data || !len) return;
+    uart_write_buffer(s_ch[ch].idx, data, len);
 }

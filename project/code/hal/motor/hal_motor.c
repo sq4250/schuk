@@ -1,19 +1,14 @@
 #include "hal_motor.h"
+#include "config.h"
 #include "zf_driver_pwm.h"
 #include "zf_driver_delay.h"
 
-/* ── 常量 ── */
-#define MOTOR_PWM_FREQ   50
-#define MOTOR_PULSE_IDLE 500
-#define MOTOR_PULSE_MAX  1000
-#define MOTOR_ARM_MS     2000
-
 /* ── 通道 → 引脚映射 ── */
 static const pwm_channel_enum s_ch[MOTOR_COUNT] = {
-    [MOTOR_FR] = TCPWM_CH05_P04_1,
-    [MOTOR_BR] = TCPWM_CH04_P04_0,
-    [MOTOR_BL] = TCPWM_CH09_P05_0,
-    [MOTOR_FL] = TCPWM_CH15_P07_1,
+    [MOTOR_FR] = HW_MOTOR_CH_FR,
+    [MOTOR_BR] = HW_MOTOR_CH_BR,
+    [MOTOR_BL] = HW_MOTOR_CH_BL,
+    [MOTOR_FL] = HW_MOTOR_CH_FL,
 };
 
 /* ── 内部状态 ── */
@@ -25,7 +20,7 @@ static uint32 throttle_to_pulse(float t)
 {
     if (t < 0.0f) t = 0.0f;
     if (t > 1.0f) t = 1.0f;
-    return (uint32)(MOTOR_PULSE_IDLE + t * (float)(MOTOR_PULSE_MAX - MOTOR_PULSE_IDLE));
+    return (uint32)(HW_MOTOR_PULSE_IDLE + t * (float)(HW_MOTOR_PULSE_MAX - HW_MOTOR_PULSE_IDLE));
 }
 
 /* ── 检查解锁 ── */
@@ -45,9 +40,9 @@ void hal_motor_init(void)
     s_init = true;
 
     for (int i = 0; i < MOTOR_COUNT; i++) {
-        pwm_init(s_ch[i], MOTOR_PWM_FREQ, MOTOR_PULSE_IDLE);
+        pwm_init(s_ch[i], HW_MOTOR_PWM_FREQ, HW_MOTOR_PULSE_IDLE);
     }
-    system_delay_ms(MOTOR_ARM_MS);
+    system_delay_ms(HW_MOTOR_ARM_MS);
     s_armed = true;
 }
 
@@ -55,7 +50,7 @@ void hal_motor_set(motor_t ch, float throttle)
 {
     if (ch >= MOTOR_COUNT) return;
     check_arm();
-    pwm_set_duty(s_ch[ch], s_armed ? throttle_to_pulse(throttle) : MOTOR_PULSE_IDLE);
+    pwm_set_duty(s_ch[ch], s_armed ? throttle_to_pulse(throttle) : HW_MOTOR_PULSE_IDLE);
 }
 
 void hal_motor_set_all(float fr, float br, float bl, float fl)
@@ -69,7 +64,7 @@ void hal_motor_set_all(float fr, float br, float bl, float fl)
 void hal_motor_stop(void)
 {
     for (int i = 0; i < MOTOR_COUNT; i++) {
-        pwm_set_duty(s_ch[i], MOTOR_PULSE_IDLE);
+        pwm_set_duty(s_ch[i], HW_MOTOR_PULSE_IDLE);
     }
 }
 

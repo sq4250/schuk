@@ -2,6 +2,50 @@
 
 #include "utils/phys_const.h"
 
+/* ═══════════════════════════════════════════════════════════════
+ *  硬件配置 — 不上位机
+ * ═══════════════════════════════════════════════════════════════ */
+
+/* ── 地面站 UART ── */
+#define HW_GCS_UART_INDEX     UART_0
+#define HW_GCS_UART_BAUDRATE  115200
+#define HW_GCS_UART_TX        UART0_TX_P00_1
+#define HW_GCS_UART_RX        UART0_RX_P00_0
+
+/* ── 车机 UART ── */
+#define HW_CAR_UART_INDEX     UART_2
+#define HW_CAR_UART_BAUDRATE  115200
+#define HW_CAR_UART_TX        UART2_TX_P10_1
+#define HW_CAR_UART_RX        UART2_RX_P10_0
+
+/* ── TOF 激光雷达 (朝上安装, 测距天花板) ── */
+#define HW_TOF_CEILING_CM   280    /* 楼层天花板高度 cm */
+#define HW_TOF_UART_INDEX  UART_3
+#define HW_TOF_BAUDRATE    230400
+#define HW_TOF_TX          UART3_TX_P17_2
+#define HW_TOF_RX          UART3_RX_P17_1
+#define HW_TOF_POINT_NUM   64
+#define HW_TOF_RX_BUF      2048
+#define HW_TOF_CONF_MIN    10
+#define HW_TOF_DIST_SCALE  0.1f
+
+/* ── 电机 PWM ── */
+#define HW_MOTOR_PWM_FREQ   50
+#define HW_MOTOR_PULSE_IDLE 500
+#define HW_MOTOR_PULSE_MAX  1000
+#define HW_MOTOR_ARM_MS     2000
+#define HW_MOTOR_CH_FR      TCPWM_CH05_P04_1
+#define HW_MOTOR_CH_BR      TCPWM_CH04_P04_0
+#define HW_MOTOR_CH_BL      TCPWM_CH09_P05_0
+#define HW_MOTOR_CH_FL      TCPWM_CH15_P07_1
+
+/* ── IMU 型号 ── */
+#define HW_IMU_TYPE         IMU_660RB
+
+/* ═══════════════════════════════════════════════════════════════
+ *  可调参数 — 上位机可调 (与 params.ts 同步)
+ * ═══════════════════════════════════════════════════════════════ */
+
 /* ================================================================
  *  视觉 & 图像参数
  * ================================================================ */

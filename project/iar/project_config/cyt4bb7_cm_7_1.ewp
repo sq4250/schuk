@@ -379,6 +379,8 @@
                     <state>$PROJ_DIR$\..\..\code\app\controller\height</state>
                     <state>$PROJ_DIR$\..\..\code\app\controller\turn</state>
                     <state>$PROJ_DIR$\..\..\code\app\state</state>
+                    <state>$PROJ_DIR$\..\..\code\app\car_comm</state>
+                    <state>$PROJ_DIR$\..\..\code\app\gcs_comm</state>
                     <state>$PROJ_DIR$\..\..\code\app\tasks</state>
                     <state>$PROJ_DIR$\..\..\code\core\attitude</state>
                     <state>$PROJ_DIR$\..\..\code\core\filter</state>
@@ -1183,6 +1185,24 @@
                         <name>$PROJ_DIR$\..\..\code\app\controller\turn\turn.h</name>
                     </file>
                 </group>
+            </group>
+            <group>
+                <name>car_comm</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\car_comm\car_comm.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\car_comm\car_comm.h</name>
+                </file>
+            </group>
+            <group>
+                <name>gcs_comm</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\gcs_comm\gcs_comm.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\gcs_comm\gcs_comm.h</name>
+                </file>
             </group>
             <group>
                 <name>state</name>

@@ -15,7 +15,7 @@ static uint8  s_buf[FRM_SIZE];
 static uint8  s_len;
 
 /* ── UART ISR 逐字节送入, 滑动窗口解析 ── */
-void car_comm_feed(uint8 byte) {
+void car_feed(uint8 byte) {
     if (s_len < FRM_SIZE) {
         s_buf[s_len++] = byte;
     } else {
@@ -41,14 +41,14 @@ void car_comm_feed(uint8 byte) {
     s_car.seq++;
 }
 
-void car_comm_init(void) {
+void car_init(void) {
     memset(&s_car, 0, sizeof(s_car));
     s_len = 0;
-    hal_uart_add_rx_callback(car_comm_feed);
+    uart_cb_add(UART_CH_CAR, car_feed);
 }
 
 /* ── 无锁一致性读: seq 前后一致才返回 ── */
-car_state_t car_comm_get_car(void) {
+car_state_t car_get(void) {
     car_state_t out;
     uint32 s1, s2;
     do {

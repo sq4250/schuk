@@ -1,14 +1,12 @@
 #pragma once
-
 #include "zf_common_typedef.h"
 #include "pid.h"
 #include "filter.h"
 
-void  turn_init(void);
-void  turn_control_loop(void);
-void  turn_reset(void);
-float turn_get_output(void);
-void  turn_set_target(float yaw_rate);
-
-void  turn_freeze(void);
-void  turn_thaw(void);
+void  trn_init(void);
+void  trn_loop(void);
+void  trn_reset(void);
+float trn_out(void);
+void  trn_set(float yaw_rate);
+void  trn_freeze(void);
+void  trn_thaw(void);

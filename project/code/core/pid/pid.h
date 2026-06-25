@@ -23,6 +23,7 @@ void  pid_init(pid_t *pid, const pid_param_t *param);
 void  pid_tune(pid_t *pid, float kp, float ki, float kd);
 void  pid_reset(pid_t *pid);
 float pid_calculate(pid_t *pid, float err, float d_err);
+#define pid_run pid_calculate
 void  pid_freeze(pid_t *pid);
 void  pid_thaw(pid_t *pid);
 
