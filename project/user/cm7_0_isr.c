@@ -6,7 +6,16 @@
 
 /* ── PIT ── */
 void pit0_ch0_isr(void)  { pit_isr_flag_clear(PIT_CH0); }
-void pit0_ch1_isr(void)  { pit_isr_flag_clear(PIT_CH1); task_flight_control(); }
+void pit0_ch1_isr(void)  {
+    pit_isr_flag_clear(PIT_CH1);
+    task_flight_control();
+
+    static uint8 tof_div;
+    if (++tof_div >= 20) {  /* 1kHz / 20 = 50Hz */
+        tof_div = 0;
+        tof_poll_req = 1;
+    }
+}
 void pit0_ch2_isr(void)  { pit_isr_flag_clear(PIT_CH2); }
 void pit0_ch10_isr(void) { pit_isr_flag_clear(PIT_CH10); }
 void pit0_ch11_isr(void) { pit_isr_flag_clear(PIT_CH11); }
@@ -25,7 +34,7 @@ void pit0_ch21_isr(void) { pit_isr_flag_clear(PIT_CH21); }
 void uart0_isr(void) { if (uart_isr_mask(UART_0)) uart_isr(UART_CH_GCS); }
 void uart1_isr(void) { if (uart_isr_mask(UART_1)) wireless_module_uart_handler(); }
 void uart2_isr(void) { if (uart_isr_mask(UART_2)) uart_isr(UART_CH_CAR); }
-void uart3_isr(void) { if (uart_isr_mask(UART_3)) hal_tof_callback(); }
+void uart3_isr(void) { uart_isr_mask(UART_3); }
 void uart4_isr(void) { if (uart_isr_mask(UART_4)) uart_receiver_handler(); }
 void uart5_isr(void) { uart_isr_mask(UART_5); }
 void uart6_isr(void) { uart_isr_mask(UART_6); }

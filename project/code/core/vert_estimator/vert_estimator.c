@@ -1,36 +1,30 @@
 #include "vert_estimator.h"
 #include "core/attitude/attitude.h"
-#include "core/filter/filter.h"
 #include "hal/tof/hal_tof.h"
 #include "utils/phys_const.h"
 #include <math.h>
 #include <string.h>
 
-#define ZVEL_Y_LIMIT            35.0f
-#define ZVEL_LOCK_TIMES         20
-#define ZVEL_LOCK_UPDATE_ALPHA  0.8f
 #define ZVEL_OFFSET_X           50.0f
 #define ZVEL_OFFSET_Y           0.0f
 #define ZVEL_OFFSET_Z           0.0f
 #define ZVEL_NOISE_VEL          0.01f
 #define ZVEL_NOISE_BIAS         0.001f
 #define ZVEL_NOISE_TOF          4.0f
-#define ZVEL_PERIOD_ACCEL        1
-#define ZVEL_PERIOD_TOF          20
 #define ZVEL_INIT_P_POS         100.0f
 #define ZVEL_INIT_P_VEL         100.0f
 #define ZVEL_INIT_P_BIAS        1.0f
 #define ZVEL_ACCEL_SCALE        1000.0f
 #define ZVEL_PROCESS_NOISE      0.01f
-#define ZVEL_TOF_FC             10.0f
+/* ── 卡方野值剔除 ── */
+#define ZVEL_CHI2_99            6.635f   /* χ²(1, p=0.99) */
+#define ZVEL_FALLBACK_ALPHA     0.15f    /* 无内点时保守趋近全体均值 */
 
 typedef struct {
     float pos, vel, bias;
     float p[9];
     float nv, nb, nt;
-    uint16 pa, pt;
     float ox, oy, oz;
-    filter_bw2_t lpf;
 } est_t;
 
 static est_t s;
@@ -41,7 +35,7 @@ static void predict(void) {
     float r = att->roll * DEG_TO_RAD_F, p = att->pitch * DEG_TO_RAD_F;
     float cr = cosf(r), sr = sinf(r), cp = cosf(p), sp = sinf(p);
 
-    float dt  = (float)s.pa * LOOP_DT_1KHZ;
+    float dt  = LOOP_DT_1KHZ;
     float dt2 = dt * dt;
     float h   = 0.5f * dt2;
 
@@ -66,23 +60,52 @@ static void predict(void) {
     s.p[8] += s.nb * dt;
 }
 
-static void correct(void) {
+static void update(void) {
+    tof_data_t tof;
+    hal_tof_read(&tof);
+    if (!tof.fresh) return;
+
     attitude_t *att = attitude_get();
     float r = att->roll * DEG_TO_RAD_F, p = att->pitch * DEG_TO_RAD_F;
     float cr = cosf(r), cp = cosf(p);
+    float lever = s.ox * sinf(p) - s.oy * sinf(r) * cp + s.oz * cr * cp;
 
-    float raw = hal_tof_read().height;
-    float z   = raw * cr * cp + s.ox * sinf(p) - s.oy * sinf(r) * cp + s.oz * cr * cp;
-    float yr  = z - s.pos;
+    /* 一趟扫描: 同时收集全体均值和卡方内点新息 */
+    float sum_all = 0.0f;
+    uint8 n_all = 0;
+    float sum_y_inl = 0.0f;
+    uint8 n_inl = 0;
+    float S_zone = s.p[0] + s.nt;
+    if (S_zone < 1e-4f) S_zone = 1e-4f;
 
-    static uint16 lock;
-    if (fabsf(yr) > ZVEL_Y_LIMIT) lock = ZVEL_LOCK_TIMES;
+    for (uint8 i = 0; i < TOF_ZONES; i++) {
+        if (tof.status[i] != 5U && tof.status[i] != 9U) continue;
+        if (tof.dist_mm[i] <= 0) continue;
+        float z = (float)tof.dist_mm[i] * 0.1f * cr * cp + lever;
+        sum_all += z;
+        n_all++;
 
-    float S  = s.p[0] + s.nt;
-    float K0 = s.p[0] / S, K1 = s.p[3] / S, K2 = s.p[6] / S;
-    float y  = filter_bw2_calc(&s.lpf, z) - s.pos;
+        float y_i = z - s.pos;
+        if (y_i * y_i / S_zone <= ZVEL_CHI2_99) {
+            sum_y_inl += y_i;
+            n_inl++;
+        }
+    }
+    if (n_all == 0) return;
 
-    if (lock > 0) { lock--; K0 = ZVEL_LOCK_UPDATE_ALPHA; K1 = 0; K2 = 0; y = yr; }
+    float y, K0, K1, K2;
+
+    if (n_inl > 0) {
+        y  = sum_y_inl / (float)n_inl;
+        K0 = s.p[0] / S_zone;
+        K1 = s.p[3] / S_zone;
+        K2 = s.p[6] / S_zone;
+    } else {
+        y  = sum_all / (float)n_all - s.pos;
+        K0 = ZVEL_FALLBACK_ALPHA;
+        K1 = 0.0f;
+        K2 = 0.0f;
+    }
 
     s.pos  += K0 * y;  s.vel  += K1 * y;  s.bias += K2 * y;
     s.p[0] -= K0 * s.p[0];  s.p[1] -= K0 * s.p[1];  s.p[2] -= K0 * s.p[2];
@@ -90,19 +113,16 @@ static void correct(void) {
     s.p[6] -= K2 * s.p[0];  s.p[7] -= K2 * s.p[1];  s.p[8] -= K2 * s.p[2];
 }
 
-void vert_estimator_init(float nv, float nb, float nt, uint16 pa, uint16 pt) {
+void vert_estimator_init(float nv, float nb, float nt) {
     memset(&s, 0, sizeof(s));
     s.p[0] = ZVEL_INIT_P_POS; s.p[4] = ZVEL_INIT_P_VEL; s.p[8] = ZVEL_INIT_P_BIAS;
     s.nv = nv; s.nb = nb; s.nt = nt;
-    s.pa = pa ? pa : 1; s.pt = pt;
     s.ox = ZVEL_OFFSET_X; s.oy = ZVEL_OFFSET_Y; s.oz = ZVEL_OFFSET_Z;
-    filter_bw2_init(&s.lpf, 1000.0f / (float)s.pt, ZVEL_TOF_FC);
 }
 
 void vert_estimator_tick(void) {
-    static uint16 na, nt;
-    if (++na >= s.pa) { na = 0; predict(); }
-    if (++nt >= s.pt) { nt = 0; correct(); }
+    predict();
+    update();
 }
 
 float vert_estimator_velocity(void) { return s.vel; }

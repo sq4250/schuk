@@ -18,16 +18,15 @@
 #define HW_CAR_UART_TX        UART2_TX_P10_1
 #define HW_CAR_UART_RX        UART2_RX_P10_0
 
-/* ── TOF 激光雷达 (朝上安装, 测距天花板) ── */
+/* ── TOF VL53L8CX (I2C, 朝上安装, 测距天花板) ── */
 #define HW_TOF_CEILING_CM   280    /* 楼层天花板高度 cm */
-#define HW_TOF_UART_INDEX  UART_3
-#define HW_TOF_BAUDRATE    230400
-#define HW_TOF_TX          UART3_TX_P17_2
-#define HW_TOF_RX          UART3_RX_P17_1
-#define HW_TOF_POINT_NUM   64
-#define HW_TOF_RX_BUF      2048
-#define HW_TOF_CONF_MIN    10
-#define HW_TOF_DIST_SCALE  0.1f
+#define HW_TOF_I2C_SCL      P17_2  /* 复用原 UART TX */
+#define HW_TOF_I2C_SDA      P17_1  /* 复用原 UART RX */
+#define HW_TOF_XSHUT        P17_0  /* LPn/XSHUT */
+#define HW_TOF_I2C_DELAY    150    /* 软 I2C 延时 */
+#define HW_TOF_POINT_NUM    16     /* 4x4 模式 */
+#define HW_TOF_CONF_MIN     1      /* 未使用, 保留兼容 */
+#define HW_TOF_DIST_SCALE   0.1f   /* mm → cm */
 
 /* ── 电机 PWM ── */
 #define HW_MOTOR_PWM_FREQ   50

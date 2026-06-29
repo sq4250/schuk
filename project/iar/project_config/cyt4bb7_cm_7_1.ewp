@@ -1389,6 +1389,18 @@
                 <file>
                     <name>$PROJ_DIR$\..\..\code\hal\tof\hal_tof.h</name>
                 </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\tof\platform.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\tof\vl53lmz_api.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\tof\vl53lmz_api.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\tof\vl53lmz_buffers.h</name>
+                </file>
             </group>
             <group>
                 <name>uart</name>

@@ -1,5 +1,6 @@
 #include "zf_common_headfile.h"
 #include "app/tasks/tasks.h"
+#include "hal/tof/hal_tof.h"
 
 int main(void) {
     clock_init(SYSTEM_CLOCK_250M);
@@ -8,6 +9,9 @@ int main(void) {
     tasks_init();
 
     while (true) {
-        /* 主循环空闲, 全部工作在 PIT ISR 中完成 */
+        if (tof_poll_req) {
+            tof_poll_req = 0;
+            hal_tof_callback();
+        }
     }
 }

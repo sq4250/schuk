@@ -1,5 +1,4 @@
 #include "height.h"
-#include "hal/tof/hal_tof.h"
 #include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
 #include "config.h"
@@ -39,12 +38,22 @@ void hgt_loop(const imu_data_t *imu) {
 
     if (++t_hgt >= h.hgt.param.period || !h.hgt.param.period) {
         t_hgt = 0;
+        /* 观测器统一提供高度 + 速度, 不再直接读 TOF */
+        h.fb_hgt = bw2_calc(&h.bw2_hgt, vert_estimator_position());
+        h.ref_vel = pid_run(&h.hgt, h.ref_hgt - h.fb_hgt,
+                            bw2_calc(&h.bw2_dhgt, -vert_estimator_velocity()));
+    }
+#if 0 /* ── 备用: 原始单点 TOF 直读 (commit b3684e5) ──
+         需要旧 tof_data_t { float height; uint32 seq; uint8 fresh; } 接口配合 */
+    if (++t_hgt >= h.hgt.param.period || !h.hgt.param.period) {
+        t_hgt = 0;
         tof_data_t tof = hal_tof_read();
         if (!tof.fresh) { h.ref_vel = 0.f; return; }
         h.fb_hgt = bw2_calc(&h.bw2_hgt, HW_TOF_CEILING_CM - tof.height);
         h.ref_vel = pid_run(&h.hgt, h.ref_hgt - h.fb_hgt,
                             bw2_calc(&h.bw2_dhgt, -vert_estimator_velocity()));
     }
+#endif
     if (++t_vel >= h.vel.param.period || !h.vel.param.period) {
         t_vel = 0;
         float acc = get_accel(imu);

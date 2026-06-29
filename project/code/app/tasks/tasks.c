@@ -16,6 +16,7 @@
 #include "app/controller/balance/balance.h"
 #include "app/controller/turn/turn.h"
 #include "app/controller/height/height.h"
+#include <stdio.h>
 
 void tasks_init(void) {
     hal_imu_init(HW_IMU_TYPE);
@@ -26,7 +27,7 @@ void tasks_init(void) {
     uart_init_ch(UART_CH_CAR, HW_CAR_UART_INDEX, HW_CAR_UART_BAUDRATE, HW_CAR_UART_TX, HW_CAR_UART_RX);
     
     attitude_init();
-    vert_estimator_init(0.01f, 0.001f, 4.0f, 1, 20);
+    vert_estimator_init(0.01f, 0.001f, 4.0f);
     perception_init();
     car_init();
     gcs_init();
@@ -67,6 +68,18 @@ void task_flight_control(void) {
     }
 
     vert_estimator_tick();
+
+    /* ── CSV 日志: 50Hz, 列: 高度(cm) 垂速(cm/s) ── */
+    {
+        static uint8  csv_div, csv_hdr;
+        if (!csv_hdr) { csv_hdr = 1; printf("hgt_cm,vel_cm_s\n"); }
+        if (++csv_div >= 20) {
+            csv_div = 0;
+            printf("%.2f,%.2f\n",
+                   (double)vert_estimator_position(),
+                   (double)vert_estimator_velocity());
+        }
+    }
 
     nav_state_t ns = {
         .q      = *(quat_t *)attitude_get()->q,
