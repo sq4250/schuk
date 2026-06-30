@@ -9,3 +9,4 @@ float vert_estimator_position(void);
 float vert_estimator_bias(void);
 float vert_estimator_tof_raw_cm(void);
 uint8 vert_estimator_tof_n_inl(void);
+float vert_estimator_f_z_g(void);

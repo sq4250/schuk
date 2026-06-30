@@ -18,7 +18,7 @@
 #include "app/controller/height/height.h"
 #include <stdio.h>
 
-/* ── CSV 日志: ISR 格式化 → main 循环 printf (避免阻塞控制周期) ── */
+/* ── CSV 日志 ── */
 volatile uint8 csv_pending;
 char csv_line[64];
 
@@ -30,7 +30,7 @@ void tasks_init(void) {
     uart_init_ch(UART_CH_CAR, HW_CAR_UART_INDEX, HW_CAR_UART_BAUDRATE, HW_CAR_UART_TX, HW_CAR_UART_RX);
 
     attitude_init();
-    vert_estimator_init(200.0f, 0.01f, 4.0f);
+    vert_estimator_init(100.0f, 0.01f, 4.0f);
     perception_init();
     car_init();
     gcs_init();
@@ -38,14 +38,12 @@ void tasks_init(void) {
 
     state_set_flag(0);
 
-    printf("n,hgt_cm,vel_cm_s,raw_cm,inl,bias\n");
+    printf("n,hgt_cm,vel_cm_s,raw_cm,inl,fz_g,bias\n");
 
     pit_ms_init(PIT_CH1, 1);   /* ── 最后启动 1kHz ISR, 避免预初始化竞态 ── */
 }
 
 void task_flight_control(void) {
-    static uint16 telem_div;
-
     imu_data_t imu = hal_imu_read();   /* 每周期只读一次 */
 
     /* GCS: arm/disarm */
@@ -57,15 +55,7 @@ void task_flight_control(void) {
 
     attitude_update(&imu);
 
-#if 0 /* ── 20Hz 姿态遥测 (调试高度时关闭) ── */
-    if (++telem_div >= 50) {
-        telem_div = 0;
-        attitude_t *att = attitude_get();
-        gcs_send(att->roll, att->pitch, att->yaw, 0);
-    }
-#endif
-
-    /* ── 垂直估计器 & CSV 日志: 不解锁也跑, 保持 bias 收敛 ── */
+    /* ── 垂直估计器 & CSV 日志 ── */
     vert_estimator_tick();
     {
         static uint16 csv_seq;
@@ -73,12 +63,13 @@ void task_flight_control(void) {
         if (++csv_div >= 20) {
             csv_div = 0;
             csv_pending = snprintf(csv_line, sizeof(csv_line),
-                                   "%u,%.2f,%.2f,%.1f,%u,%.2f\n",
+                                   "%u,%.2f,%.2f,%.1f,%u,%.3f,%.2f\n",
                                    csv_seq++,
                                    (double)vert_estimator_position(),
                                    (double)vert_estimator_velocity(),
                                    (double)vert_estimator_tof_raw_cm(),
                                    (unsigned)vert_estimator_tof_n_inl(),
+                                   (double)vert_estimator_f_z_g(),
                                    (double)vert_estimator_bias()) > 0;
         }
     }

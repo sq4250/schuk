@@ -137,92 +137,112 @@ void ekf_update(ekf_t *f,
         float anx = ax * an, any = ay * an, anz = az * an;
         float gnorm = 1.0f / an;
 
-        /* 仅当加速度模长在重力附近时执行量测更新 */
-        float err = gnorm - GRAVITY_MSS;
-        if (err > -2.0f && err < 2.0f) {
-
-            /* H: ∂h/∂q — 预测重力对四元数的 Jacobi (3×6, 后两列为 0) */
-            mat_t H; mat_init(&H, 3, 6, f->H);
-            memset(f->H, 0, sizeof(f->H));
-            H.data[0 * 6 + 0] = -2.0f * q2;  H.data[0 * 6 + 1] =  2.0f * q3;
-            H.data[0 * 6 + 2] = -2.0f * q0;  H.data[0 * 6 + 3] =  2.0f * q1;
-            H.data[1 * 6 + 0] =  2.0f * q1;  H.data[1 * 6 + 1] =  2.0f * q0;
-            H.data[1 * 6 + 2] =  2.0f * q3;  H.data[1 * 6 + 3] =  2.0f * q2;
-            H.data[2 * 6 + 0] =  2.0f * q0;  H.data[2 * 6 + 1] = -2.0f * q1;
-            H.data[2 * 6 + 2] = -2.0f * q2;  H.data[2 * 6 + 3] =  2.0f * q3;
-
-            /* 预测重力方向 */
-            float h0 = 2.0f * (q1*q3 - q0*q2);
-            float h1 = 2.0f * (q0*q1 + q2*q3);
-            float h2 = q0*q0 - q1*q1 - q2*q2 + q3*q3;
-
-            /* 新息 z = acc - h(q) */
-            float y0 = anx - h0, y1 = any - h1, y2 = anz - h2;
-
-            /* S = H·P·H' + R */
-            mat_t HT; mat_init(&HT, 6, 3, f->tmp6x3);
-            mat_t PHt; mat_init(&PHt, 6, 3, f->tmp6x3);
-            mat_t tmp3x3; mat_init(&tmp3x3, 3, 3, f->tmp3x3);
-            mat_t S; mat_init(&S, 3, 3, f->tmp3x3);
-
-            mat_trans(&H, &HT);
-            mat_mul(&P, &HT, &PHt);           /* PHt = P·H' (6×3) */
-            mat_mul(&H, &PHt, &tmp3x3);       /* tmp = H·P·H' (3×3) */
-            {
-                mat_t R; mat_init(&R, 3, 3, f->tmp3x3);
-                set_diag(&R, f->R_diag);
-                mat_add(&tmp3x3, &R, &S);     /* S = HPH' + R */
+        /* 根据比力偏离重力的程度, 平滑降权: 偏离越大 → 信任越低 */
+        float dev = gnorm - GRAVITY_MSS;
+        float trust = 1.0f;
+        {
+            float adev = dev > 0.0f ? dev : -dev;  /* |a| - g */
+            if (adev > 0.5f) {
+                trust = 0.5f / adev;               /* 远离 1g: 信任 ~ 1/adev */
+                if (trust < 0.05f) trust = 0.05f;  /* 地板: 不完全关死 */
             }
+        }
 
-            /* K = P·H'·inv(S) */
-            mat_t Sinv; mat_init(&Sinv, 3, 3, f->tmp3x3);
-            mat_t K; mat_init(&K, 6, 3, f->K);
-            if (mat_inv(&S, &Sinv) == 0) {
-                mat_mul(&PHt, &Sinv, &K);
+        /* 将信任度注入 R: R_eff = R / trust, 相当于放大测量噪声 */
+        float r_scale = 1.0f / trust;
 
-                /* 新息过大时降增益(防野值) */
-                float rk = y0*y0 + y1*y1 + y2*y2;
-                float scale = 1.0f;
-                if (rk > 0.1f) scale = 0.1f / rk;
-                if (scale < 0.01f) scale = 0.01f;
+        /* H: ∂h/∂q — 预测重力对四元数的 Jacobi (3×6, 后两列为 0) */
+        mat_t H; mat_init(&H, 3, 6, f->H);
+        memset(f->H, 0, sizeof(f->H));
+        H.data[0 * 6 + 0] = -2.0f * q2;  H.data[0 * 6 + 1] =  2.0f * q3;
+        H.data[0 * 6 + 2] = -2.0f * q0;  H.data[0 * 6 + 3] =  2.0f * q1;
+        H.data[1 * 6 + 0] =  2.0f * q1;  H.data[1 * 6 + 1] =  2.0f * q0;
+        H.data[1 * 6 + 2] =  2.0f * q3;  H.data[1 * 6 + 3] =  2.0f * q2;
+        H.data[2 * 6 + 0] =  2.0f * q0;  H.data[2 * 6 + 1] = -2.0f * q1;
+        H.data[2 * 6 + 2] = -2.0f * q2;  H.data[2 * 6 + 3] =  2.0f * q3;
 
-                /* x = x + K·y — 更新四元数和零偏 */
-                float dx[6];
-                dx[0] = scale * (K.data[0*3+0]*y0 + K.data[0*3+1]*y1 + K.data[0*3+2]*y2);
-                dx[1] = scale * (K.data[1*3+0]*y0 + K.data[1*3+1]*y1 + K.data[1*3+2]*y2);
-                dx[2] = scale * (K.data[2*3+0]*y0 + K.data[2*3+1]*y1 + K.data[2*3+2]*y2);
-                dx[3] = scale * (K.data[3*3+0]*y0 + K.data[3*3+1]*y1 + K.data[3*3+2]*y2);
-                dx[4] = scale * (K.data[4*3+0]*y0 + K.data[4*3+1]*y1 + K.data[4*3+2]*y2);
-                dx[5] = scale * (K.data[5*3+0]*y0 + K.data[5*3+1]*y1 + K.data[5*3+2]*y2);
+        /* 预测重力方向 */
+        float h0 = 2.0f * (q1*q3 - q0*q2);
+        float h1 = 2.0f * (q0*q1 + q2*q3);
+        float h2 = q0*q0 - q1*q1 - q2*q2 + q3*q3;
 
-                q0 += dx[0];  q1 += dx[1];  q2 += dx[2];  q3 += dx[3];
-                bx  += dx[4];  by += dx[5];
+        /* 新息 z = acc - h(q) */
+        float y0 = anx - h0, y1 = any - h1, y2 = anz - h2;
 
-                /* 四元数归一化 */
-                float inv = rsqrt(q0*q0 + q1*q1 + q2*q2 + q3*q3);
-                q0 *= inv;  q1 *= inv;  q2 *= inv;  q3 *= inv;
+        /* S = H·P·H' + R·r_scale */
+        mat_t HT; mat_init(&HT, 6, 3, f->tmp6x3);
+        mat_t PHt; mat_init(&PHt, 6, 3, f->tmp6x3);
+        mat_t tmp3x3; mat_init(&tmp3x3, 3, 3, f->tmp3x3);
+        mat_t S; mat_init(&S, 3, 3, f->tmp3x3);
 
-                /* P = (I - K*H)·P */
-                mat_t I; mat_init(&I, 6, 6, f->tmp6x6);
-                set_eye(&I);
-                mat_t KH; mat_init(&KH, 6, 6, f->tmp6x6);
-                mat_mul(&K, &H, &KH);           /* KH = K·H (6×6) */
-                mat_sub(&I, &KH, &T1);           /* T1 = I - KH */
-                mat_mul(&T1, &P, &T1);
-                vec_copy(f->P, f->tmp6x6, 36);
-            }
+        mat_trans(&H, &HT);
+        mat_mul(&P, &HT, &PHt);           /* PHt = P·H' (6×3) */
+        mat_mul(&H, &PHt, &tmp3x3);       /* tmp = H·P·H' (3×3) */
+        {
+            mat_t R; mat_init(&R, 3, 3, f->tmp3x3);
+            float r_scaled[3];
+            r_scaled[0] = f->R_diag[0] * r_scale;
+            r_scaled[1] = f->R_diag[1] * r_scale;
+            r_scaled[2] = f->R_diag[2] * r_scale;
+            set_diag(&R, r_scaled);
+            mat_add(&tmp3x3, &R, &S);     /* S = HPH' + R_scaled */
+        }
+
+        /* K = P·H'·inv(S) */
+        mat_t Sinv; mat_init(&Sinv, 3, 3, f->tmp3x3);
+        mat_t K; mat_init(&K, 6, 3, f->K);
+        if (mat_inv(&S, &Sinv) == 0) {
+            mat_mul(&PHt, &Sinv, &K);
+
+            /* 新息过大时降增益(防野值) */
+            float rk = y0*y0 + y1*y1 + y2*y2;
+            float scale = 1.0f;
+            if (rk > 0.1f) scale = 0.1f / rk;
+            if (scale < 0.01f) scale = 0.01f;
+
+            /* x = x + K·y — 更新四元数和零偏 */
+            float dx[6];
+            dx[0] = scale * (K.data[0*3+0]*y0 + K.data[0*3+1]*y1 + K.data[0*3+2]*y2);
+            dx[1] = scale * (K.data[1*3+0]*y0 + K.data[1*3+1]*y1 + K.data[1*3+2]*y2);
+            dx[2] = scale * (K.data[2*3+0]*y0 + K.data[2*3+1]*y1 + K.data[2*3+2]*y2);
+            dx[3] = scale * (K.data[3*3+0]*y0 + K.data[3*3+1]*y1 + K.data[3*3+2]*y2);
+            dx[4] = scale * (K.data[4*3+0]*y0 + K.data[4*3+1]*y1 + K.data[4*3+2]*y2);
+            dx[5] = scale * (K.data[5*3+0]*y0 + K.data[5*3+1]*y1 + K.data[5*3+2]*y2);
+
+            q0 += dx[0];  q1 += dx[1];  q2 += dx[2];  q3 += dx[3];
+            bx  += dx[4];  by += dx[5];
+
+            /* 四元数归一化 */
+            float inv = rsqrt(q0*q0 + q1*q1 + q2*q2 + q3*q3);
+            q0 *= inv;  q1 *= inv;  q2 *= inv;  q3 *= inv;
+
+            /* P = (I - K*H)·P, 但也受 trust 影响, 缩放 P 更新 */
+            mat_t I; mat_init(&I, 6, 6, f->tmp6x6);
+            set_eye(&I);
+            mat_t KH; mat_init(&KH, 6, 6, f->tmp6x6);
+            mat_mul(&K, &H, &KH);           /* KH = K·H (6×6) */
+            mat_sub(&I, &KH, &T1);           /* T1 = I - KH */
+            mat_mul(&T1, &P, &T1);
+            vec_copy(f->P, f->tmp6x6, 36);
         }
     }
 
-    /* ── 6. 限幅零偏 ── */
+    /* ── 6. 限幅 ── */
     {
         float lim = 0.01f * dt;
         if (bx >  lim) bx =  lim;  if (bx < -lim) bx = -lim;
         if (by >  lim) by =  lim;  if (by < -lim) by = -lim;
 
-        /* 限制方差不过度收敛 */
+        /* P 下界: 防方差坍缩至零 → 增益消失 */
         if (f->P[4*6+4] < 1e-8f) f->P[4*6+4] = 1e-8f;
         if (f->P[5*6+5] < 1e-8f) f->P[5*6+5] = 1e-8f;
+
+        /* P 上界: 防长期无修正时膨胀 → 恢复时 K 过大踹飞四元数 */
+        for (int i = 0; i < 4; i++) {
+            if (f->P[i*6+i] > 0.25f) f->P[i*6+i] = 0.25f;  /* σ_q ≤ 0.5 ≈ 28° */
+        }
+        if (f->P[4*6+4] > 0.01f)  f->P[4*6+4] = 0.01f;    /* σ_b ≤ 0.1 rad/s */
+        if (f->P[5*6+5] > 0.01f)  f->P[5*6+5] = 0.01f;
     }
 
     /* ── 7. 写回 ── */
