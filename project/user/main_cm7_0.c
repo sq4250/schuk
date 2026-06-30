@@ -13,5 +13,9 @@ int main(void) {
             tof_poll_req = 0;
             hal_tof_callback();
         }
+        if (csv_pending) {
+            csv_pending = 0;
+            printf("%s", csv_line);
+        }
     }
 }

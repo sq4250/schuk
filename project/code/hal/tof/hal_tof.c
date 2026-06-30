@@ -17,12 +17,12 @@ static soft_iic_info_struct s_iic;
 static VL53LMZ_Configuration s_dev;
 static VL53LMZ_ResultsData   s_results;
 
-/* ── 原始帧缓存 ── */
-static int16  s_dist[TOF_ZONES];
-static uint8  s_status[TOF_ZONES];
-static uint32 s_seq;
-static uint32 s_last_seq;
-static bool   s_init;
+/* ── 原始帧缓存 (main ↔ ISR 共享, SeqLock: 写者最后 s_seq++, 读者先拷贝后查 fresh) ── */
+static volatile int16  s_dist[TOF_ZONES];
+static volatile uint8  s_status[TOF_ZONES];
+static volatile uint32 s_seq;
+static          uint32 s_last_seq;
+static          bool   s_init;
 
 /* ═══════════════════════════════════════════════════════
  *  平台层: ST ULD 要求的 6 个函数
@@ -89,7 +89,6 @@ uint8 WaitMs(VL53LMZ_Platform *p, uint32 ms)
 void hal_tof_init(void)
 {
     if (s_init) return;
-    s_init = true;
 
     /* 1. GPIO */
     gpio_init(HW_TOF_XSHUT, GPO, GPIO_LOW, GPO_PUSH_PULL);
@@ -120,6 +119,7 @@ void hal_tof_init(void)
 
     s_seq      = 0;
     s_last_seq = 0;
+    s_init     = true;
 }
 
 /* ═══════════════════════════════════════════════════════

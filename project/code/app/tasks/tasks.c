@@ -18,6 +18,10 @@
 #include "app/controller/height/height.h"
 #include <stdio.h>
 
+/* ── CSV 日志: ISR 格式化 → main 循环 printf (避免阻塞控制周期) ── */
+volatile uint8 csv_pending;
+char csv_line[64];
+
 void tasks_init(void) {
     hal_imu_init(HW_IMU_TYPE);
     hal_tof_init();
@@ -34,6 +38,8 @@ void tasks_init(void) {
     mix_init();
 
     state_set_flag(0);
+
+    printf("hgt_cm,vel_cm_s\n");
 }
 
 void task_flight_control(void) {
@@ -69,15 +75,15 @@ void task_flight_control(void) {
 
     vert_estimator_tick();
 
-    /* ── CSV 日志: 50Hz, 列: 高度(cm) 垂速(cm/s) ── */
+    /* ── CSV 日志: 50Hz, ISR 仅格式化, main 循环输出 ── */
     {
-        static uint8  csv_div, csv_hdr;
-        if (!csv_hdr) { csv_hdr = 1; printf("hgt_cm,vel_cm_s\n"); }
+        static uint8 csv_div;
         if (++csv_div >= 20) {
             csv_div = 0;
-            printf("%.2f,%.2f\n",
-                   (double)vert_estimator_position(),
-                   (double)vert_estimator_velocity());
+            csv_pending = snprintf(csv_line, sizeof(csv_line),
+                                   "%.2f,%.2f\n",
+                                   (double)vert_estimator_position(),
+                                   (double)vert_estimator_velocity()) > 0;
         }
     }
 
