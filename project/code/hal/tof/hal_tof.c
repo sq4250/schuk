@@ -151,12 +151,19 @@ void hal_tof_callback(void)
 
 void hal_tof_read(tof_data_t *out)
 {
-    /* 逐 zone 拷贝原始数据 */
-    for (uint8 i = 0; i < TOF_ZONES; i++) {
-        out->dist_mm[i] = s_dist[i];
-        out->status[i]  = s_status[i];
+    /* SeqLock: 拷贝前记 seq1 → 拷贝 → 记 seq2, 不等则重试一次 */
+    uint32 seq1, seq2;
+    uint8  retry;
+    for (retry = 0; retry < 2; retry++) {
+        seq1 = s_seq;
+        for (uint8 i = 0; i < TOF_ZONES; i++) {
+            out->dist_mm[i] = s_dist[i];
+            out->status[i]  = s_status[i];
+        }
+        seq2 = s_seq;
+        if (seq1 == seq2) break;
     }
-    out->seq   = s_seq;
-    out->fresh = (s_seq != s_last_seq);
-    s_last_seq = s_seq;
+    out->seq   = seq2;
+    out->fresh = (s_last_seq != seq2);
+    s_last_seq = seq2;
 }

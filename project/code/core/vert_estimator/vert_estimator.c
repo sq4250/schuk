@@ -15,7 +15,6 @@
 #define ZVEL_INIT_P_VEL         100.0f
 #define ZVEL_INIT_P_BIAS        1.0f
 #define ZVEL_ACCEL_SCALE        1000.0f
-#define ZVEL_PROCESS_NOISE      0.01f
 /* ── 卡方野值剔除 ── */
 #define ZVEL_CHI2_99            6.635f   /* χ²(1, p=0.99) */
 #define ZVEL_FALLBACK_ALPHA     0.15f    /* 无内点时保守趋近全体均值 */
@@ -49,8 +48,8 @@ static void predict(void) {
     float a4 = s.p[4] - dt * s.p[5];
     float a5 = s.p[5] - dt * s.p[8];
 
-    s.p[0] = a0 + dt * a1 - h * a2 + ZVEL_PROCESS_NOISE * s.nv * dt2 * dt2;
-    s.p[1] = a1 - dt * a2;
+    s.p[0] = a0 + dt * a1 - h * a2 + s.nv * dt2 * dt * 0.33333334f;  /* /3→*1/3 */
+    s.p[1] = a1 - dt * a2 + s.nv * dt2 * 0.5f;                       /* /2→*0.5 */
     s.p[2] = a2;
     s.p[3] = s.p[1];
     s.p[4] = a4 - dt * a5 + s.nv * dt;
@@ -77,6 +76,7 @@ static void update(void) {
     uint8 n_inl = 0;
     float S_zone = s.p[0] + s.nt;
     if (S_zone < 1e-4f) S_zone = 1e-4f;
+    float inv_S_zone = 1.0f / S_zone;  /* 倒数外提, 循环内 y²*inv 替代 y²/S */
 
     for (uint8 i = 0; i < TOF_ZONES; i++) {
         if (tof.status[i] != 5U && tof.status[i] != 9U) continue;
@@ -86,7 +86,7 @@ static void update(void) {
         n_all++;
 
         float y_i = z - s.pos;
-        if (y_i * y_i / S_zone <= ZVEL_CHI2_99) {
+        if (y_i * y_i * inv_S_zone <= ZVEL_CHI2_99) {
             sum_y_inl += y_i;
             n_inl++;
         }
@@ -96,12 +96,16 @@ static void update(void) {
     float y, K0, K1, K2;
 
     if (n_inl > 0) {
-        y  = sum_y_inl / (float)n_inl;
-        K0 = s.p[0] / S_zone;
-        K1 = s.p[3] / S_zone;
-        K2 = s.p[6] / S_zone;
+        float inv_n  = 1.0f / (float)n_inl;     /* 同除数求逆一次 */
+        y            = sum_y_inl * inv_n;
+        float S_mean = S_zone * inv_n;
+        float inv_S  = 1.0f / S_mean;           /* 同除数求逆一次, 三次 Kalman 增益 */
+        K0 = s.p[0] * inv_S;
+        K1 = s.p[3] * inv_S;
+        K2 = s.p[6] * inv_S;
     } else {
-        y  = sum_all / (float)n_all - s.pos;
+        float inv_n = 1.0f / (float)n_all;
+        y  = sum_all * inv_n - s.pos;
         K0 = ZVEL_FALLBACK_ALPHA;
         K1 = 0.0f;
         K2 = 0.0f;
