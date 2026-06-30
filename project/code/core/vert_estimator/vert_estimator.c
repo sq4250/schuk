@@ -8,12 +8,12 @@
 #define ZVEL_OFFSET_X           50.0f
 #define ZVEL_OFFSET_Y           0.0f
 #define ZVEL_OFFSET_Z           0.0f
-#define ZVEL_NOISE_VEL          0.01f
-#define ZVEL_NOISE_BIAS         0.001f
-#define ZVEL_NOISE_TOF          4.0f
-#define ZVEL_INIT_P_POS         100.0f
-#define ZVEL_INIT_P_VEL         100.0f
-#define ZVEL_INIT_P_BIAS        1.0f
+#define ZVEL_NOISE_VEL          20000.0f  /* q_c: 5Hz@4inlier, = r_eff·(2π·f)⁴·T */
+#define ZVEL_NOISE_BIAS         1e-4f     /* q_b: ω_b³≈q_b/(2r), τ≈27s, 10s积分离度15.7m */
+#define ZVEL_NOISE_TOF          4.0f      /* r: 单区σ≈2cm → 方差4cm² */
+#define ZVEL_INIT_P_POS         100.0f    /* σ_pos=10cm, 覆盖静止不确定度 */
+#define ZVEL_INIT_P_VEL         100.0f    /* σ_vel=10cm/s */
+#define ZVEL_INIT_P_BIAS        1.0f      /* σ_bias=1g, 已减重力, 覆盖传感器偏置 */
 #define ZVEL_ACCEL_SCALE        1000.0f
 #define ZVEL_GRAVITY_SCALED     (1.0f * ZVEL_ACCEL_SCALE)  /* NWU: 比力Z-1g → 真加速度 */
 /* ── 卡方野值剔除 ── */
