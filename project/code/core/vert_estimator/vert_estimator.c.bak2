@@ -1,0 +1,156 @@
+#include "vert_estimator.h"
+#include "core/attitude/attitude.h"
+#include "hal/tof/hal_tof.h"
+#include "utils/phys_const.h"
+#include <math.h>
+#include <string.h>
+
+#define ZVEL_OFFSET_X           50.0f
+#define ZVEL_OFFSET_Y           0.0f
+#define ZVEL_OFFSET_Z           0.0f
+#define ZVEL_NOISE_VEL          500.0f    /* q_c: 2Hz@4inlier, = r_eff·(2π·f)⁴·T */
+#define ZVEL_NOISE_BIAS         0.01f     /* q_b: τ_bias≈6s, 快速收敛防速度漂移 */
+#define ZVEL_NOISE_TOF          4.0f      /* r: 单区σ≈2cm → 方差4cm² */
+#define ZVEL_INIT_P_POS         100.0f    /* σ_pos=10cm, 覆盖静止不确定度 */
+#define ZVEL_INIT_P_VEL         100.0f    /* σ_vel=10cm/s */
+#define ZVEL_INIT_P_BIAS        1.0f      /* σ_bias=1g, 已减重力, 覆盖传感器偏置 */
+#define ZVEL_ACCEL_SCALE        1000.0f
+#define ZVEL_GRAVITY_SCALED     (1.0f * ZVEL_ACCEL_SCALE)  /* NWU: 比力Z-1g → 真加速度 */
+/* ── 卡方野值剔除 ── */
+#define ZVEL_CHI2_99            6.635f   /* χ²(1, p=0.99) */
+#define ZVEL_FALLBACK_ALPHA     0.15f    /* 无内点时保守趋近全体均值 */
+
+typedef struct {
+    float pos, vel, bias;
+    float p[9];
+    float nv, nb, nt;
+    float ox, oy, oz;
+} est_t;
+
+static est_t s;
+static float s_tof_raw_cm;   /* 上次update的原始距离均值 */
+static uint8 s_tof_n_inl;    /* 上次update的内点数 */
+
+static void predict(void) {
+    imu_data_t  imu = hal_imu_read();
+    attitude_t *att = attitude_get();
+    float r = att->roll * DEG_TO_RAD_F, p = att->pitch * DEG_TO_RAD_F;
+    float cr = cosf(r), sr = sinf(r), cp = cosf(p), sp = sinf(p);
+
+    float dt  = LOOP_DT_1KHZ;
+    float dt2 = dt * dt;
+    float h   = 0.5f * dt2;
+
+    float f_z = -sp * imu.accel_x + sr * cp * imu.accel_y + cr * cp * imu.accel_z; /* 世界Z比力 (g) */
+    float az  = f_z * ZVEL_ACCEL_SCALE - ZVEL_GRAVITY_SCALED - s.bias; /* 真加速度 = 比力 - 重力 */
+    s.pos += s.vel * dt + 0.5f * az * dt2;
+    s.vel += az * dt;
+
+    float a0 = s.p[0] + dt * s.p[1] - h * s.p[2];
+    float a1 = s.p[1] + dt * s.p[4] - h * s.p[5];
+    float a2 = s.p[2] + dt * s.p[5] - h * s.p[8];
+    float a4 = s.p[4] - dt * s.p[5];
+    float a5 = s.p[5] - dt * s.p[8];
+
+    s.p[0] = a0 + dt * a1 - h * a2 + s.nv * dt2 * dt * 0.33333334f;  /* /3→*1/3 */
+    s.p[1] = a1 - dt * a2 + s.nv * dt2 * 0.5f;                       /* /2→*0.5 */
+    s.p[2] = a2;
+    s.p[3] = s.p[1];
+    s.p[4] = a4 - dt * a5 + s.nv * dt;
+    s.p[5] = a5;
+    s.p[6] = s.p[2];
+    s.p[7] = s.p[5];
+    s.p[8] += s.nb * dt;
+}
+
+static void update(void) {
+    tof_data_t tof;
+    hal_tof_read(&tof);
+    if (!tof.fresh) return;
+
+    attitude_t *att = attitude_get();
+    float r = att->roll * DEG_TO_RAD_F, p = att->pitch * DEG_TO_RAD_F;
+    float cr = cosf(r), cp = cosf(p);
+    float lever = s.ox * sinf(p) - s.oy * sinf(r) * cp + s.oz * cr * cp;  /* TOF朝下, lever = -(R·offset)_Z */
+
+    /* ── Pass 1: 收集有效 zone 的投影高度, 算均值 ── */
+    float z_raw[TOF_ZONES];
+    uint8 n_all = 0;
+    float sum_raw = 0.0f, sum_z = 0.0f;
+
+    for (uint8 i = 0; i < TOF_ZONES; i++) {
+        if (tof.status[i] != 5U && tof.status[i] != 9U) continue;
+        if (tof.dist_mm[i] <= 0) continue;
+        float rc = (float)tof.dist_mm[i] * 0.1f;               /* 原始距离(cm) */
+        float z  = rc * cr * cp + lever;                       /* 投影高度 */
+        sum_raw += rc;
+        sum_z   += z;
+        z_raw[n_all] = z;
+        n_all++;
+    }
+    if (n_all == 0) return;
+
+    float z_mean = sum_z / (float)n_all;
+    s_tof_raw_cm = sum_raw / (float)n_all;
+
+    /* ── Pass 2: 卡方检验 zone 偏离均值的程度 (野值检测, 非预测误差检测) ── */
+    float sum_z_inl = 0.0f;
+    uint8 n_inl = 0;
+    float inv_r = 1.0f / s.nt;                                  /* 只用测量噪声, 不用 P_pos */
+
+    for (uint8 i = 0; i < n_all; i++) {
+        float dy = z_raw[i] - z_mean;
+        if (dy * dy * inv_r <= ZVEL_CHI2_99) {                  /* 与 ensemble 均值比, 非与预测比 */
+            sum_z_inl += z_raw[i];
+            n_inl++;
+        }
+    }
+    s_tof_n_inl = n_inl;
+
+    /* ── Kalman 更新: 新息 = 内点均值 - 预测 ── */
+    float y, K0, K1, K2;
+
+    if (n_inl > 0) {
+        float z_inlier = sum_z_inl / (float)n_inl;
+        y = z_inlier - s.pos;
+        float S = s.p[0] + s.nt / (float)n_inl;                 /* 新息方差: P_pos + r/N */
+        if (S < s.p[0]) S = s.p[0];                             /* 保证 K0≤1 */
+        float inv_S = 1.0f / S;
+        K0 = s.p[0] * inv_S;
+        K1 = s.p[3] * inv_S;
+        K2 = s.p[6] * inv_S;
+    } else {
+        /* 野值太多: 用全部均值, 膨胀噪声 */
+        y = z_mean - s.pos;
+        float S_fb = s.p[0] + s.nt * 100.0f;
+        float inv_S = 1.0f / S_fb;
+        K0 = s.p[0] * inv_S;
+        K1 = s.p[3] * inv_S;
+        K2 = s.p[6] * inv_S;
+    }
+
+    /* 安全帽 */
+    if (s.p[4] > 1e4f) s.p[4] = 1e4f;
+
+    s.pos  += K0 * y;  s.vel  += K1 * y;  s.bias += K2 * y;
+    s.p[0] -= K0 * s.p[0];  s.p[1] -= K0 * s.p[1];  s.p[2] -= K0 * s.p[2];
+    s.p[3] -= K1 * s.p[0];  s.p[4] -= K1 * s.p[1];  s.p[5] -= K1 * s.p[2];
+    s.p[6] -= K2 * s.p[0];  s.p[7] -= K2 * s.p[1];  s.p[8] -= K2 * s.p[2];
+}
+
+void vert_estimator_init(float nv, float nb, float nt) {
+    memset(&s, 0, sizeof(s));
+    s.p[0] = ZVEL_INIT_P_POS; s.p[4] = ZVEL_INIT_P_VEL; s.p[8] = ZVEL_INIT_P_BIAS;
+    s.nv = nv; s.nb = nb; s.nt = nt;
+    s.ox = ZVEL_OFFSET_X; s.oy = ZVEL_OFFSET_Y; s.oz = ZVEL_OFFSET_Z;
+}
+
+void vert_estimator_tick(void) {
+    predict();
+    update();
+}
+
+float vert_estimator_velocity(void)  { return s.vel; }
+float vert_estimator_position(void)  { return s.pos; }
+float vert_estimator_tof_raw_cm(void) { return s_tof_raw_cm; }
+uint8 vert_estimator_tof_n_inl(void)  { return s_tof_n_inl; }

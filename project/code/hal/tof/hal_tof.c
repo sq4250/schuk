@@ -17,7 +17,7 @@ static soft_iic_info_struct s_iic;
 static VL53LMZ_Configuration s_dev;
 static VL53LMZ_ResultsData   s_results;
 
-/* ── 原始帧缓存 (main ↔ ISR 共享, SeqLock: 写者最后 s_seq++, 读者先拷贝后查 fresh) ── */
+/* ── 原始帧缓存 (main ↔ ISR 共享, SeqLock: 写者s_seq++, 读者seq1→拷贝→seq2) ── */
 static volatile int16  s_dist[TOF_ZONES];
 static volatile uint8  s_status[TOF_ZONES];
 static volatile uint32 s_seq;
@@ -151,7 +151,7 @@ void hal_tof_callback(void)
 
 void hal_tof_read(tof_data_t *out)
 {
-    /* SeqLock: 拷贝前记 seq1 → 拷贝 → 记 seq2, 不等则重试一次 */
+    /* SeqLock: seq1→拷贝→seq2, 不等则重试 (不spin, 防ISR死锁) */
     uint32 seq1, seq2;
     uint8  retry;
     for (retry = 0; retry < 2; retry++) {

@@ -26,12 +26,11 @@ void tasks_init(void) {
     hal_imu_init(HW_IMU_TYPE);
     hal_tof_init();
     hal_motor_init();
-    pit_ms_init(PIT_CH1, 1); 
     uart_init_ch(UART_CH_GCS, HW_GCS_UART_INDEX, HW_GCS_UART_BAUDRATE, HW_GCS_UART_TX, HW_GCS_UART_RX);
     uart_init_ch(UART_CH_CAR, HW_CAR_UART_INDEX, HW_CAR_UART_BAUDRATE, HW_CAR_UART_TX, HW_CAR_UART_RX);
-    
+
     attitude_init();
-    vert_estimator_init(0.01f, 0.001f, 4.0f);
+    vert_estimator_init(200.0f, 0.01f, 4.0f);
     perception_init();
     car_init();
     gcs_init();
@@ -39,7 +38,9 @@ void tasks_init(void) {
 
     state_set_flag(0);
 
-    printf("hgt_cm,vel_cm_s\n");
+    printf("n,hgt_cm,vel_cm_s,raw_cm,inl,bias\n");
+
+    pit_ms_init(PIT_CH1, 1);   /* ── 最后启动 1kHz ISR, 避免预初始化竞态 ── */
 }
 
 void task_flight_control(void) {
@@ -56,11 +57,30 @@ void task_flight_control(void) {
 
     attitude_update(&imu);
 
-    /* 20Hz 遥测 — 不解锁也发 */
+#if 0 /* ── 20Hz 姿态遥测 (调试高度时关闭) ── */
     if (++telem_div >= 50) {
         telem_div = 0;
         attitude_t *att = attitude_get();
         gcs_send(att->roll, att->pitch, att->yaw, 0);
+    }
+#endif
+
+    /* ── 垂直估计器 & CSV 日志: 不解锁也跑, 保持 bias 收敛 ── */
+    vert_estimator_tick();
+    {
+        static uint16 csv_seq;
+        static uint8  csv_div;
+        if (++csv_div >= 20) {
+            csv_div = 0;
+            csv_pending = snprintf(csv_line, sizeof(csv_line),
+                                   "%u,%.2f,%.2f,%.1f,%u,%.2f\n",
+                                   csv_seq++,
+                                   (double)vert_estimator_position(),
+                                   (double)vert_estimator_velocity(),
+                                   (double)vert_estimator_tof_raw_cm(),
+                                   (unsigned)vert_estimator_tof_n_inl(),
+                                   (double)vert_estimator_bias()) > 0;
+        }
     }
 
     if (!state_get_flag()) { hal_motor_stop(); return; }
@@ -71,20 +91,6 @@ void task_flight_control(void) {
         bal_set(cmd.pitch, cmd.roll);
         trn_set(cmd.yaw_rate);
         hgt_set(cmd.throttle);
-    }
-
-    vert_estimator_tick();
-
-    /* ── CSV 日志: 50Hz, ISR 仅格式化, main 循环输出 ── */
-    {
-        static uint8 csv_div;
-        if (++csv_div >= 20) {
-            csv_div = 0;
-            csv_pending = snprintf(csv_line, sizeof(csv_line),
-                                   "%.2f,%.2f\n",
-                                   (double)vert_estimator_position(),
-                                   (double)vert_estimator_velocity()) > 0;
-        }
     }
 
     nav_state_t ns = {

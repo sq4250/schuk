@@ -20,9 +20,9 @@
 
 /* ── TOF VL53L8CX (I2C, 朝下安装, 多区测距地面) ── */
 #define HW_TOF_CEILING_CM   280    /* 楼层天花板高度 cm */
-#define HW_TOF_I2C_SCL      P17_2  /* 复用原 UART TX */
-#define HW_TOF_I2C_SDA      P17_1  /* 复用原 UART RX */
-#define HW_TOF_XSHUT        P17_0  /* LPn/XSHUT */
+#define HW_TOF_I2C_SCL      P14_0  /* 复用原 UART TX */
+#define HW_TOF_I2C_SDA      P13_7  /* 复用原 UART RX */
+#define HW_TOF_XSHUT        P14_1  /* LPn/XSHUT */
 #define HW_TOF_I2C_DELAY    150    /* 软 I2C 延时 */
 #define HW_TOF_POINT_NUM    16     /* 4x4 模式 */
 #define HW_TOF_CONF_MIN     1      /* 未使用, 保留兼容 */
