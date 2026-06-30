@@ -13,11 +13,9 @@ typedef struct {
 static hgt_t h;
 
 static inline float get_accel(const imu_data_t *imu) {
-    attitude_t *att = attitude_get();
-    float r = att->roll * DEG_TO_RAD_F, p = att->pitch * DEG_TO_RAD_F;
-    float cr = cosf(r), sr = sinf(r), cp = cosf(p), sp = sinf(p);
-    float gz = -sp*imu->accel_x + sr*cp*imu->accel_y + cr*cp*imu->accel_z;  /* G */
-    return (gz - 1.0f) * 1000.0f;  /* cm/s², 与 vert_estimator 统一 */
+    (void)imu;
+    /* 复用高度 KF 的去偏置真加速度, 保证与高度估计一致 */
+    return (vert_estimator_f_z_g() - 1.0f) * 1000.0f - vert_estimator_bias();  /* cm/s² */
 }
 
 void hgt_init(void) {
