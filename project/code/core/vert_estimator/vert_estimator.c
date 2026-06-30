@@ -15,6 +15,7 @@
 #define ZVEL_INIT_P_VEL         100.0f
 #define ZVEL_INIT_P_BIAS        1.0f
 #define ZVEL_ACCEL_SCALE        1000.0f
+#define ZVEL_GRAVITY_SCALED     (1.0f * ZVEL_ACCEL_SCALE)  /* NWU: 比力Z-1g → 真加速度 */
 /* ── 卡方野值剔除 ── */
 #define ZVEL_CHI2_99            6.635f   /* χ²(1, p=0.99) */
 #define ZVEL_FALLBACK_ALPHA     0.15f    /* 无内点时保守趋近全体均值 */
@@ -38,7 +39,8 @@ static void predict(void) {
     float dt2 = dt * dt;
     float h   = 0.5f * dt2;
 
-    float az = ((-sp * imu.accel_x + sr * cp * imu.accel_y + cr * cp * imu.accel_z) * ZVEL_ACCEL_SCALE) - s.bias;
+    float f_z = -sp * imu.accel_x + sr * cp * imu.accel_y + cr * cp * imu.accel_z; /* 世界Z比力 (g) */
+    float az  = f_z * ZVEL_ACCEL_SCALE - ZVEL_GRAVITY_SCALED - s.bias; /* 真加速度 = 比力 - 重力 */
     s.pos += s.vel * dt + 0.5f * az * dt2;
     s.vel += az * dt;
 
@@ -67,7 +69,7 @@ static void update(void) {
     attitude_t *att = attitude_get();
     float r = att->roll * DEG_TO_RAD_F, p = att->pitch * DEG_TO_RAD_F;
     float cr = cosf(r), cp = cosf(p);
-    float lever = s.ox * sinf(p) - s.oy * sinf(r) * cp + s.oz * cr * cp;
+    float lever = s.ox * sinf(p) - s.oy * sinf(r) * cp + s.oz * cr * cp;  /*  TOF朝下, lever = -(R·offset)_Z */
 
     /* 一趟扫描: 同时收集全体均值和卡方内点新息 */
     float sum_all = 0.0f;
@@ -81,7 +83,7 @@ static void update(void) {
     for (uint8 i = 0; i < TOF_ZONES; i++) {
         if (tof.status[i] != 5U && tof.status[i] != 9U) continue;
         if (tof.dist_mm[i] <= 0) continue;
-        float z = (float)tof.dist_mm[i] * 0.1f * cr * cp + lever;
+        float z = (float)tof.dist_mm[i] * 0.1f * cr * cp + lever;  /* TOF朝下, 测量即高度 */
         sum_all += z;
         n_all++;
 

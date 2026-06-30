@@ -18,7 +18,7 @@
 #define HW_CAR_UART_TX        UART2_TX_P10_1
 #define HW_CAR_UART_RX        UART2_RX_P10_0
 
-/* ── TOF VL53L8CX (I2C, 朝上安装, 测距天花板) ── */
+/* ── TOF VL53L8CX (I2C, 朝下安装, 多区测距地面) ── */
 #define HW_TOF_CEILING_CM   280    /* 楼层天花板高度 cm */
 #define HW_TOF_I2C_SCL      P17_2  /* 复用原 UART TX */
 #define HW_TOF_I2C_SDA      P17_1  /* 复用原 UART RX */
