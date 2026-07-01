@@ -52,7 +52,7 @@ static void predict(float dt, float az_meas) {
     float a0 = p00 + dt * p01 - h * p02;
     float a1 = p01 + dt * p11 - h * p12;
     float a2 = p02 + dt * p12 - h * p22;
-    float b1 = p01 - dt * p02;
+    // float b1 = p01 - dt * p02;
     float b2 = p11 - dt * p12;
     float b3 = p12 - dt * p22;
 

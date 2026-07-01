@@ -2,8 +2,8 @@
 
 #include "zf_common_typedef.h"
 
-extern volatile uint8 csv_pending;
-extern char csv_line[64];
+extern volatile uint8 dbg_pending;
+extern char dbg_line[48];
 
 void tasks_init(void);
 void task_flight_control(void);   /* 1kHz ISR: 姿态/估计/感知/控制 */

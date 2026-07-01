@@ -42,7 +42,12 @@ void bal_reset(void) {
     memset(b.ref, 0, sizeof(b.ref));
     memset(b.fb,  0, sizeof(b.fb));
     b.out[0] = b.out[1] = 0.f;
-    memset(b.bw2, 0, sizeof(b.bw2));
+    /* 只清滤波状态，不动系数 */
+    for (int i = 0; i < 2; i++)
+        for (int j = 0; j < 6; j++) {
+            b.bw2[i][j].x1 = 0.f; b.bw2[i][j].x2 = 0.f;
+            b.bw2[i][j].y1 = 0.f; b.bw2[i][j].y2 = 0.f;
+        }
 }
 
 static inline const float *dw_v(void) { /* vn, vw */

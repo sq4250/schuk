@@ -18,9 +18,8 @@
 #include "app/controller/height/height.h"
 #include <stdio.h>
 
-/* ── CSV 日志 ── */
-volatile uint8 csv_pending;
-char csv_line[64];
+volatile uint8 dbg_pending;
+char dbg_line[48];
 
 void tasks_init(void) {
     hal_imu_init(HW_IMU_TYPE);
@@ -38,8 +37,6 @@ void tasks_init(void) {
 
     state_set_flag(0);
 
-    printf("n,hgt_cm,vel_cm_s,raw_cm,inl,fz_g,bias\n");
-
     pit_ms_init(PIT_CH1, 1);   /* ── 最后启动 1kHz ISR, 避免预初始化竞态 ── */
 }
 
@@ -55,22 +52,19 @@ void task_flight_control(void) {
 
     attitude_update(&imu);
 
-    /* ── 垂直估计器 & CSV 日志 ── */
     vert_estimator_tick();
     {
-        static uint16 csv_seq;
-        static uint8  csv_div;
-        if (++csv_div >= 20) {
-            csv_div = 0;
-            csv_pending = snprintf(csv_line, sizeof(csv_line),
-                                   "%u,%.2f,%.2f,%.1f,%u,%.3f,%.2f\n",
-                                   csv_seq++,
+        static uint8 div;
+        if (++div >= 20) {
+            div = 0;
+            attitude_t *att = attitude_get();
+            dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
+                                   "hgt=%.1f vel=%.1f r=%.1f p=%.1f y=%.1f\n",
                                    (double)vert_estimator_position(),
                                    (double)vert_estimator_velocity(),
-                                   (double)vert_estimator_tof_raw_cm(),
-                                   (unsigned)vert_estimator_tof_n_inl(),
-                                   (double)vert_estimator_f_z_g(),
-                                   (double)vert_estimator_bias()) > 0;
+                                   (double)att->roll,
+                                   (double)att->pitch,
+                                   (double)att->yaw) > 0;
         }
     }
 

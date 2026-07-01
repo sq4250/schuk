@@ -26,7 +26,7 @@ enum {
     GCS_PARAM_COUNT
 };
 
-extern float gcs_param[GCS_PARAM_COUNT];
+extern volatile float gcs_param[GCS_PARAM_COUNT];
 
 void      gcs_init(void);
 void      gcs_feed(uint8 byte);

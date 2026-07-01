@@ -19,7 +19,7 @@
 #define RX_BUF_SIZE  32
 
 /* ── 运行时参数 ── */
-float gcs_param[GCS_PARAM_COUNT];
+volatile float gcs_param[GCS_PARAM_COUNT];
 
 static const float s_default[GCS_PARAM_COUNT] = {
     /*  0-5: 平衡-角速度环 (FS=1000/period) */
@@ -121,7 +121,7 @@ static void dispatch(uint8 cmd, const uint8 *pay, uint8 len) {
         if (len == 5) {
             uint8 id = pay[0];
             if (id < GCS_PARAM_COUNT) {
-                memcpy(&gcs_param[id], &pay[1], 4);
+                memcpy((void *)&gcs_param[id], &pay[1], 4);
             }
         }
         break;
@@ -175,7 +175,7 @@ void gcs_feed(uint8 byte) {
 
 /* ── 初始化 ── */
 void gcs_init(void) {
-    memcpy(gcs_param, s_default, sizeof(s_default));
+    memcpy((void *)gcs_param, s_default, sizeof(s_default));
     memset(&s_cmd, 0, sizeof(s_cmd));
     s_cmd.throttle = 100.0f;   /* 默认高度 1m */
     s_state = 0;

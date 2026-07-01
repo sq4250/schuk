@@ -154,7 +154,7 @@ void hal_tof_read(tof_data_t *out)
     /* SeqLock: seq1→拷贝→seq2, 不等则重试 (不spin, 防ISR死锁) */
     uint32 seq1, seq2;
     uint8  retry;
-    for (retry = 0; retry < 2; retry++) {
+    for (retry = 0; retry < 4; retry++) {
         seq1 = s_seq;
         for (uint8 i = 0; i < TOF_ZONES; i++) {
             out->dist_mm[i] = s_dist[i];

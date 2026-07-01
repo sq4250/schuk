@@ -37,7 +37,7 @@ void pid_reset(pid_t *pid)
     pid->freeze     = 0;
 }
 
-float pid_calculate(pid_t *pid, float err, float d_err)
+float pid_run(pid_t *pid, float err, float d_err)
 {
     if (!pid) return 0.0f;
 

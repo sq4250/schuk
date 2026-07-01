@@ -21,7 +21,13 @@ void trn_init(void) {
     bw2_init(&t.bw2_ang_d, fa, TURN_ANGLE_D_BW2_FC);
 }
 
-void trn_reset(void) { pid_reset(&t.ang); pid_reset(&t.rate); memset(&t, 0, sizeof(t)); }
+void trn_reset(void) {
+    pid_reset(&t.ang); pid_reset(&t.rate);
+    t.bw2_rate.x1 = t.bw2_rate.x2 = t.bw2_rate.y1 = t.bw2_rate.y2 = 0.f;
+    t.bw2_drate.x1 = t.bw2_drate.x2 = t.bw2_drate.y1 = t.bw2_drate.y2 = 0.f;
+    t.bw2_ang_d.x1 = t.bw2_ang_d.x2 = t.bw2_ang_d.y1 = t.bw2_ang_d.y2 = 0.f;
+    t.ref_ang = 0.f; t.ref_rate = 0.f; t.fb_ang = 0.f; t.fb_rate = 0.f; t.out = 0.f;
+}
 
 void trn_loop(const imu_data_t *imu) {
     static uint16 ta, tr;

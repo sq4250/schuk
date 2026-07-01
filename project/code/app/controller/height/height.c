@@ -29,7 +29,14 @@ void hgt_init(void) {
     bw2_init(&h.bw2_dvel, fs_v, HGT_VEL_D_BW2_FC);
 }
 
-void hgt_reset(void) { pid_reset(&h.vel); pid_reset(&h.hgt); memset(&h, 0, sizeof(h)); }
+void hgt_reset(void) {
+    pid_reset(&h.vel); pid_reset(&h.hgt);
+    h.bw2_hgt.x1 = h.bw2_hgt.x2 = h.bw2_hgt.y1 = h.bw2_hgt.y2 = 0.f;
+    h.bw2_dhgt.x1 = h.bw2_dhgt.x2 = h.bw2_dhgt.y1 = h.bw2_dhgt.y2 = 0.f;
+    h.bw2_vel.x1 = h.bw2_vel.x2 = h.bw2_vel.y1 = h.bw2_vel.y2 = 0.f;
+    h.bw2_dvel.x1 = h.bw2_dvel.x2 = h.bw2_dvel.y1 = h.bw2_dvel.y2 = 0.f;
+    h.ref_vel = 0.f; h.fb_vel = 0.f; h.fb_hgt = 0.f; h.out = 0.f;
+}
 
 void hgt_loop(const imu_data_t *imu) {
     static uint16 t_hgt, t_vel;

@@ -102,8 +102,8 @@ export const paramGroups: ParamGroup[] = [
     { id:60, key:"HOVER_DUTY",   label:"悬停基础油门",    value:0.15, unit:"", desc:"电机基础占空比", step:0.01 },
   ]},
   { id: "yaw-est", icon: "🧲", title: "航向估计", subtitle: "陀螺积分 + 视觉校准", params: [
-    { id:60, key:"YAW_P",                 label:"Yaw P 增益",       value:0.5,   unit:"rad/s/rad", desc:"航向误差到角速率 P" },
-    { id:61, key:"BEARING_FILT_ALPHA",    label:"偏置 EMA 系数",    value:0.02,  unit:"",          desc:"摄像头 yaw 观测 EMA" },
+    { id:61, key:"YAW_P",                 label:"Yaw P 增益",       value:0.5,   unit:"rad/s/rad", desc:"航向误差到角速率 P" },
+    { id:62, key:"BEARING_FILT_ALPHA",    label:"偏置 EMA 系数",    value:0.02,  unit:"",          desc:"摄像头 yaw 观测 EMA" },
   ]},
   { id: "vision", icon: "👁️", title: "视觉位置滤波", subtitle: "Bw2 低通 + α-β", params: [
     { id:63, key:"VISION_DT",             label:"时间步长",         value:20.0,  unit:"ms",  desc:"视觉更新周期", step:5 },
