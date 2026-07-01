@@ -11,7 +11,7 @@ typedef struct {
     float H[18];
     float R_diag[3];
     float K[18];
-    float tmp6x6[36], tmp3x3[9], tmp6x3[18], tmp3x6[18], tmp6x1[6], tmp3x1[3];
+    float tmp6x6[36], tmp3x3[9], tmp6x3[18], tmp3x6[18], tmp6x1[6], tmp3x1[3], S_inv[9];
     float dt;
     float q_noise, bias_noise, acc_r;
     uint8 ok;

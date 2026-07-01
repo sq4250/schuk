@@ -115,25 +115,22 @@ void ekf_update(ekf_t *f,
     /* ── 4. P = F·P·F' + Q ── */
     mat_t P;  mat_init(&P,  6, 6, f->P);
     mat_t T1; mat_init(&T1, 6, 6, f->tmp6x6);
-    mat_t FT; mat_init(&FT, 6, 6, f->tmp3x6); /* 复用: FT_T 是 6×6 */
     {
-        /* 注意: mat_trans 要求输出列数=输入行数。6×6→6×6 OK */
         float ft_buf[36] = {0};
         mat_t FT2; mat_init(&FT2, 6, 6, ft_buf);
         mat_trans(&F, &FT2);
         mat_mul(&F, &P, &T1);
         mat_mul(&T1, &FT2, &P);
 
-        /* + Q (对角矩阵) */
-        mat_t Q; mat_init(&Q, 6, 6, f->tmp3x3); /* 复用 */
-        set_diag(&Q, f->Q_diag);
-        for (int i = 0; i < 6; i++) Q.data[i * 6 + i] *= dt;  /* Q × dt */
-        mat_add(&P, &Q, &P);
+        /* + Q 对角直接加, 避免 6×6 临时矩阵溢出 */
+        for (int i = 0; i < 6; i++) P.data[i * 6 + i] += f->Q_diag[i] * dt;
     }
 
     /* ── 5. 加速度计修正 ── */
     {
         float an = rsqrt(ax*ax + ay*ay + az*az);
+        /* 自由落体/传感器错误保护 */
+        if (an < 0.01f || an > 100.0f) goto skip_acc;  /* |a| ≈ 0 或超大 */
         float anx = ax * an, any = ay * an, anz = az * an;
         float gnorm = 1.0f / an;
 
@@ -170,26 +167,20 @@ void ekf_update(ekf_t *f,
         float y0 = anx - h0, y1 = any - h1, y2 = anz - h2;
 
         /* S = H·P·H' + R·r_scale */
-        mat_t HT; mat_init(&HT, 6, 3, f->tmp6x3);
-        mat_t PHt; mat_init(&PHt, 6, 3, f->tmp6x3);
-        mat_t tmp3x3; mat_init(&tmp3x3, 3, 3, f->tmp3x3);
-        mat_t S; mat_init(&S, 3, 3, f->tmp3x3);
+        mat_t HT;  mat_init(&HT,  6, 3, f->tmp6x3);
+        mat_t PHt; mat_init(&PHt, 6, 3, f->tmp3x6);
+        mat_t S;   mat_init(&S,  3, 3, f->tmp3x3);
 
         mat_trans(&H, &HT);
         mat_mul(&P, &HT, &PHt);           /* PHt = P·H' (6×3) */
-        mat_mul(&H, &PHt, &tmp3x3);       /* tmp = H·P·H' (3×3) */
-        {
-            mat_t R; mat_init(&R, 3, 3, f->tmp3x3);
-            float r_scaled[3];
-            r_scaled[0] = f->R_diag[0] * r_scale;
-            r_scaled[1] = f->R_diag[1] * r_scale;
-            r_scaled[2] = f->R_diag[2] * r_scale;
-            set_diag(&R, r_scaled);
-            mat_add(&tmp3x3, &R, &S);     /* S = HPH' + R_scaled */
-        }
+        mat_mul(&H, &PHt, &S);            /* S = H·P·H' (3×3) */
+        /* + R·r_scale 直接加对角线 */
+        S.data[0] += f->R_diag[0] * r_scale;
+        S.data[4] += f->R_diag[1] * r_scale;
+        S.data[8] += f->R_diag[2] * r_scale;
 
         /* K = P·H'·inv(S) */
-        mat_t Sinv; mat_init(&Sinv, 3, 3, f->tmp3x3);
+        mat_t Sinv; mat_init(&Sinv, 3, 3, f->S_inv);
         mat_t K; mat_init(&K, 6, 3, f->K);
         if (mat_inv(&S, &Sinv) == 0) {
             mat_mul(&PHt, &Sinv, &K);
@@ -216,16 +207,17 @@ void ekf_update(ekf_t *f,
             float inv = rsqrt(q0*q0 + q1*q1 + q2*q2 + q3*q3);
             q0 *= inv;  q1 *= inv;  q2 *= inv;  q3 *= inv;
 
-            /* P = (I - K*H)·P, 但也受 trust 影响, 缩放 P 更新 */
-            mat_t I; mat_init(&I, 6, 6, f->tmp6x6);
-            set_eye(&I);
-            mat_t KH; mat_init(&KH, 6, 6, f->tmp6x6);
-            mat_mul(&K, &H, &KH);           /* KH = K·H (6×6) */
-            mat_sub(&I, &KH, &T1);           /* T1 = I - KH */
-            mat_mul(&T1, &P, &T1);
-            vec_copy(f->P, f->tmp6x6, 36);
+            /* P = P - K·H·P */
+            {
+                mat_t HP; mat_init(&HP, 3, 6, f->tmp6x3);
+                mat_mul(&H, &P, &HP);        /* HP = H*P (3×6) */
+                mat_t KHP; mat_init(&KHP, 6, 6, f->tmp6x6);
+                mat_mul(&K, &HP, &KHP);      /* KHP = K*HP (6×6) */
+                mat_sub(&P, &KHP, &P);       /* P = P - KHP */
+            }
         }
     }
+    skip_acc: ;
 
     /* ── 6. 限幅 ── */
     {
