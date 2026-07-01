@@ -1,0 +1,135 @@
+.joystick-body {
+  display: flex;
+  align-items: center;
+  gap: 200px;
+}
+.joystick-body.disabled { opacity: 0.45; pointer-events: none; }
+
+.joy-stick-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.joy-readouts {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ===== Height Slider ===== */
+
+.hgt-slider-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.hgt-slider-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.hgt-slider-track {
+  position: relative;
+  width: 48px;
+  border-radius: 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+.hgt-slider-track.inactive { cursor: not-allowed; }
+
+.hgt-slider-fill {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  background: var(--accent);
+  opacity: 0.35;
+  border-radius: 0 0 16px 16px;
+}
+
+.hgt-slider-thumb {
+  position: absolute;
+  left: 2px; right: 2px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--accent);
+  opacity: 0.8;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+
+.hgt-slider-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-family: "SF Mono", "Consolas", monospace;
+}
+
+.hgt-slider-unit {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* ===== 2D Stick ===== */
+
+.stick-2d {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  border: 2px solid var(--border);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stick-2d.inactive { cursor: not-allowed; }
+.stick-2d.active { border-color: var(--accent); }
+
+.stick-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px dashed var(--border);
+  opacity: 0.5;
+}
+
+.stick-cross-h {
+  position: absolute;
+  top: 50%; left: 8px; right: 8px;
+  height: 1px;
+  background: var(--border);
+  opacity: 0.3;
+}
+.stick-cross-v {
+  position: absolute;
+  left: 50%; top: 8px; bottom: 8px;
+  width: 1px;
+  background: var(--border);
+  opacity: 0.3;
+}
+
+.stick-knob {
+  position: absolute;
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.7;
+  top: 50%; left: 50%;
+  margin-left: -36px; margin-top: -36px;
+  transition: opacity 0.1s;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.stick-knob.dragging { opacity: 1; }
+

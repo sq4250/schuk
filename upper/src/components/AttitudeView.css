@@ -1,0 +1,36 @@
+.attitude-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px;
+}
+
+.attitude-canvas-wrap {
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  position: relative;
+}
+
+.attitude-canvas-wrap canvas {
+  display: block;
+}
+
+.attitude-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.attitude-numbers {
+  display: flex;
+  gap: 10px;
+  font-size: 11px;
+  font-family: "SF Mono", "Consolas", monospace;
+}
