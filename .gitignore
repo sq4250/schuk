@@ -1,14 +1,10 @@
-# IAR build output
+# ===== IAR (小车) =====
 project/iar/Debug_m7_0/
 project/iar/Debug_m7_1/
 project/iar/project_config/Debug_m7_0/Exe/
 project/iar/project_config/Debug_m7_1/Exe/
-
-# IAR settings
 project/iar/settings/
 project/iar/project_config/settings/
-
-# IAR misc
 *.dep
 *.pbi
 *.pbd
@@ -16,11 +12,20 @@ BrowseInfo/
 List/
 Obj/
 
-# OS
+# ===== Upper (Tauri 上位机) =====
+upper/node_modules/
+upper/dist/
+upper/src-tauri/target/
+
+# ===== 环境变量 =====
+.env
+.env.local
+
+# ===== OS =====
 .DS_Store
 Thumbs.db
 
-# IDE
+# ===== IDE =====
 .vscode/
 .idea/
 *.swp
