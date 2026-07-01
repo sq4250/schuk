@@ -1,6 +1,7 @@
 #include "height.h"
 #include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
+#include "app/gcs_comm/gcs_comm.h"
 #include "config.h"
 #include <math.h>
 
@@ -27,6 +28,25 @@ void hgt_init(void) {
     bw2_init(&h.bw2_dhgt, fs_h, HGT_HEIGHT_D_BW2_FC);
     bw2_init(&h.bw2_vel,  fs_v, HGT_VEL_BW2_FC);
     bw2_init(&h.bw2_dvel, fs_v, HGT_VEL_D_BW2_FC);
+}
+
+void hgt_sync_params(void) {
+    pid_tune(&h.hgt, gcs_param[PID_HGT_HEIGHT_KP], gcs_param[PID_HGT_HEIGHT_KI], gcs_param[PID_HGT_HEIGHT_KD]);
+    pid_tune(&h.vel, gcs_param[PID_HGT_VEL_KP],    gcs_param[PID_HGT_VEL_KI],    gcs_param[PID_HGT_VEL_KD]);
+    h.hgt.param.period = (int32)gcs_param[PID_HGT_HEIGHT_PERIOD];
+    h.vel.param.period = (int32)gcs_param[PID_HGT_VEL_PERIOD];
+    float fs_h = 1000.f/gcs_param[PID_HGT_HEIGHT_PERIOD], fs_v = 1000.f/gcs_param[PID_HGT_VEL_PERIOD];
+    /* 保存/恢复状态, 避免 bw2_init 重置历史值导致跳变 */
+    #define SAVE_RESTORE_BW2(f) do { \
+        float _x1=f.x1,_x2=f.x2,_y1=f.y1,_y2=f.y2; bw2_init(&f,fs,fc); \
+        f.x1=_x1; f.x2=_x2; f.y1=_y1; f.y2=_y2; } while(0)
+    float fs = fs_h, fc;
+    fc = gcs_param[PID_HGT_HEIGHT_BW2_FC];   SAVE_RESTORE_BW2(h.bw2_hgt);
+    fc = gcs_param[PID_HGT_HEIGHT_D_BW2_FC]; SAVE_RESTORE_BW2(h.bw2_dhgt);
+    fs = fs_v;
+    fc = gcs_param[PID_HGT_VEL_BW2_FC];      SAVE_RESTORE_BW2(h.bw2_vel);
+    fc = gcs_param[PID_HGT_VEL_D_BW2_FC];    SAVE_RESTORE_BW2(h.bw2_dvel);
+    #undef SAVE_RESTORE_BW2
 }
 
 void hgt_reset(void) {

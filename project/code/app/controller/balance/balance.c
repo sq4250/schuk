@@ -1,6 +1,7 @@
 #include "balance.h"
 #include "core/attitude/attitude.h"
 #include "core/world_estimator/world_estimator.h"
+#include "app/gcs_comm/gcs_comm.h"
 #include "config.h"
 #include <string.h>
 
@@ -113,6 +114,31 @@ void bal_loop(const imu_data_t *imu) {
 
 float bal_pitch(void) { return b.out[0]; }
 float bal_roll(void)  { return b.out[1]; }
+
+void bal_sync_params(void) {
+    for (int i = 0; i < 2; i++) {
+        pid_tune(&b.pid[i][0], gcs_param[PID_BAL_GYRO_KP],   gcs_param[PID_BAL_GYRO_KI],   gcs_param[PID_BAL_GYRO_KD]);
+        pid_tune(&b.pid[i][1], gcs_param[PID_BAL_ANGLE_KP],  gcs_param[PID_BAL_ANGLE_KI],  gcs_param[PID_BAL_ANGLE_KD]);
+        pid_tune(&b.pid[i][2], gcs_param[PID_BAL_SPEED_KP],  gcs_param[PID_BAL_SPEED_KI],  gcs_param[PID_BAL_SPEED_KD]);
+        pid_tune(&b.pid[i][3], gcs_param[PID_BAL_POS_KP],    gcs_param[PID_BAL_POS_KI],    gcs_param[PID_BAL_POS_KD]);
+        b.pid[i][0].param.period = (int32)gcs_param[PID_BAL_GYRO_PERIOD];
+        b.pid[i][1].param.period = (int32)gcs_param[PID_BAL_ANGLE_PERIOD];
+        b.pid[i][2].param.period = (int32)gcs_param[PID_BAL_SPEED_PERIOD];
+        b.pid[i][3].param.period = (int32)gcs_param[PID_BAL_POS_PERIOD];
+    }
+    float fs[3] = {1000.f/gcs_param[PID_BAL_GYRO_PERIOD], 1000.f/gcs_param[PID_BAL_SPEED_PERIOD], 1000.f/gcs_param[PID_BAL_POS_PERIOD]};
+    float fc[6] = {gcs_param[PID_BAL_GYRO_BW2_FC],gcs_param[PID_BAL_GYRO_D_ERR_BW2_FC],gcs_param[PID_BAL_ANGLE_D_BW2_FC],
+                   gcs_param[PID_BAL_SPEED_BW2_FC],gcs_param[PID_BAL_SPEED_D_ERR_BW2_FC],gcs_param[PID_BAL_POS_D_BW2_FC]};
+    float f[6] = {fs[0],fs[0],fs[0], fs[1],fs[1], fs[2]};
+    for (int i = 0; i < 2; i++)
+        for (int j = 0; j < 6; j++) {
+            float x1 = b.bw2[i][j].x1, x2 = b.bw2[i][j].x2;
+            float y1 = b.bw2[i][j].y1, y2 = b.bw2[i][j].y2;
+            bw2_init(&b.bw2[i][j], f[j], fc[j]);
+            b.bw2[i][j].x1 = x1; b.bw2[i][j].x2 = x2;
+            b.bw2[i][j].y1 = y1; b.bw2[i][j].y2 = y2;
+        }
+}
 
 void bal_set(float pitch_angle, float roll_angle) {
     b.ref[0][P_ANG] = pitch_angle;

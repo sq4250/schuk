@@ -16,22 +16,22 @@ function idx(): Record<string, number> {
 
 export const paramGroups: ParamGroup[] = [
 
-  { id: "bal-gyro", icon: "⚖️", title: "平衡 · 角速度环", subtitle: "Period=1", params: [
-    { id: 0, key:"BAL_GYRO_BW2_FC",       label:"角速度 Bw2 fc",    value:499, unit:"Hz", desc:"Nyquist(全通)", step:10 },
-    { id: 1, key:"BAL_GYRO_D_ERR_BW2_FC", label:"D 误差 fc",        value:499, unit:"Hz", desc:"Nyquist(全通)", step:2 },
+  { id: "bal-gyro", icon: "⚖️", title: "平衡 · 角速度环", subtitle: "Nyquist=500Hz", params: [
+    { id: 0, key:"BAL_GYRO_BW2_FC",       label:"角速度 Bw2 fc",    value:500, unit:"Hz", desc:"Nyquist(全通)", step:10 },
+    { id: 1, key:"BAL_GYRO_D_ERR_BW2_FC", label:"D 误差 fc",        value:500, unit:"Hz", desc:"Nyquist(全通)", step:2 },
     { id: 2, key:"BAL_GYRO_KP",           label:"Kp",               value:0,   unit:"",   desc:"角速率 P", step:0.5 },
     { id: 3, key:"BAL_GYRO_KI",           label:"Ki",               value:0,   unit:"",   desc:"角速率 I", step:0.05 },
     { id: 4, key:"BAL_GYRO_KD",           label:"Kd",               value:0,   unit:"",   desc:"角速率 D", step:0.005 },
     { id: 5, key:"BAL_GYRO_PERIOD",       label:"Period",           value:1,   unit:"ms", desc:"1kHz/N" },
   ]},
-  { id: "bal-angle", icon: "⚖️", title: "平衡 · 角度环", subtitle: "Period=1", params: [
-    { id: 6, key:"BAL_ANGLE_D_BW2_FC",    label:"D 项 fc",          value:99,  unit:"Hz", desc:"FS=200 Nyquist", step:2 },
+  { id: "bal-angle", icon: "⚖️", title: "平衡 · 角度环", subtitle: "Nyquist=100Hz", params: [
+    { id: 6, key:"BAL_ANGLE_D_BW2_FC",    label:"D 项 fc",          value:100,  unit:"Hz", desc:"Nyquist(全通)", step:2 },
     { id: 7, key:"BAL_ANGLE_KP",          label:"Kp",               value:0,   unit:"",   desc:"角度 P", step:0.5 },
     { id: 8, key:"BAL_ANGLE_KI",          label:"Ki",               value:0,   unit:"",   desc:"角度 I" },
     { id: 9, key:"BAL_ANGLE_KD",          label:"Kd",               value:0,   unit:"",   desc:"角度 D", step:0.01 },
     { id:10, key:"BAL_ANGLE_PERIOD",      label:"Period",           value:5,   unit:"ms", desc:"200Hz" },
   ]},
-  { id: "bal-speed", icon: "⚖️", title: "平衡 · 速度环", subtitle: "Period=15", params: [
+  { id: "bal-speed", icon: "⚖️", title: "平衡 · 速度环", subtitle: "Nyquist=25Hz", params: [
     { id:11, key:"BAL_SPEED_BW2_FC",      label:"速度 Bw2 fc",      value:25,  unit:"Hz", desc:"Nyquist(全通)", step:5 },
     { id:12, key:"BAL_SPEED_D_ERR_BW2_FC",label:"D 误差 fc",        value:25,  unit:"Hz", desc:"Nyquist(全通)", step:1 },
     { id:13, key:"BAL_SPEED_KP",          label:"Kp",               value:0,   unit:"",   desc:"速度 P", step:0.1 },
@@ -39,39 +39,39 @@ export const paramGroups: ParamGroup[] = [
     { id:15, key:"BAL_SPEED_KD",          label:"Kd",               value:0,   unit:"",   desc:"速度 D", step:0.001 },
     { id:16, key:"BAL_SPEED_PERIOD",      label:"Period",           value:20,  unit:"ms", desc:"50Hz" },
   ]},
-  { id: "bal-pos", icon: "⚖️", title: "平衡 · 位置环", subtitle: "Period=30", params: [
-    { id:17, key:"BAL_POS_D_BW2_FC",      label:"D 项 fc",          value:12,  unit:"Hz", desc:"Nyquist(全通)", step:1 },
+  { id: "bal-pos", icon: "⚖️", title: "平衡 · 位置环", subtitle: "Nyquist=12.5Hz", params: [
+    { id:17, key:"BAL_POS_D_BW2_FC",      label:"D 项 fc",          value:12.5,  unit:"Hz", desc:"Nyquist(全通)", step:1 },
     { id:18, key:"BAL_POS_KP",            label:"Kp",               value:0,   unit:"",   desc:"位置 P", step:0.1 },
     { id:19, key:"BAL_POS_KI",            label:"Ki",               value:0,   unit:"",   desc:"位置 I" },
     { id:20, key:"BAL_POS_KD",            label:"Kd",               value:0,   unit:"",   desc:"位置 D" },
     { id:21, key:"BAL_POS_PERIOD",        label:"Period",           value:40,  unit:"ms", desc:"25Hz" },
   ]},
-  { id: "hgt-height", icon: "📐", title: "高度 · 高度环", subtitle: "Period=33", params: [
-    { id:22, key:"HGT_HEIGHT_BW2_FC",     label:"高度 Bw2 fc",      value:15,  unit:"Hz", desc:"Nyquist(全通)", step:5 },
-    { id:23, key:"HGT_HEIGHT_D_BW2_FC",   label:"D 项 fc",          value:15,  unit:"Hz", desc:"Nyquist(全通)", step:1 },
+  { id: "hgt-height", icon: "📐", title: "高度 · 高度环", subtitle: "Nyquist≈15.2Hz", params: [
+    { id:22, key:"HGT_HEIGHT_BW2_FC",     label:"高度 Bw2 fc",      value:15.2,  unit:"Hz", desc:"Nyquist(全通)", step:5 },
+    { id:23, key:"HGT_HEIGHT_D_BW2_FC",   label:"D 项 fc",          value:15.2,  unit:"Hz", desc:"Nyquist(全通)", step:1 },
     { id:24, key:"HGT_HEIGHT_KP",         label:"Kp",               value:0,   unit:"",   desc:"高度 P", step:0.0005 },
     { id:25, key:"HGT_HEIGHT_KI",         label:"Ki",               value:0,   unit:"",   desc:"高度 I", step:0.0001 },
     { id:26, key:"HGT_HEIGHT_KD",         label:"Kd",               value:0,   unit:"",   desc:"高度 D", step:0.0005 },
     { id:27, key:"HGT_HEIGHT_PERIOD",     label:"Period",           value:33,  unit:"ms", desc:"1kHz/N" },
   ]},
-  { id: "hgt-vel", icon: "📐", title: "高度 · 速度环", subtitle: "Period=5", params: [
-    { id:28, key:"HGT_VEL_BW2_FC",        label:"速度 Bw2 fc",      value:99,  unit:"Hz", desc:"Nyquist(全通)", step:2 },
-    { id:29, key:"HGT_VEL_D_BW2_FC",      label:"D 项 fc",          value:99,  unit:"Hz", desc:"Nyquist(全通)", step:5 },
+  { id: "hgt-vel", icon: "📐", title: "高度 · 速度环", subtitle: "Nyquist=100Hz", params: [
+    { id:28, key:"HGT_VEL_BW2_FC",        label:"速度 Bw2 fc",      value:100,  unit:"Hz", desc:"Nyquist(全通)", step:2 },
+    { id:29, key:"HGT_VEL_D_BW2_FC",      label:"D 项 fc",          value:100,  unit:"Hz", desc:"Nyquist(全通)", step:5 },
     { id:30, key:"HGT_VEL_KP",            label:"Kp",               value:0,   unit:"",   desc:"速度 P", step:0.1 },
     { id:31, key:"HGT_VEL_KI",            label:"Ki",               value:0,   unit:"",   desc:"速度 I" },
     { id:32, key:"HGT_VEL_KD",            label:"Kd",               value:0,   unit:"",   desc:"速度 D", step:0.001 },
     { id:33, key:"HGT_VEL_PERIOD",        label:"Period",           value:5,   unit:"ms", desc:"1kHz/N" },
   ]},
-  { id: "turn-angle", icon: "🧭", title: "转向 · 角度环", subtitle: "Period=5", params: [
-    { id:34, key:"TURN_ANGLE_D_BW2_FC",   label:"D 项 fc",          value:99,  unit:"Hz", desc:"Nyquist(全通)", step:5 },
+  { id: "turn-angle", icon: "🧭", title: "转向 · 角度环", subtitle: "Nyquist=100Hz", params: [
+    { id:34, key:"TURN_ANGLE_D_BW2_FC",   label:"D 项 fc",          value:100,  unit:"Hz", desc:"Nyquist(全通)", step:5 },
     { id:35, key:"TURN_ANGLE_KP",         label:"Kp",               value:0,   unit:"",   desc:"角度 P", step:0.5 },
     { id:36, key:"TURN_ANGLE_KI",         label:"Ki",               value:0,   unit:"",   desc:"角度 I" },
     { id:37, key:"TURN_ANGLE_KD",         label:"Kd",               value:0,   unit:"",   desc:"角度 D", step:0.01 },
     { id:38, key:"TURN_ANGLE_PERIOD",     label:"Period",           value:5,   unit:"ms", desc:"1kHz/N" },
   ]},
-  { id: "turn-gyro", icon: "🧭", title: "转向 · 角速度环", subtitle: "Period=1", params: [
-    { id:39, key:"TURN_GYRO_BW2_FC",      label:"角速度 Bw2 fc",    value:499, unit:"Hz", desc:"Nyquist(全通)", step:5 },
-    { id:40, key:"TURN_GYRO_D_ERR_BW2_FC",label:"D 误差 fc",        value:499, unit:"Hz", desc:"Nyquist(全通)", step:4 },
+  { id: "turn-gyro", icon: "🧭", title: "转向 · 角速度环", subtitle: "Nyquist=500Hz", params: [
+    { id:39, key:"TURN_GYRO_BW2_FC",      label:"角速度 Bw2 fc",    value:500, unit:"Hz", desc:"Nyquist(全通)", step:5 },
+    { id:40, key:"TURN_GYRO_D_ERR_BW2_FC",label:"D 误差 fc",        value:500, unit:"Hz", desc:"Nyquist(全通)", step:4 },
     { id:41, key:"TURN_GYRO_KP",          label:"Kp",               value:0,   unit:"",   desc:"角速率 P", step:0.5 },
     { id:42, key:"TURN_GYRO_KI",          label:"Ki",               value:0,   unit:"",   desc:"角速率 I", step:0.05 },
     { id:43, key:"TURN_GYRO_KD",          label:"Kd",               value:0,   unit:"",   desc:"角速率 D", step:0.005 },

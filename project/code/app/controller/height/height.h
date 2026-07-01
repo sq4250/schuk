@@ -5,6 +5,7 @@
 #include "filter.h"
 
 void  hgt_init(void);
+void  hgt_sync_params(void);
 void  hgt_loop(const imu_data_t *imu);
 void  hgt_reset(void);
 float hgt_out(void);

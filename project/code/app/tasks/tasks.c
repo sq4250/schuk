@@ -68,6 +68,14 @@ void task_flight_control(void) {
         }
     }
 
+    /* ── 上位机调参同步 ── */
+    if (gcs_param_dirty) {
+        gcs_param_dirty = 0;
+        bal_sync_params();
+        trn_sync_params();
+        hgt_sync_params();
+    }
+
     if (!state_get_flag()) { hal_motor_stop(); return; }
 
     /* 遥控目标 */

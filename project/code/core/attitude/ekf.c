@@ -21,15 +21,6 @@ static void set_eye(mat_t *m) {
         m->data[i * m->cols + i] = 1.0f;
 }
 
-static void set_diag(mat_t *m, const float *d) {
-    memset(m->data, 0, sizeof(float) * m->rows * m->cols);
-    for (uint16_t i = 0; i < m->rows && i < m->cols; i++)
-        m->data[i * m->cols + i] = d[i];
-}
-
-static void vec_copy(float *d, const float *s, int n) {
-    memcpy(d, s, sizeof(float) * n);
-}
 
 /* ================================================================
  *  EKF 核心

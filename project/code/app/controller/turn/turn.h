@@ -5,6 +5,7 @@
 #include "filter.h"
 
 void  trn_init(void);
+void  trn_sync_params(void);
 void  trn_loop(const imu_data_t *imu);
 void  trn_reset(void);
 float trn_out(void);
