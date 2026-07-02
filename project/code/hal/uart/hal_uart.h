@@ -2,8 +2,10 @@
 #include "zf_common_typedef.h"
 #include "zf_driver_uart.h"
 
-#define UART_CH_GCS  0
-#define UART_CH_CAR  1
+#define UART_CH_GCS   0
+#define UART_CH_CAR   1
+#define UART_CH_IMGA  2
+#define UART_CH_IMGB  3
 
 typedef void (*uart_cb_t)(uint8 byte);
 
