@@ -13,7 +13,10 @@ static void q2e(const float *q, float *r, float *p, float *y)
 {
     float q0 = q[0], q1 = q[1], q2 = q[2], q3 = q[3];
     *r = RAD_TO_DEG_F * atan2f(q0*q1 + q2*q3, 0.5f - q1*q1 - q2*q2);
-    *p = RAD_TO_DEG_F * asinf( 2.0f * (q1*q3 - q0*q2));   /* NWU: nose up = + */
+    float sp = 2.0f * (q1*q3 - q0*q2);
+    if (sp >  1.0f) sp =  1.0f;
+    if (sp < -1.0f) sp = -1.0f;
+    *p = RAD_TO_DEG_F * asinf(sp);   /* NWU: nose up = + */
     *y = RAD_TO_DEG_F * atan2f(q1*q2 + q0*q3, 0.5f - q2*q2 - q3*q3);
 }
 

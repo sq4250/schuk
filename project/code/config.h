@@ -18,16 +18,31 @@
 #define HW_CAR_UART_TX        UART2_TX_P10_1
 #define HW_CAR_UART_RX        UART2_RX_P10_0
 
-/* ── TOF 激光雷达 (朝上安装, 测距天花板) ── */
+/* ── 图像板 A UART (UART_3, 独立串口) ──
+ *   引脚需根据实际硬件接线调整 */
+#define HW_IMG_BOARD_A_UART_INDEX     UART_3
+#define HW_IMG_BOARD_A_UART_BAUDRATE  921600
+#define HW_IMG_BOARD_A_UART_TX        UART3_TX_P06_1
+#define HW_IMG_BOARD_A_UART_RX        UART3_RX_P06_0
+#define HW_IMG_BOARD_A_MODEL          IMG_BOARD_A
+
+/* ── 图像板 B UART (UART_5, 独立串口) ──
+ *   引脚需根据实际硬件接线调整 */
+#define HW_IMG_BOARD_B_UART_INDEX     UART_5
+#define HW_IMG_BOARD_B_UART_BAUDRATE  921600
+#define HW_IMG_BOARD_B_UART_TX        UART5_TX_P08_1
+#define HW_IMG_BOARD_B_UART_RX        UART5_RX_P08_0
+#define HW_IMG_BOARD_B_MODEL          IMG_BOARD_B
+
+/* ── TOF VL53L8CX (I2C, 朝下安装, 多区测距地面) ── */
 #define HW_TOF_CEILING_CM   280    /* 楼层天花板高度 cm */
-#define HW_TOF_UART_INDEX  UART_3
-#define HW_TOF_BAUDRATE    230400
-#define HW_TOF_TX          UART3_TX_P17_2
-#define HW_TOF_RX          UART3_RX_P17_1
-#define HW_TOF_POINT_NUM   64
-#define HW_TOF_RX_BUF      2048
-#define HW_TOF_CONF_MIN    10
-#define HW_TOF_DIST_SCALE  0.1f
+#define HW_TOF_I2C_SCL      P05_2  /* 复用原 UART TX */
+#define HW_TOF_I2C_SDA      P05_3  /* 复用原 UART RX */
+#define HW_TOF_XSHUT        P05_1  /* LPn/XSHUT */
+#define HW_TOF_I2C_DELAY    150    /* 软 I2C 延时 */
+#define HW_TOF_POINT_NUM    16     /* 4x4 模式 */
+#define HW_TOF_CONF_MIN     1      /* 未使用, 保留兼容 */
+#define HW_TOF_DIST_SCALE   0.1f   /* mm → cm */
 
 /* ── 电机 PWM ── */
 #define HW_MOTOR_PWM_FREQ   50
@@ -40,7 +55,7 @@
 #define HW_MOTOR_CH_FL      TCPWM_CH15_P07_1
 
 /* ── IMU 型号 ── */
-#define HW_IMU_TYPE         IMU_660RB
+#define HW_IMU_TYPE         IMU_660RA
 
 /* ═══════════════════════════════════════════════════════════════
  *  可调参数 — 上位机可调 (与 params.ts 同步)
@@ -94,28 +109,28 @@
 /* ================================================================
  *  平衡控制器 — 按环分组
  * ================================================================ */
-/* ── 角速度环 ── */
-#define BAL_GYRO_BW2_FC          499.0f
-#define BAL_GYRO_D_ERR_BW2_FC    499.0f
+/* ── 角速度环 (Nyquist=500Hz) ── */
+#define BAL_GYRO_BW2_FC          500.0f
+#define BAL_GYRO_D_ERR_BW2_FC    500.0f
 #define BAL_GYRO_PID_KP          0.0f
 #define BAL_GYRO_PID_KI          0.0f
 #define BAL_GYRO_PID_KD          0.0f
 #define BAL_GYRO_PERIOD          1
-/* ── 角度环 ── */
-#define BAL_ANGLE_D_BW2_FC       99.0f
+/* ── 角度环 (Nyquist=100Hz) ── */
+#define BAL_ANGLE_D_BW2_FC       100.0f
 #define BAL_ANGLE_PID_KP         0.0f
 #define BAL_ANGLE_PID_KI         0.0f
 #define BAL_ANGLE_PID_KD         0.0f
 #define BAL_ANGLE_PERIOD         5
-/* ── 速度环 ── */
+/* ── 速度环 (Nyquist=25Hz) ── */
 #define BAL_SPEED_BW2_FC         25.0f
 #define BAL_SPEED_D_ERR_BW2_FC   25.0f
 #define BAL_SPEED_PID_KP         0.0f
 #define BAL_SPEED_PID_KI         0.0f
 #define BAL_SPEED_PID_KD         0.0f
 #define BAL_SPEED_PERIOD         20
-/* ── 位置环 ── */
-#define BAL_POS_D_BW2_FC         12.0f
+/* ── 位置环 (Nyquist=12.5Hz) ── */
+#define BAL_POS_D_BW2_FC         12.5f
 #define BAL_POS_PID_KP           0.0f
 #define BAL_POS_PID_KI           0.0f
 #define BAL_POS_PID_KD           0.0f
@@ -124,16 +139,16 @@
 /* ================================================================
  *  高度控制器 — 按环分组
  * ================================================================ */
-/* ── 高度环 ── */
-#define HGT_HEIGHT_BW2_FC        15.0f
-#define HGT_HEIGHT_D_BW2_FC      15.0f
+/* ── 高度环 (Nyquist≈15.2Hz) ── */
+#define HGT_HEIGHT_BW2_FC        15.2f
+#define HGT_HEIGHT_D_BW2_FC      15.2f
 #define HGT_HEIGHT_PID_KP        0.0f
 #define HGT_HEIGHT_PID_KI        0.0f
 #define HGT_HEIGHT_PID_KD        0.0f
 #define HGT_HEIGHT_PERIOD        33
-/* ── 速度环 ── */
-#define HGT_VEL_BW2_FC           99.0f
-#define HGT_VEL_D_BW2_FC         99.0f
+/* ── 速度环 (Nyquist=100Hz) ── */
+#define HGT_VEL_BW2_FC           100.0f
+#define HGT_VEL_D_BW2_FC         100.0f
 #define HGT_VEL_PID_KP           0.0f
 #define HGT_VEL_PID_KI           0.0f
 #define HGT_VEL_PID_KD           0.0f
@@ -142,15 +157,15 @@
 /* ================================================================
  *  转向控制器 — 按环分组
  * ================================================================ */
-/* ── 角度环 ── */
-#define TURN_ANGLE_D_BW2_FC      99.0f
+/* ── 角度环 (Nyquist=100Hz) ── */
+#define TURN_ANGLE_D_BW2_FC      100.0f
 #define TURN_ANGLE_PID_KP        0.0f
 #define TURN_ANGLE_PID_KI        0.0f
 #define TURN_ANGLE_PID_KD        0.0f
 #define TURN_ANGLE_PERIOD         5
-/* ── 角速度环 ── */
-#define TURN_GYRO_BW2_FC         499.0f
-#define TURN_GYRO_D_ERR_BW2_FC   499.0f
+/* ── 角速度环 (Nyquist=500Hz) ── */
+#define TURN_GYRO_BW2_FC         500.0f
+#define TURN_GYRO_D_ERR_BW2_FC   500.0f
 #define TURN_GYRO_PID_KP         0.0f
 #define TURN_GYRO_PID_KI         0.0f
 #define TURN_GYRO_PID_KD         0.0f

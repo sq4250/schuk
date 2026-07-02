@@ -1,7 +1,7 @@
 #include "height.h"
-#include "hal/tof/hal_tof.h"
 #include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
+#include "app/gcs_comm/gcs_comm.h"
 #include "config.h"
 #include <math.h>
 
@@ -14,11 +14,9 @@ typedef struct {
 static hgt_t h;
 
 static inline float get_accel(const imu_data_t *imu) {
-    attitude_t *att = attitude_get();
-    float r = att->roll * DEG_TO_RAD_F, p = att->pitch * DEG_TO_RAD_F;
-    float cr = cosf(r), sr = sinf(r), cp = cosf(p), sp = sinf(p);
-    float gz = -sp*imu->accel_x + sr*cp*imu->accel_y + cr*cp*imu->accel_z;  /* G */
-    return (gz - 1.0f) * 1000.0f;  /* cm/s², 与 vert_estimator 统一 */
+    (void)imu;
+    /* 复用高度 KF 的去偏置真加速度, 保证与高度估计一致 */
+    return (vert_estimator_f_z_g() - 1.0f) * 1000.0f - vert_estimator_bias();  /* cm/s² */
 }
 
 void hgt_init(void) {
@@ -32,11 +30,46 @@ void hgt_init(void) {
     bw2_init(&h.bw2_dvel, fs_v, HGT_VEL_D_BW2_FC);
 }
 
-void hgt_reset(void) { pid_reset(&h.vel); pid_reset(&h.hgt); memset(&h, 0, sizeof(h)); }
+void hgt_sync_params(void) {
+    pid_tune(&h.hgt, gcs_param[PID_HGT_HEIGHT_KP], gcs_param[PID_HGT_HEIGHT_KI], gcs_param[PID_HGT_HEIGHT_KD]);
+    pid_tune(&h.vel, gcs_param[PID_HGT_VEL_KP],    gcs_param[PID_HGT_VEL_KI],    gcs_param[PID_HGT_VEL_KD]);
+    h.hgt.param.period = (int32)gcs_param[PID_HGT_HEIGHT_PERIOD];
+    h.vel.param.period = (int32)gcs_param[PID_HGT_VEL_PERIOD];
+    float fs_h = 1000.f/gcs_param[PID_HGT_HEIGHT_PERIOD], fs_v = 1000.f/gcs_param[PID_HGT_VEL_PERIOD];
+    /* 保存/恢复状态, 避免 bw2_init 重置历史值导致跳变 */
+    #define SAVE_RESTORE_BW2(f) do { \
+        float _x1=f.x1,_x2=f.x2,_y1=f.y1,_y2=f.y2; bw2_init(&f,fs,fc); \
+        f.x1=_x1; f.x2=_x2; f.y1=_y1; f.y2=_y2; } while(0)
+    float fs = fs_h, fc;
+    fc = gcs_param[PID_HGT_HEIGHT_BW2_FC];   SAVE_RESTORE_BW2(h.bw2_hgt);
+    fc = gcs_param[PID_HGT_HEIGHT_D_BW2_FC]; SAVE_RESTORE_BW2(h.bw2_dhgt);
+    fs = fs_v;
+    fc = gcs_param[PID_HGT_VEL_BW2_FC];      SAVE_RESTORE_BW2(h.bw2_vel);
+    fc = gcs_param[PID_HGT_VEL_D_BW2_FC];    SAVE_RESTORE_BW2(h.bw2_dvel);
+    #undef SAVE_RESTORE_BW2
+}
+
+void hgt_reset(void) {
+    pid_reset(&h.vel); pid_reset(&h.hgt);
+    h.bw2_hgt.x1 = h.bw2_hgt.x2 = h.bw2_hgt.y1 = h.bw2_hgt.y2 = 0.f;
+    h.bw2_dhgt.x1 = h.bw2_dhgt.x2 = h.bw2_dhgt.y1 = h.bw2_dhgt.y2 = 0.f;
+    h.bw2_vel.x1 = h.bw2_vel.x2 = h.bw2_vel.y1 = h.bw2_vel.y2 = 0.f;
+    h.bw2_dvel.x1 = h.bw2_dvel.x2 = h.bw2_dvel.y1 = h.bw2_dvel.y2 = 0.f;
+    h.ref_vel = 0.f; h.fb_vel = 0.f; h.fb_hgt = 0.f; h.out = 0.f;
+}
 
 void hgt_loop(const imu_data_t *imu) {
     static uint16 t_hgt, t_vel;
 
+    if (++t_hgt >= h.hgt.param.period || !h.hgt.param.period) {
+        t_hgt = 0;
+        /* 观测器统一提供高度 + 速度, 不再直接读 TOF */
+        h.fb_hgt = bw2_calc(&h.bw2_hgt, vert_estimator_position());
+        h.ref_vel = pid_run(&h.hgt, h.ref_hgt - h.fb_hgt,
+                            bw2_calc(&h.bw2_dhgt, -vert_estimator_velocity()));
+    }
+#if 0 /* ── 备用: 原始单点 TOF 直读 (commit b3684e5) ──
+         需要旧 tof_data_t { float height; uint32 seq; uint8 fresh; } 接口配合 */
     if (++t_hgt >= h.hgt.param.period || !h.hgt.param.period) {
         t_hgt = 0;
         tof_data_t tof = hal_tof_read();
@@ -45,6 +78,7 @@ void hgt_loop(const imu_data_t *imu) {
         h.ref_vel = pid_run(&h.hgt, h.ref_hgt - h.fb_hgt,
                             bw2_calc(&h.bw2_dhgt, -vert_estimator_velocity()));
     }
+#endif
     if (++t_vel >= h.vel.param.period || !h.vel.param.period) {
         t_vel = 0;
         float acc = get_accel(imu);

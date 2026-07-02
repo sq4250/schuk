@@ -105,7 +105,7 @@ static inline void normalize_2f(float *value1, float *value2, float limit)
         return;
     }
 
-    total = ABS(*value1) + ABS(*value2);
+    total = (*value1 >= 0.f ? *value1 : -*value1) + (*value2 >= 0.f ? *value2 : -*value2);
     if (total <= limit)
     {
         return;
@@ -131,7 +131,9 @@ static inline void normalize_3f(float *value1, float *value2, float *value3, flo
         return;
     }
 
-    total = ABS(*value1) + ABS(*value2) + ABS(*value3);
+    total = (*value1 >= 0.f ? *value1 : -*value1)
+          + (*value2 >= 0.f ? *value2 : -*value2)
+          + (*value3 >= 0.f ? *value3 : -*value3);
     if (total <= limit)
     {
         return;

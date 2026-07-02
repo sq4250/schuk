@@ -1,282 +1,169 @@
 #include "hal_tof.h"
 #include "config.h"
-#include "zf_driver_uart.h"
+#include "platform.h"
+#include "vl53lmz_api.h"
+#include "zf_driver_soft_iic.h"
+#include "zf_driver_gpio.h"
 #include "zf_driver_delay.h"
 #include "zf_common_headfile.h"
-#include <string.h>
 
-/* ── 协议常量 ── */
-#define TOF_PREAMBLE          0xAA
-#define TOF_CMD_GET_DISTANCE  0x02
-#define TOF_CMD_STOP          0x0F
-#define TOF_CMD_ACK           0x10
-#define TOF_PREAMBLE_COUNT    4
-#define TOF_HEADER_SIZE       10
+/* ── 全局 poll flag (cm7_0_isr.c / main_cm7_0.c 引用) ── */
+volatile uint8 tof_poll_req;
 
-/* ── 帧解析状态机 ── */
-typedef enum {
-    S_WAIT_PREAMBLE = 0,
-    S_PREAMBLE_COUNT,
-    S_ADDR,
-    S_CMD,
-    S_OFFSET_LO,
-    S_OFFSET_HI,
-    S_LEN_LO,
-    S_LEN_HI,
-    S_PAYLOAD,
-    S_CHECKSUM,
-} tof_rx_state_t;
+/* ── 软 I2C 句柄 ── */
+static soft_iic_info_struct s_iic;
 
-/* ── 点云数据 ── */
-typedef struct {
-    int16 distance;
-    uint16 noise;
-    uint32 peak;
-    uint8  confidence;
-    uint32 intg;
-    int16 reftof;
-} tof_raw_point_t;
+/* ── VL53LMZ ULD 对象 ── */
+static VL53LMZ_Configuration s_dev;
+static VL53LMZ_ResultsData   s_results;
 
-typedef struct {
-    tof_raw_point_t points[HW_TOF_POINT_NUM];
-    uint32 timestamp;
-} tof_frame_t;
-
-/* ── 内部状态 ── */
-static bool s_init;
-static float  s_height;
+/* ── 原始帧缓存 (main ↔ ISR 共享, SeqLock: 写者s_seq++, 读者seq1→拷贝→seq2) ── */
+static volatile int16  s_dist[TOF_ZONES];
+static volatile uint8  s_status[TOF_ZONES];
 static volatile uint32 s_seq;
-static uint32  s_last_seq;       /* 追踪 fresh */
+static          uint32 s_last_seq;
+static          bool   s_init;
 
-static uint8  s_rx_buf[HW_TOF_RX_BUF];
-static int16 s_rx_idx;
-static tof_rx_state_t s_state;
-static uint8  s_preamble_cnt;
-static uint8  s_cmd;
-static uint16 s_data_len;
-static tof_frame_t s_frame;
+/* ═══════════════════════════════════════════════════════
+ *  平台层: ST ULD 要求的 6 个函数
+ * ═══════════════════════════════════════════════════════ */
 
-/* ── 复位解析器 ── */
-static void reset_parser(void)
+static void sync_addr(const VL53LMZ_Platform *p)
 {
-    s_state = S_WAIT_PREAMBLE;
-    s_preamble_cnt = 0;
-    s_rx_idx = 0;
-    s_data_len = 0;
+    s_iic.addr = (uint8)(p->address >> 1);
 }
 
-/* ── 校验和 ── */
-static uint8 calc_checksum(uint8 sum_init, const uint8 *data, int32 len)
+uint8 RdByte(VL53LMZ_Platform *p, uint16 reg, uint8 *val)
 {
-    uint8 sum = sum_init;
-    for (int32 i = 0; i < len; ++i) sum += data[i];
-    return sum;
-}
-
-/* ── 组包 ── */
-static int32 build_packet(uint8 device_addr, uint8 rcmd, uint16 offset,
-                         const uint8 *data, uint16 dlen, uint8 *out)
-{
-    int32 idx = 0;
-    out[idx++] = TOF_PREAMBLE;
-    out[idx++] = TOF_PREAMBLE;
-    out[idx++] = TOF_PREAMBLE;
-    out[idx++] = TOF_PREAMBLE;
-    out[idx++] = device_addr;
-    out[idx++] = rcmd;
-    out[idx++] = (uint8)(offset & 0xFF);
-    out[idx++] = (uint8)((offset >> 8) & 0xFF);
-    out[idx++] = (uint8)(dlen & 0xFF);
-    out[idx++] = (uint8)((dlen >> 8) & 0xFF);
-    if (dlen && data) {
-        memcpy(&out[idx], data, dlen);
-        idx += dlen;
-    }
-    out[idx++] = calc_checksum(0, &out[4], 6 + dlen);
-    return idx;
-}
-
-/* ── 解析帧 ── */
-static int32 parse_frame(const uint8 *payload, int32 len, tof_frame_t *frame)
-{
-    const int32 per_pt = 15;
-    const int32 expected = HW_TOF_POINT_NUM * per_pt + 4;
-    if (!payload || !frame || len < expected) return -1;
-
-    for (int32 i = 0; i < HW_TOF_POINT_NUM; ++i) {
-        int32 p = i * per_pt;
-        tof_raw_point_t *pt = &frame->points[i];
-        pt->distance   = (int16)((uint16)payload[p]     | ((uint16)payload[p+1]  << 8));
-        pt->noise      =         (uint16)payload[p+2]  | ((uint16)payload[p+3]  << 8);
-        pt->peak       = (uint32)payload[p+4] | ((uint32)payload[p+5] << 8) | ((uint32)payload[p+6] << 16) | ((uint32)payload[p+7] << 24);
-        pt->confidence = payload[p+8];
-        pt->intg       = (uint32)payload[p+9] | ((uint32)payload[p+10] << 8) | ((uint32)payload[p+11] << 16) | ((uint32)payload[p+12] << 24);
-        pt->reftof     = (int16)((uint16)payload[p+13] | ((uint16)payload[p+14] << 8));
-    }
-
-    int32 tsp = HW_TOF_POINT_NUM * per_pt;
-    frame->timestamp = (uint32)payload[tsp] | ((uint32)payload[tsp+1] << 8) | ((uint32)payload[tsp+2] << 16) | ((uint32)payload[tsp+3] << 24);
+    uint8 w[2] = {(uint8)(reg >> 8), (uint8)(reg & 0xFF)};
+    sync_addr(p);
+    soft_iic_transfer_8bit_array(&s_iic, w, 2, val, 1);
     return 0;
 }
 
-/* ── 提取最近高度 ── */
-static void extract_height(void)
+uint8 WrByte(VL53LMZ_Platform *p, uint16 reg, uint8 val)
 {
-    float min_dist = 1e9f;
-    uint8  min_conf = 0;
+    uint8 w[3] = {(uint8)(reg >> 8), (uint8)(reg & 0xFF), val};
+    sync_addr(p);
+    soft_iic_write_8bit_array(&s_iic, w, 3);
+    return 0;
+}
 
-    for (int32 i = 0; i < HW_TOF_POINT_NUM; ++i) {
-        uint8 conf = s_frame.points[i].confidence;
-        int16 d   = s_frame.points[i].distance;
-        if (conf >= HW_TOF_CONF_MIN && d > 0 && (float)d < min_dist) {
-            min_dist = (float)d;
-            min_conf = conf;
-        }
-    }
+uint8 WrMulti(VL53LMZ_Platform *p, uint16 reg, uint8 *data, uint32 size)
+{
+    sync_addr(p);
+    soft_iic_write_16bit_reg_8bit_array(&s_iic, reg, data, size);
+    return 0;
+}
 
-    if (min_conf >= HW_TOF_CONF_MIN) {
-        s_height = min_dist * HW_TOF_DIST_SCALE;
-        s_seq++;
+uint8 RdMulti(VL53LMZ_Platform *p, uint16 reg, uint8 *data, uint32 size)
+{
+    uint8 w[2] = {(uint8)(reg >> 8), (uint8)(reg & 0xFF)};
+    sync_addr(p);
+    soft_iic_transfer_8bit_array(&s_iic, w, 2, data, size);
+    return 0;
+}
+
+void SwapBuffer(uint8 *buf, uint16 size)
+{
+    for (uint32 i = 0; (i + 3U) < size; i += 4U) {
+        uint8 t0 = buf[i], t1 = buf[i + 1U];
+        buf[i]     = buf[i + 3U];
+        buf[i + 3U] = t0;
+        buf[i + 1U] = buf[i + 2U];
+        buf[i + 2U] = t1;
     }
 }
 
-/* ── 处理完整帧 ── */
-static void process_data(const uint8 *payload, int32 len, uint8 rcmd)
+uint8 WaitMs(VL53LMZ_Platform *p, uint32 ms)
 {
-    if (rcmd == TOF_CMD_GET_DISTANCE) {
-        tof_frame_t temp;
-        if (parse_frame(payload, len, &temp) == 0) {
-            s_frame = temp;
-            extract_height();
-        }
-    }
-}
-
-/* ── 字节级状态机 ── */
-static void feed_byte(uint8 byte)
-{
-    switch (s_state) {
-    case S_WAIT_PREAMBLE:
-        if (byte == TOF_PREAMBLE) {
-            s_preamble_cnt = 1;
-            s_rx_idx = 0;
-            memset(s_rx_buf, 0, sizeof(s_rx_buf));
-            s_rx_buf[s_rx_idx++] = byte;
-            s_state = S_PREAMBLE_COUNT;
-        }
-        break;
-    case S_PREAMBLE_COUNT:
-        if (byte == TOF_PREAMBLE && s_preamble_cnt < TOF_PREAMBLE_COUNT) {
-            s_rx_buf[s_rx_idx++] = byte;
-            s_preamble_cnt++;
-            if (s_preamble_cnt == TOF_PREAMBLE_COUNT) s_state = S_ADDR;
-        } else if (byte == TOF_PREAMBLE) {
-            s_preamble_cnt = 1;
-            s_rx_idx = 0;
-            memset(s_rx_buf, 0, sizeof(s_rx_buf));
-            s_rx_buf[s_rx_idx++] = byte;
-        } else {
-            reset_parser();
-        }
-        break;
-    case S_ADDR:
-        s_rx_buf[s_rx_idx++] = byte;
-        s_state = S_CMD;
-        break;
-    case S_CMD:
-        s_cmd = byte;
-        s_rx_buf[s_rx_idx++] = byte;
-        s_state = S_OFFSET_LO;
-        break;
-    case S_OFFSET_LO:
-        s_rx_buf[s_rx_idx++] = byte;
-        s_state = S_OFFSET_HI;
-        break;
-    case S_OFFSET_HI:
-        s_rx_buf[s_rx_idx++] = byte;
-        s_state = S_LEN_LO;
-        break;
-    case S_LEN_LO:
-        s_rx_buf[s_rx_idx++] = byte;
-        s_data_len = byte;
-        s_state = S_LEN_HI;
-        break;
-    case S_LEN_HI:
-        s_rx_buf[s_rx_idx++] = byte;
-        s_data_len |= ((uint16)byte << 8);
-        if (s_data_len > (uint16)(HW_TOF_RX_BUF - TOF_HEADER_SIZE - 1)) {
-            reset_parser();
-            break;
-        }
-        s_state = (s_data_len == 0) ? S_CHECKSUM : S_PAYLOAD;
-        break;
-    case S_PAYLOAD:
-        if (s_rx_idx < HW_TOF_RX_BUF) s_rx_buf[s_rx_idx++] = byte;
-        if (s_rx_idx >= TOF_HEADER_SIZE + s_data_len) s_state = S_CHECKSUM;
-        break;
-    case S_CHECKSUM:
-        if (s_rx_idx < HW_TOF_RX_BUF) s_rx_buf[s_rx_idx++] = byte;
-        if (s_rx_idx > 4) {
-            uint8 calc = calc_checksum(0, &s_rx_buf[4], (int32)(s_rx_idx - 5));
-            if (calc == s_rx_buf[s_rx_idx - 1]) {
-                int32 off = TOF_HEADER_SIZE;
-                if (off + s_data_len <= s_rx_idx - 1) {
-                    process_data(&s_rx_buf[off], s_data_len, s_cmd);
-                }
-            }
-        }
-        reset_parser();
-        break;
-    default:
-        reset_parser();
-        break;
-    }
-}
-
-/* ── 发送命令 ── */
-static void send_cmd(uint8 addr, uint8 rcmd, uint16 offset, const uint8 *data, uint16 dlen)
-{
-    uint8 tx[64];
-    int32 n = build_packet(addr, rcmd, offset, data, dlen, tx);
-    uart_write_buffer((uart_index_enum)HW_TOF_UART_INDEX, tx, n);
+    (void)p;
+    system_delay_ms((uint32)ms);
+    return 0;
 }
 
 /* ═══════════════════════════════════════════════════════
- *  公开 API
+ *  hal_tof_init: GPIO + 软 I2C + VL53LMZ 完整初始化
  * ═══════════════════════════════════════════════════════ */
 
 void hal_tof_init(void)
 {
     if (s_init) return;
-    s_init = true;
 
-    uart_init((uart_index_enum)HW_TOF_UART_INDEX, HW_TOF_BAUDRATE,
-              (uart_tx_pin_enum)HW_TOF_TX,
-              (uart_rx_pin_enum)HW_TOF_RX);
-    uart_rx_trigger_interrupt((uart_index_enum)HW_TOF_UART_INDEX, 1);
-    uart_rx_interrupt((uart_index_enum)HW_TOF_UART_INDEX, 1);
+    /* 1. GPIO */
+    gpio_init(HW_TOF_XSHUT, GPO, GPIO_LOW, GPO_PUSH_PULL);
+    soft_iic_init(&s_iic, VL53LMZ_DEFAULT_I2C_ADDRESS >> 1,
+                  HW_TOF_I2C_DELAY, HW_TOF_I2C_SCL, HW_TOF_I2C_SDA);
 
-    reset_parser();
-    s_height = 0.0f;
+    system_delay_ms(10);
+    gpio_high(HW_TOF_XSHUT);
+    system_delay_ms(100);
 
-    system_delay_ms(50);
-    send_cmd(0, TOF_CMD_GET_DISTANCE, 0, NULL, 0);
+    /* 2. 检测传感器 */
+    s_dev.platform.address = VL53LMZ_DEFAULT_I2C_ADDRESS;
+    uint8 alive = 0;
+    if (vl53lmz_is_alive(&s_dev, &alive) || !alive) return;
+
+    /* 3. 初始化 (固件下载, ~数秒) */
+    if (vl53lmz_init(&s_dev) != VL53LMZ_STATUS_OK) return;
+
+    /* 4. 4x4 @ 60Hz */
+    vl53lmz_set_resolution(&s_dev, VL53LMZ_RESOLUTION_4X4);
+    vl53lmz_set_ranging_frequency_hz(&s_dev, 60);
+    vl53lmz_set_sharpener_percent(&s_dev, 15);
+    vl53lmz_set_target_order(&s_dev, VL53LMZ_TARGET_ORDER_STRONGEST);
+
+    /* 5. 启动测距 */
+    vl53lmz_create_output_config(&s_dev);
+    vl53lmz_send_output_config_and_start(&s_dev);
+
+    s_seq      = 0;
+    s_last_seq = 0;
+    s_init     = true;
 }
+
+/* ═══════════════════════════════════════════════════════
+ *  hal_tof_callback: I2C 轮询 → 原始数据缓存
+ *  主循环调用, 50Hz
+ * ═══════════════════════════════════════════════════════ */
 
 void hal_tof_callback(void)
 {
-    uint8 byte;
-    while (uart_query_byte((uart_index_enum)HW_TOF_UART_INDEX, &byte)) {
-        feed_byte(byte);
+    uint8 ready = 0;
+    if (vl53lmz_check_data_ready(&s_dev, &ready) != VL53LMZ_STATUS_OK
+        || !ready) return;
+
+    if (vl53lmz_get_ranging_data(&s_dev, &s_results) != VL53LMZ_STATUS_OK)
+        return;
+
+    /* 纯数据搬运: VL53LMZ → s_dist/s_status */
+    for (uint8 i = 0; i < TOF_ZONES; i++) {
+        s_dist[i]   = s_results.distance_mm[i];
+        s_status[i] = s_results.target_status[i];
     }
+    s_seq++;
 }
 
-tof_data_t hal_tof_read(void)
+/* ═══════════════════════════════════════════════════════
+ *  hal_tof_read: 读取原始 zone 数据 (ISR 安全, 微秒级)
+ *  不做任何处理: 不投影、不滤波、不融合
+ * ═══════════════════════════════════════════════════════ */
+
+void hal_tof_read(tof_data_t *out)
 {
-    tof_data_t d;
-    d.height = s_height;
-    d.seq    = s_seq;
-    d.fresh  = (s_seq != s_last_seq);
-    s_last_seq = s_seq;
-    return d;
+    /* SeqLock: seq1→拷贝→seq2, 不等则重试 (不spin, 防ISR死锁) */
+    uint32 seq1, seq2;
+    uint8  retry;
+    for (retry = 0; retry < 4; retry++) {
+        seq1 = s_seq;
+        for (uint8 i = 0; i < TOF_ZONES; i++) {
+            out->dist_mm[i] = s_dist[i];
+            out->status[i]  = s_status[i];
+        }
+        seq2 = s_seq;
+        if (seq1 == seq2) break;
+    }
+    out->seq   = seq2;
+    out->fresh = (s_last_seq != seq2);
+    s_last_seq = seq2;
 }

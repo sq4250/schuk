@@ -1,109 +1,158 @@
 #include "vert_estimator.h"
 #include "core/attitude/attitude.h"
-#include "core/filter/filter.h"
 #include "hal/tof/hal_tof.h"
 #include "utils/phys_const.h"
-#include <math.h>
 #include <string.h>
 
-#define ZVEL_Y_LIMIT            35.0f
-#define ZVEL_LOCK_TIMES         20
-#define ZVEL_LOCK_UPDATE_ALPHA  0.8f
-#define ZVEL_OFFSET_X           50.0f
-#define ZVEL_OFFSET_Y           0.0f
-#define ZVEL_OFFSET_Z           0.0f
-#define ZVEL_NOISE_VEL          0.01f
-#define ZVEL_NOISE_BIAS         0.001f
-#define ZVEL_NOISE_TOF          4.0f
-#define ZVEL_PERIOD_ACCEL        1
-#define ZVEL_PERIOD_TOF          20
-#define ZVEL_INIT_P_POS         100.0f
-#define ZVEL_INIT_P_VEL         100.0f
-#define ZVEL_INIT_P_BIAS        1.0f
-#define ZVEL_ACCEL_SCALE        1000.0f
-#define ZVEL_PROCESS_NOISE      0.01f
-#define ZVEL_TOF_FC             10.0f
+/*
+ * 3 状态垂直 KF: [高度(cm), 速度(cm/s), 比力偏置(cm/s²)]
+ *
+ * 偏置状态估计 IMU 比力的常值误差, 消除"总是向下"的单向预测偏置.
+ * 每 zone 对预测做 χ² 新息检验剔除野值.
+ */
+
+#define KF_Q_ACCEL   100.0f    /* 加速度过程噪声 (cm²/s³) */
+#define KF_Q_BIAS    0.1f      /* 偏置随机游走噪声 (cm²/s⁴) */
+#define KF_R_TOF     4.0f      /* 单区 TOF 测量噪声 (cm²) */
+#define KF_P0_POS    100.0f    /* 初始位置方差 */
+#define KF_P0_VEL    100.0f    /* 初始速度方差 */
+#define KF_P0_BIAS   100.0f    /* 初始偏置方差 (σ=10cm/s², 覆盖~0.01g 偏置) */
+#define KF_ACCEL_SCALE  1000.0f
+#define KF_GRAVITY      (1.0f * KF_ACCEL_SCALE)
+#define KF_CHI2_99   6.635f
 
 typedef struct {
     float pos, vel, bias;
-    float p[9];
-    float nv, nb, nt;
-    uint16 pa, pt;
-    float ox, oy, oz;
-    filter_bw2_t lpf;
-} est_t;
+    float p00, p01, p02, p11, p12, p22;  /* 3×3 对称 P */
+} kf_t;
 
-static est_t s;
+static kf_t s;
+static float s_tof_raw_cm;
+static uint8 s_tof_n_inl;
+static float s_f_z_g;
 
-static void predict(void) {
-    imu_data_t  imu = hal_imu_read();
-    attitude_t *att = attitude_get();
-    float r = att->roll * DEG_TO_RAD_F, p = att->pitch * DEG_TO_RAD_F;
-    float cr = cosf(r), sr = sinf(r), cp = cosf(p), sp = sinf(p);
-
-    float dt  = (float)s.pa * LOOP_DT_1KHZ;
+static void predict(float dt, float az_meas) {
     float dt2 = dt * dt;
-    float h   = 0.5f * dt2;
 
-    float az = ((-sp * imu.accel_x + sr * cp * imu.accel_y + cr * cp * imu.accel_z) * ZVEL_ACCEL_SCALE) - s.bias;
+    /* 真加速度 = 测量比力折算 - 重力 - 偏置估计 */
+    float az = az_meas - s.bias;
+
     s.pos += s.vel * dt + 0.5f * az * dt2;
     s.vel += az * dt;
 
-    float a0 = s.p[0] + dt * s.p[1] - h * s.p[2];
-    float a1 = s.p[1] + dt * s.p[4] - h * s.p[5];
-    float a2 = s.p[2] + dt * s.p[5] - h * s.p[8];
-    float a4 = s.p[4] - dt * s.p[5];
-    float a5 = s.p[5] - dt * s.p[8];
+    /* P 预测: F·P·F' + Q
+     * F = [1, dt, -0.5*dt²; 0, 1, -dt; 0, 0, 1]
+     * 展开后: */
+    float h  = 0.5f * dt2;    /* -0.5*dt² 项的系数 */
+    float p00 = s.p00, p01 = s.p01, p02 = s.p02;
+    float p11 = s.p11, p12 = s.p12;
+    float p22 = s.p22;
 
-    s.p[0] = a0 + dt * a1 - h * a2 + ZVEL_PROCESS_NOISE * s.nv * dt2 * dt2;
-    s.p[1] = a1 - dt * a2;
-    s.p[2] = a2;
-    s.p[3] = s.p[1];
-    s.p[4] = a4 - dt * a5 + s.nv * dt;
-    s.p[5] = a5;
-    s.p[6] = s.p[2];
-    s.p[7] = s.p[5];
-    s.p[8] += s.nb * dt;
+    /* F*P: 临时中间值 */
+    float a0 = p00 + dt * p01 - h * p02;
+    float a1 = p01 + dt * p11 - h * p12;
+    float a2 = p02 + dt * p12 - h * p22;
+    // float b1 = p01 - dt * p02;
+    float b2 = p11 - dt * p12;
+    float b3 = p12 - dt * p22;
+
+    /* (F*P)*F' + Q */
+    float qv = KF_Q_ACCEL, qb = KF_Q_BIAS;
+    s.p00 = a0 + dt * a1 - h * a2 + qv * dt2 * dt * 0.33333334f + qb * dt2 * dt2 * dt * 0.05f;
+    s.p01 = a1 - dt * a2 + qv * dt2 * 0.5f + qb * dt2 * dt2 * 0.125f;
+    s.p02 = a2 - qb * dt2 * dt * 0.16666667f;
+    s.p11 = b2 - dt * b3 + qv * dt + qb * dt2 * dt * 0.33333334f;
+    s.p12 = b3 - qb * dt2 * 0.5f;
+    s.p22 = s.p22 + qb * dt;
 }
 
-static void correct(void) {
-    attitude_t *att = attitude_get();
-    float r = att->roll * DEG_TO_RAD_F, p = att->pitch * DEG_TO_RAD_F;
-    float cr = cosf(r), cp = cosf(p);
+static void update(float y, float r_eff) {
+    float S  = s.p00 + r_eff;
+    float K0 = s.p00 / S;
+    float K1 = s.p01 / S;
+    float K2 = s.p02 / S;
 
-    float raw = hal_tof_read().height;
-    float z   = raw * cr * cp + s.ox * sinf(p) - s.oy * sinf(r) * cp + s.oz * cr * cp;
-    float yr  = z - s.pos;
+    s.pos  += K0 * y;
+    s.vel  += K1 * y;
+    s.bias += K2 * y;
 
-    static uint16 lock;
-    if (fabsf(yr) > ZVEL_Y_LIMIT) lock = ZVEL_LOCK_TIMES;
+    /* P = (I-KH)P, 用旧值 */
+    float p00 = s.p00, p01 = s.p01, p02 = s.p02;
+    s.p00 = p00 - K0 * p00;
+    s.p01 = p01 - K0 * p01;
+    s.p02 = p02 - K0 * p02;
+    s.p11 = s.p11 - K1 * p01;
+    s.p12 = s.p12 - K1 * p02;
+    s.p22 = s.p22 - K2 * p02;
 
-    float S  = s.p[0] + s.nt;
-    float K0 = s.p[0] / S, K1 = s.p[3] / S, K2 = s.p[6] / S;
-    float y  = filter_bw2_calc(&s.lpf, z) - s.pos;
-
-    if (lock > 0) { lock--; K0 = ZVEL_LOCK_UPDATE_ALPHA; K1 = 0; K2 = 0; y = yr; }
-
-    s.pos  += K0 * y;  s.vel  += K1 * y;  s.bias += K2 * y;
-    s.p[0] -= K0 * s.p[0];  s.p[1] -= K0 * s.p[1];  s.p[2] -= K0 * s.p[2];
-    s.p[3] -= K1 * s.p[0];  s.p[4] -= K1 * s.p[1];  s.p[5] -= K1 * s.p[2];
-    s.p[6] -= K2 * s.p[0];  s.p[7] -= K2 * s.p[1];  s.p[8] -= K2 * s.p[2];
+    if (s.p11 < 1e-3f) s.p11 = 1e-3f;
 }
 
-void vert_estimator_init(float nv, float nb, float nt, uint16 pa, uint16 pt) {
+void vert_estimator_init(float nv, float nb, float nt) {
+    (void)nv; (void)nb; (void)nt;
     memset(&s, 0, sizeof(s));
-    s.p[0] = ZVEL_INIT_P_POS; s.p[4] = ZVEL_INIT_P_VEL; s.p[8] = ZVEL_INIT_P_BIAS;
-    s.nv = nv; s.nb = nb; s.nt = nt;
-    s.pa = pa ? pa : 1; s.pt = pt;
-    s.ox = ZVEL_OFFSET_X; s.oy = ZVEL_OFFSET_Y; s.oz = ZVEL_OFFSET_Z;
-    filter_bw2_init(&s.lpf, 1000.0f / (float)s.pt, ZVEL_TOF_FC);
+    s.p00 = KF_P0_POS;
+    s.p11 = KF_P0_VEL;
+    s.p22 = KF_P0_BIAS;
 }
 
 void vert_estimator_tick(void) {
-    static uint16 na, nt;
-    if (++na >= s.pa) { na = 0; predict(); }
-    if (++nt >= s.pt) { nt = 0; correct(); }
+    imu_data_t  imu = hal_imu_read();
+    attitude_t *att = attitude_get();
+    float q0 = att->q[0], q1 = att->q[1], q2 = att->q[2], q3 = att->q[3];
+
+    float R20 = 2.0f * (q1 * q3 - q0 * q2);
+    float R21 = 2.0f * (q2 * q3 + q0 * q1);
+    float R22 = 1.0f - 2.0f * (q1 * q1 + q2 * q2);
+
+    s_f_z_g = R20 * imu.accel_x + R21 * imu.accel_y + R22 * imu.accel_z;
+    predict(LOOP_DT_1KHZ, s_f_z_g * KF_ACCEL_SCALE - KF_GRAVITY);
+
+    /* ── TOF 更新: 每 zone χ² 检验 ── */
+    tof_data_t tof;
+    hal_tof_read(&tof);
+    if (!tof.fresh) return;
+
+    float proj = R22 > 0.0f ? R22 : -R22;
+    float S_zone = s.p00 + KF_R_TOF;
+    float inv_S_zone = 1.0f / S_zone;
+
+    float sum_raw = 0.0f, sum_y = 0.0f;
+    uint8 n_all = 0, n_inl = 0;
+
+    for (uint8 i = 0; i < TOF_ZONES; i++) {
+        if (tof.status[i] != 5U && tof.status[i] != 9U) continue;
+        if (tof.dist_mm[i] <= 0) continue;
+
+        float rc = (float)tof.dist_mm[i] * 0.1f;
+        float zi = rc * proj;
+        float yi = zi - s.pos;
+
+        sum_raw += rc;
+        n_all++;
+
+        if (yi * yi * inv_S_zone <= KF_CHI2_99) {
+            sum_y += yi;
+            n_inl++;
+        }
+    }
+    if (n_all == 0) return;
+
+    s_tof_raw_cm = sum_raw / (float)n_all;
+
+    s_tof_n_inl = n_inl;
+
+    if (n_inl > 0) {
+        update(sum_y / (float)n_inl, KF_R_TOF / (float)n_inl);
+    } else {
+        float z_mean = s_tof_raw_cm * proj;
+        update(z_mean - s.pos, KF_R_TOF * 100.0f / (float)n_all);
+    }
 }
 
-float vert_estimator_velocity(void) { return s.vel; }
-float vert_estimator_position(void) { return s.pos; }
+float vert_estimator_velocity(void)  { return s.vel; }
+float vert_estimator_position(void)  { return s.pos; }
+float vert_estimator_bias(void)      { return s.bias; }
+float vert_estimator_tof_raw_cm(void) { return s_tof_raw_cm; }
+uint8 vert_estimator_tof_n_inl(void)  { return s_tof_n_inl; }
+float vert_estimator_f_z_g(void)      { return s_f_z_g; }
