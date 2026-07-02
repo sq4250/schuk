@@ -22,9 +22,10 @@ volatile uint8 dbg_pending;
 char dbg_line[48];
 
 void tasks_init(void) {
+    hal_motor_init();
     hal_imu_init(HW_IMU_TYPE);
     hal_tof_init();
-    hal_motor_init();
+    
     uart_init_ch(UART_CH_GCS, HW_GCS_UART_INDEX, HW_GCS_UART_BAUDRATE, HW_GCS_UART_TX, HW_GCS_UART_RX);
     uart_init_ch(UART_CH_CAR, HW_CAR_UART_INDEX, HW_CAR_UART_BAUDRATE, HW_CAR_UART_TX, HW_CAR_UART_RX);
 

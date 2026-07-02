@@ -18,11 +18,27 @@
 #define HW_CAR_UART_TX        UART2_TX_P10_1
 #define HW_CAR_UART_RX        UART2_RX_P10_0
 
+/* ── 图像板 A UART (UART_3, 独立串口) ──
+ *   引脚需根据实际硬件接线调整 */
+#define HW_IMG_BOARD_A_UART_INDEX     UART_3
+#define HW_IMG_BOARD_A_UART_BAUDRATE  921600
+#define HW_IMG_BOARD_A_UART_TX        UART3_TX_P06_1
+#define HW_IMG_BOARD_A_UART_RX        UART3_RX_P06_0
+#define HW_IMG_BOARD_A_MODEL          IMG_BOARD_A
+
+/* ── 图像板 B UART (UART_5, 独立串口) ──
+ *   引脚需根据实际硬件接线调整 */
+#define HW_IMG_BOARD_B_UART_INDEX     UART_5
+#define HW_IMG_BOARD_B_UART_BAUDRATE  921600
+#define HW_IMG_BOARD_B_UART_TX        UART5_TX_P08_1
+#define HW_IMG_BOARD_B_UART_RX        UART5_RX_P08_0
+#define HW_IMG_BOARD_B_MODEL          IMG_BOARD_B
+
 /* ── TOF VL53L8CX (I2C, 朝下安装, 多区测距地面) ── */
 #define HW_TOF_CEILING_CM   280    /* 楼层天花板高度 cm */
-#define HW_TOF_I2C_SCL      P14_0  /* 复用原 UART TX */
-#define HW_TOF_I2C_SDA      P13_7  /* 复用原 UART RX */
-#define HW_TOF_XSHUT        P14_1  /* LPn/XSHUT */
+#define HW_TOF_I2C_SCL      P05_2  /* 复用原 UART TX */
+#define HW_TOF_I2C_SDA      P05_3  /* 复用原 UART RX */
+#define HW_TOF_XSHUT        P05_1  /* LPn/XSHUT */
 #define HW_TOF_I2C_DELAY    150    /* 软 I2C 延时 */
 #define HW_TOF_POINT_NUM    16     /* 4x4 模式 */
 #define HW_TOF_CONF_MIN     1      /* 未使用, 保留兼容 */
@@ -39,7 +55,7 @@
 #define HW_MOTOR_CH_FL      TCPWM_CH15_P07_1
 
 /* ── IMU 型号 ── */
-#define HW_IMU_TYPE         IMU_660RB
+#define HW_IMU_TYPE         IMU_660RA
 
 /* ═══════════════════════════════════════════════════════════════
  *  可调参数 — 上位机可调 (与 params.ts 同步)
