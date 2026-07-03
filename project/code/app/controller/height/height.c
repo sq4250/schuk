@@ -31,22 +31,21 @@ void hgt_init(void) {
 }
 
 void hgt_sync_params(void) {
-    pid_tune(&h.hgt, gcs_param[PID_HGT_HEIGHT_KP], gcs_param[PID_HGT_HEIGHT_KI], gcs_param[PID_HGT_HEIGHT_KD]);
-    pid_tune(&h.vel, gcs_param[PID_HGT_VEL_KP],    gcs_param[PID_HGT_VEL_KI],    gcs_param[PID_HGT_VEL_KD]);
-    h.hgt.param.period = (int32)gcs_param[PID_HGT_HEIGHT_PERIOD];
-    h.vel.param.period = (int32)gcs_param[PID_HGT_VEL_PERIOD];
+    #define TUNE(pid, kp_id, ki_id, kd_id, per_id) do {     \
+        pid_tune((pid), gcs_param[kp_id], gcs_param[ki_id], gcs_param[kd_id]); \
+        (pid)->param.period = (int32)gcs_param[per_id];      \
+        pid_reset(pid);                                       \
+    } while(0)
+
+    TUNE(&h.hgt, PID_HGT_HEIGHT_KP, PID_HGT_HEIGHT_KI, PID_HGT_HEIGHT_KD, PID_HGT_HEIGHT_PERIOD);
+    TUNE(&h.vel, PID_HGT_VEL_KP,    PID_HGT_VEL_KI,    PID_HGT_VEL_KD,    PID_HGT_VEL_PERIOD);
+    #undef TUNE
+
     float fs_h = 1000.f/gcs_param[PID_HGT_HEIGHT_PERIOD], fs_v = 1000.f/gcs_param[PID_HGT_VEL_PERIOD];
-    /* 保存/恢复状态, 避免 bw2_init 重置历史值导致跳变 */
-    #define SAVE_RESTORE_BW2(f) do { \
-        float _x1=f.x1,_x2=f.x2,_y1=f.y1,_y2=f.y2; bw2_init(&f,fs,fc); \
-        f.x1=_x1; f.x2=_x2; f.y1=_y1; f.y2=_y2; } while(0)
-    float fs = fs_h, fc;
-    fc = gcs_param[PID_HGT_HEIGHT_BW2_FC];   SAVE_RESTORE_BW2(h.bw2_hgt);
-    fc = gcs_param[PID_HGT_HEIGHT_D_BW2_FC]; SAVE_RESTORE_BW2(h.bw2_dhgt);
-    fs = fs_v;
-    fc = gcs_param[PID_HGT_VEL_BW2_FC];      SAVE_RESTORE_BW2(h.bw2_vel);
-    fc = gcs_param[PID_HGT_VEL_D_BW2_FC];    SAVE_RESTORE_BW2(h.bw2_dvel);
-    #undef SAVE_RESTORE_BW2
+    bw2_init(&h.bw2_hgt,  fs_h, gcs_param[PID_HGT_HEIGHT_BW2_FC]);
+    bw2_init(&h.bw2_dhgt, fs_h, gcs_param[PID_HGT_HEIGHT_D_BW2_FC]);
+    bw2_init(&h.bw2_vel,  fs_v, gcs_param[PID_HGT_VEL_BW2_FC]);
+    bw2_init(&h.bw2_dvel, fs_v, gcs_param[PID_HGT_VEL_D_BW2_FC]);
 }
 
 void hgt_reset(void) {
@@ -84,7 +83,7 @@ void hgt_loop(const imu_data_t *imu) {
         float acc = get_accel(imu);
         h.fb_vel = bw2_calc(&h.bw2_vel, vert_estimator_velocity());
         h.out = pid_run(&h.vel, h.ref_vel - h.fb_vel,
-                        acc ? bw2_calc(&h.bw2_dvel, acc) : 0.f);
+                        acc ? bw2_calc(&h.bw2_dvel, -acc) : 0.f);
     }
 }
 

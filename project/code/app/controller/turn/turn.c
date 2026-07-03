@@ -23,21 +23,20 @@ void trn_init(void) {
 }
 
 void trn_sync_params(void) {
-    pid_tune(&t.ang,  gcs_param[PID_TURN_ANGLE_KP], gcs_param[PID_TURN_ANGLE_KI], gcs_param[PID_TURN_ANGLE_KD]);
-    pid_tune(&t.rate, gcs_param[PID_TURN_GYRO_KP],  gcs_param[PID_TURN_GYRO_KI],  gcs_param[PID_TURN_GYRO_KD]);
-    t.ang.param.period  = (int32)gcs_param[PID_TURN_ANGLE_PERIOD];
-    t.rate.param.period = (int32)gcs_param[PID_TURN_GYRO_PERIOD];
+    #define TUNE(pid, kp_id, ki_id, kd_id, per_id) do {     \
+        pid_tune((pid), gcs_param[kp_id], gcs_param[ki_id], gcs_param[kd_id]); \
+        (pid)->param.period = (int32)gcs_param[per_id];      \
+        pid_reset(pid);                                       \
+    } while(0)
+
+    TUNE(&t.ang,  PID_TURN_ANGLE_KP, PID_TURN_ANGLE_KI, PID_TURN_ANGLE_KD, PID_TURN_ANGLE_PERIOD);
+    TUNE(&t.rate, PID_TURN_GYRO_KP,  PID_TURN_GYRO_KI,  PID_TURN_GYRO_KD,  PID_TURN_GYRO_PERIOD);
+    #undef TUNE
+
     float fa = 1000.f/gcs_param[PID_TURN_ANGLE_PERIOD], fr = 1000.f/gcs_param[PID_TURN_GYRO_PERIOD];
-    float x1,x2,y1,y2;
-    x1=t.bw2_rate.x1; x2=t.bw2_rate.x2; y1=t.bw2_rate.y1; y2=t.bw2_rate.y2;
-    bw2_init(&t.bw2_rate, fr, gcs_param[PID_TURN_GYRO_BW2_FC]);
-    t.bw2_rate.x1=x1; t.bw2_rate.x2=x2; t.bw2_rate.y1=y1; t.bw2_rate.y2=y2;
-    x1=t.bw2_drate.x1; x2=t.bw2_drate.x2; y1=t.bw2_drate.y1; y2=t.bw2_drate.y2;
+    bw2_init(&t.bw2_rate,  fr, gcs_param[PID_TURN_GYRO_BW2_FC]);
     bw2_init(&t.bw2_drate, fr, gcs_param[PID_TURN_GYRO_D_ERR_BW2_FC]);
-    t.bw2_drate.x1=x1; t.bw2_drate.x2=x2; t.bw2_drate.y1=y1; t.bw2_drate.y2=y2;
-    x1=t.bw2_ang_d.x1; x2=t.bw2_ang_d.x2; y1=t.bw2_ang_d.y1; y2=t.bw2_ang_d.y2;
     bw2_init(&t.bw2_ang_d, fa, gcs_param[PID_TURN_ANGLE_D_BW2_FC]);
-    t.bw2_ang_d.x1=x1; t.bw2_ang_d.x2=x2; t.bw2_ang_d.y1=y1; t.bw2_ang_d.y2=y2;
 }
 
 void trn_reset(void) {

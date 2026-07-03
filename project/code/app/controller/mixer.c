@@ -30,7 +30,7 @@ void mix_loop(const imu_data_t *imu) {
 
     bal_loop(imu); trn_loop(imu); hgt_loop(imu);
 
-    float p = -bal_pitch(), r = -bal_roll(), y = trn_out(), hgt = hgt_out();
+    float p = bal_pitch(), r = bal_roll(), y = trn_out(), hgt = hgt_out();
     float base = gcs_param[PID_HOVER_DUTY];
     if (base < 0.f) base = 0.f; if (base > 1.f) base = 1.f;
     float limit = headroom(base);
