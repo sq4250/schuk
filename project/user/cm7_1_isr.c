@@ -23,8 +23,7 @@ void uart1_isr(void) { if (uart_isr_mask(UART_1)) wireless_module_uart_handler()
 void uart2_isr(void) { uart_isr_mask(UART_2); }
 void uart3_isr(void) { uart_isr_mask(UART_3); }
 void uart4_isr(void) { if (uart_isr_mask(UART_4)) uart_receiver_handler(); }
-void uart5_isr(void) { uart_isr_mask(UART_5); }
-void uart6_isr(void) { uart_isr_mask(UART_6); }
+/* UART5/6 已迁移至 Core 0 处理图像板通信 */
 
 void gpio_0_exti_isr(void)  {}
 void gpio_1_exti_isr(void)  { exti_flag_get(P01_0); exti_flag_get(P01_1); }

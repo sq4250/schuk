@@ -8,6 +8,7 @@
 #include "hal/motor/hal_motor.h"
 #include "hal/tof/hal_tof.h"
 #include "hal/uart/hal_uart.h"
+#include "hal/imgb/hal_imgb.h"
 #include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
 #include "core/perception/perception.h"
@@ -31,6 +32,11 @@ void tasks_init(void) {
     
     uart_init_ch(UART_CH_GCS, HW_GCS_UART_INDEX, HW_GCS_UART_BAUDRATE, HW_GCS_UART_TX, HW_GCS_UART_RX);
     uart_init_ch(UART_CH_CAR, HW_CAR_UART_INDEX, HW_CAR_UART_BAUDRATE, HW_CAR_UART_TX, HW_CAR_UART_RX);
+
+    imgb_init(IMGB_CH_A, HW_IMGA_UART, HW_IMGA_BAUD, HW_IMGA_TX, HW_IMGA_RX);
+    imgb_init(IMGB_CH_B, HW_IMGB_UART, HW_IMGB_BAUD, HW_IMGB_TX, HW_IMGB_RX);
+    imgb_start(IMGB_CH_A);
+    imgb_start(IMGB_CH_B);
 
     attitude_init();
     vert_estimator_init(100.0f, 0.01f, 4.0f);
