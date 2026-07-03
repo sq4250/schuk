@@ -19,6 +19,8 @@ export function buildWriteFrame(id: number, value: number): string {
 }
 
 const CMD_ATTITUDE = 0x34;
+export const CMD_TEST = 0x3A;
+export const CMD_TEST_STOP = 0x3B;
 const CMD_TELEM = 0x40;
 
 export function buildAttCmdBytes(roll: number, pitch: number, yawRate: number, throttle: number): number[] {

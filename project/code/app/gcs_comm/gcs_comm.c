@@ -14,6 +14,8 @@
 #define CMD_TELEM_TOGGLE 0x37
 #define CMD_DISARM       0x38
 #define CMD_PATROL_OFF   0x39
+#define CMD_TEST         0x3A   /* 启动测试: pay[0]=类型(0=电机) */
+#define CMD_TEST_STOP    0x3B   /* 停止测试 */
 #define CMD_TELEM        0x40
 
 #define RX_BUF_SIZE  32
@@ -141,6 +143,14 @@ static void dispatch(uint8 cmd, const uint8 *pay, uint8 len) {
     case CMD_PATROL_ON:     s_cmd.patrol = true;  s_cmd_seq++; break;
     case CMD_PATROL_OFF:    s_cmd.patrol = false; s_cmd_seq++; break;
     case CMD_TELEM_TOGGLE:  s_cmd.telem_en = !s_cmd.telem_en; s_cmd_seq++; break;
+    case CMD_TEST:
+        s_cmd.test = (len >= 1) ? pay[0] : 0;
+        s_cmd_seq++;
+        break;
+    case CMD_TEST_STOP:
+        s_cmd.test = -2;   /* -2 = 停止信号 */
+        s_cmd_seq++;
+        break;
     default: break;
     }
 }
@@ -179,6 +189,7 @@ void gcs_feed(uint8 byte) {
 void gcs_init(void) {
     memcpy((void *)gcs_param, s_default, sizeof(s_default));
     memset(&s_cmd, 0, sizeof(s_cmd));
+    s_cmd.test     = -1;
     s_cmd.throttle = 100.0f;   /* 默认高度 1m */
     s_state = 0;
     s_pos   = 0;
@@ -195,6 +206,19 @@ gcs_cmd_t gcs_get_cmd(void) {
         s2  = s_cmd_seq;
     } while (s1 != s2);
     return out;
+}
+
+/* 读+清测试类型 (消费型, -1=无) */
+int8 gcs_get_test(void) {
+    int8 t;
+    uint32 s1, s2;
+    do {
+        s1 = s_cmd_seq;
+        t  = s_cmd.test;
+        s2 = s_cmd_seq;
+    } while (s1 != s2);
+    if (t >= 0) { s_cmd.test = -1; s_cmd_seq++; }
+    return t;
 }
 
 /* ── 发送遥测 (CMD 0x40, 20Hz, 帧尾 \r\n) ── */

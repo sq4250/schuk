@@ -13,6 +13,7 @@ import AttitudeView from "./components/AttitudeView";
 import JoystickPanel from "./components/JoystickPanel";
 import Console from "./components/Console";
 import StatusBar from "./components/StatusBar";
+import TestPanel from "./components/TestPanel";
 import Header from "./components/Header";
 import "./App.css";
 
@@ -205,6 +206,9 @@ function App() {
                       label="目标姿态" accent="#00c897"
                     />
                   </div>
+                </div>
+                <div id="group-test" data-group-id="test">
+                  <TestPanel connected={connected} sendRaw={sendRaw} addLog={addLog} />
                 </div>
                 {paramGroups.map((g) => (
                   <div key={g.id} id={`group-${g.id}`} data-group-id={g.id}>

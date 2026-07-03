@@ -5,6 +5,7 @@ typedef struct {
     float roll, pitch, yaw_rate;
     float throttle;
     bool  armed, patrol, telem_en;
+    int8  test;     /* 测试类型, -1=无, 0=电机, ... */
 } gcs_cmd_t;
 
 /* 可调参数 ID — 按控制环分组 */
@@ -32,4 +33,5 @@ extern volatile uint8 gcs_param_dirty;
 void      gcs_init(void);
 void      gcs_feed(uint8 byte);
 gcs_cmd_t gcs_get_cmd(void);
+int8      gcs_get_test(void);   /* 读+清测试类型, -1=无 */
 void      gcs_send(float roll, float pitch, float yaw, float height);

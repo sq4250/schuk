@@ -16,10 +16,13 @@
 #include "app/controller/balance/balance.h"
 #include "app/controller/turn/turn.h"
 #include "app/controller/height/height.h"
+#include "app/test/test.h"
 #include <stdio.h>
 
 volatile uint8 dbg_pending;
 char dbg_line[48];
+
+static bool task_test(void);   /* 前向声明 */
 
 void tasks_init(void) {
     hal_motor_init();
@@ -35,8 +38,12 @@ void tasks_init(void) {
     car_init();
     gcs_init();
     mix_init();
+    test_init();
 
     state_set_flag(0);
+
+    /* 强制从 gcs_param[] 同步到控制器, 解决 config.h 与 gcs 默认值不一致的问题 */
+    gcs_param_dirty = 1;
 
     pit_ms_init(PIT_CH1, 1);   /* ── 最后启动 1kHz ISR, 避免预初始化竞态 ── */
 }
@@ -60,12 +67,9 @@ void task_flight_control(void) {
             div = 0;
             attitude_t *att = attitude_get();
             dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                                   "hgt=%.1f vel=%.1f r=%.1f p=%.1f y=%.1f\n",
-                                   (double)vert_estimator_position(),
-                                   (double)vert_estimator_velocity(),
-                                   (double)att->roll,
-                                   (double)att->pitch,
-                                   (double)att->yaw) > 0;
+                                   "kp=%.3f ki=%.3f kd=%.3f po=%+.2f ro=%+.2f\r\n",
+                                   (double)gcs_param[PID_BAL_GYRO_KP], (double)gcs_param[PID_BAL_GYRO_KI], (double)gcs_param[PID_BAL_GYRO_KD],
+                                   (double)bal_pitch(), (double)bal_roll()) > 0;
         }
     }
 
@@ -76,6 +80,9 @@ void task_flight_control(void) {
         trn_sync_params();
         hgt_sync_params();
     }
+
+    /* ── 测试 (独立于飞控, 不需要解锁) ── */
+    if (task_test()) return;
 
     if (!state_get_flag()) { hal_motor_stop(); return; }
 
@@ -94,6 +101,18 @@ void task_flight_control(void) {
     yaw_est_update(&ns);
     perception_update(&ns);
     mix_loop(&imu);
+}
+
+/* ── 测试任务: 独立于飞控, 不解锁也能跑 ── */
+static bool task_test(void) {
+    int8 t = gcs_get_test();
+    if (t == -2) test_stop();
+    else if (t >= 0) test_start((uint8)t);
+
+    if (!test_active()) return false;
+
+    test_tick();
+    return true;
 }
 
 void tasks_arm(void)   { state_set_flag(1); }

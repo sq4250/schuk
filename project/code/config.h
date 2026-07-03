@@ -18,22 +18,6 @@
 #define HW_CAR_UART_TX        UART2_TX_P10_1
 #define HW_CAR_UART_RX        UART2_RX_P10_0
 
-/* ── 图像板 A UART (UART_3, 独立串口) ──
- *   引脚需根据实际硬件接线调整 */
-#define HW_IMG_BOARD_A_UART_INDEX     UART_3
-#define HW_IMG_BOARD_A_UART_BAUDRATE  921600
-#define HW_IMG_BOARD_A_UART_TX        UART3_TX_P06_1
-#define HW_IMG_BOARD_A_UART_RX        UART3_RX_P06_0
-#define HW_IMG_BOARD_A_MODEL          IMG_BOARD_A
-
-/* ── 图像板 B UART (UART_5, 独立串口) ──
- *   引脚需根据实际硬件接线调整 */
-#define HW_IMG_BOARD_B_UART_INDEX     UART_5
-#define HW_IMG_BOARD_B_UART_BAUDRATE  921600
-#define HW_IMG_BOARD_B_UART_TX        UART5_TX_P08_1
-#define HW_IMG_BOARD_B_UART_RX        UART5_RX_P08_0
-#define HW_IMG_BOARD_B_MODEL          IMG_BOARD_B
-
 /* ── TOF VL53L8CX (I2C, 朝下安装, 多区测距地面) ── */
 #define HW_TOF_CEILING_CM   280    /* 楼层天花板高度 cm */
 #define HW_TOF_I2C_SCL      P05_2  /* 复用原 UART TX */
@@ -82,6 +66,7 @@
 #define IMU_MOUNT_ROLL_DEG        0.0f
 #define IMU_MOUNT_PITCH_DEG       0.0f
 #define IMU_MOUNT_YAW_DEG         0.0f
+
 
 /* ================================================================
  *  目标跟踪

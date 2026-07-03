@@ -382,6 +382,7 @@
                     <state>$PROJ_DIR$\..\..\code\app\car_comm</state>
                     <state>$PROJ_DIR$\..\..\code\app\gcs_comm</state>
                     <state>$PROJ_DIR$\..\..\code\app\tasks</state>
+                    <state>$PROJ_DIR$\..\..\code\app\test</state>
                     <state>$PROJ_DIR$\..\..\code\core\attitude</state>
                     <state>$PROJ_DIR$\..\..\code\core\filter</state>
                     <state>$PROJ_DIR$\..\..\code\core\image</state>
@@ -1220,6 +1221,15 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\app\tasks\tasks.h</name>
+                </file>
+            </group>
+            <group>
+                <name>test</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\test\test.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\test\test.h</name>
                 </file>
             </group>
         </group>
