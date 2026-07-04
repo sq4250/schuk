@@ -58,26 +58,40 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 /* ================================================================
- *  视觉 & 图像参数
+ *  相机安装 (DH 参数, 机体系 NWU/FLU)
+ *
+ *  body → J1 → J2 → camera sensor
+ *
+ *  J1: θ₁=绕bodyZ旋转(水平方位), d₁=沿bodyZ偏移(垂足高度)
+ *  J2: α=绕X扭转(光轴离bodyZ角度), a=沿X平移(Z轴到光轴距离)
+ *      θ₂=绕光轴旋转(sensor), d₂=沿光轴平移(垂足到sensor)
+ *
+ *  nose cam: 安装在机头, 光轴前下方45°
+ *  tail cam: 安装在机尾, 光轴后下方45° (前后对称)
  * ================================================================ */
-/* ── 相机内参 ── */
-#define CAM_K_DEG_PER_PIX         0.7933f
-#define CAM_CX                    94.0f
-#define CAM_CY                    60.0f
-#define V_DIR_PX_STEP             15
 
-/* ── 相机安装角 (相机系→机体 NWU, °) ──
- *   pitch: 镜头俯角, 0=正下, +前倾
- *   roll:  镜头侧倾, +右倾
- *   yaw:   传感器旋转, +CCW (俯视)                             */
-#define CAM_MOUNT_PITCH_DEG       0.0f
-#define CAM_MOUNT_ROLL_DEG        0.0f
-#define CAM_MOUNT_YAW_DEG         0.0f
+#define CAM_A_THETA1_DEG   0.0f     /* 方位角: 0=前方 */
+#define CAM_A_D1_CM       -2.0f     /* IMU→垂足 Z 偏移 (cm), 负=下方 */
+#define CAM_A_ALPHA_DEG   135.0f    /* bodyZ→光轴角度 (°), 135=前倾45° */
+#define CAM_A_A_CM         12.0f    /* 水平距离, 沿方位角 (cm) */
+#define CAM_A_THETA2_DEG   0.0f     /* sensor 绕光轴旋转 (°) */
+#define CAM_A_D2_CM        0.0f     /* 垂足→sensor 沿光轴 (cm) */
+
+#define CAM_B_THETA1_DEG   180.0f   /* 方位角: 180=后方 */
+#define CAM_B_D1_CM       -2.0f     /* IMU→垂足 Z 偏移 (cm) */
+#define CAM_B_ALPHA_DEG   135.0f    /* bodyZ→光轴角度 (°), 135=后倾45° */
+#define CAM_B_A_CM         12.0f    /* 水平距离, 沿方位角 (cm) */
+#define CAM_B_THETA2_DEG   0.0f     /* sensor 绕光轴旋转 (°) */
+#define CAM_B_D2_CM        0.0f     /* 垂足→sensor 沿光轴 (cm) */
 
 /* ── IMU 安装校准 (传感器系→机体 NWU, °) ── */
 #define IMU_MOUNT_ROLL_DEG        0.0f
 #define IMU_MOUNT_PITCH_DEG       0.0f
 #define IMU_MOUNT_YAW_DEG         0.0f
+
+/* ── V 形标记在小车系中的朝向偏移 ──
+ *   0° = V 开口朝后 (车头), 180° = V 开口朝前 (车尾) */
+#define V_YAW_OFFSET_DEG          0.0f
 
 
 /* ================================================================

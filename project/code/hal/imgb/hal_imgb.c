@@ -12,7 +12,7 @@
 typedef struct {
     uint8  uart_ch;
     uint8  rx[IMG_RX_BUF], pos, state, need;
-    detection_result_t det;
+    vision_ray_t det;
     uint32 seq;
     bool   fresh, online;
 } imgb_ch_t;
@@ -37,20 +37,20 @@ static void send_frame(uint8 uart_ch, uint8 cmd, const uint8 *pay, uint8 len) {
  *  RESULT 解码
  * ═══════════════════════════════════════════════════════════════ */
 
-static bool decode_result(const uint8 *pay, uint8 len, detection_result_t *out) {
+static bool decode_result(const uint8 *pay, uint8 len, vision_ray_t *out) {
     if (len < IMG_RESULT_HEADER) return false;
     memset(out, 0, sizeof(*out));
-    out->v_found          = (bool)pay[0];
-    out->v_center_pixel_x = (int16)(pay[1]  | (pay[2]  << 8));
-    out->v_center_pixel_y = (int16)(pay[3]  | (pay[4]  << 8));
-    memcpy(&out->v_dir_pixel_x, &pay[5], 4);
-    memcpy(&out->v_dir_pixel_y, &pay[9], 4);
-    uint16 n = (uint16)(pay[13] | (pay[14] << 8));
+    out->v_found = (bool)pay[0];
+    memcpy(&out->v_center.x, &pay[1],  4);
+    memcpy(&out->v_center.y, &pay[5],  4);
+    memcpy(&out->v_tip.x,    &pay[9],  4);
+    memcpy(&out->v_tip.y,    &pay[13], 4);
+    uint16 n = (uint16)(pay[17] | (pay[18] << 8));
     if (n > IMG_MAX_CIRCLES) n = IMG_MAX_CIRCLES;
     uint8 p = IMG_RESULT_HEADER;
     for (uint16 i = 0; i < n && p + IMG_CIRCLE_SZ <= len; i++) {
-        out->circles[i].pixel_x = (int16)(pay[p]   | (pay[p+1] << 8));
-        out->circles[i].pixel_y = (int16)(pay[p+2] | (pay[p+3] << 8));
+        memcpy(&out->circles[i].x, &pay[p],     4);
+        memcpy(&out->circles[i].y, &pay[p + 4], 4);
         p += IMG_CIRCLE_SZ;
         out->circle_count++;
     }
@@ -86,7 +86,7 @@ static void feed(imgb_ch_t *c, uint8 byte) {
                 switch (cmd) {
                 case IMG_CMD_PONG: c->online = true; break;
                 case IMG_CMD_RESULT: {
-                    detection_result_t d;
+                    vision_ray_t d;
                     if (decode_result(pay, len, &d)) {
                         uint32 s = c->seq + 1;
                         c->det = d; c->seq = s; c->fresh = true;
@@ -126,12 +126,12 @@ void imgb_init(uint8 ch, uart_index_enum idx, uint32 baud,
     }
 }
 
-bool imgb_poll(uint8 ch, detection_result_t *out) {
+bool imgb_poll(uint8 ch, vision_ray_t *out) {
     if (ch > 1 || !out) return false;
     imgb_ch_t *c = &s_ch[ch];
     if (!c->fresh) return false;
 
-    detection_result_t tmp;
+    vision_ray_t tmp;
     uint32 s1, s2;
     do { s1 = c->seq; tmp = c->det; s2 = c->seq; } while (s1 != s2);
     *out = tmp;

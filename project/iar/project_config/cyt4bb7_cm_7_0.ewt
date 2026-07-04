@@ -1490,9 +1490,6 @@
             <group>
                 <name>image</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\image.c</name>
-                </file>
-                <file>
                     <name>$PROJ_DIR$\..\..\code\core\image\projection.c</name>
                 </file>
                 <file>
@@ -1583,12 +1580,6 @@
                     <name>$PROJ_DIR$\..\..\code\hal\uart\hal_uart.c</name>
                 </file>
             </group>
-        </group>
-        <group>
-            <name>mid</name>
-            <file>
-                <name>$PROJ_DIR$\..\..\code\mid\ipc.c</name>
-            </file>
         </group>
     </group>
     <group>

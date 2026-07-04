@@ -1258,12 +1258,6 @@
             <group>
                 <name>image</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\image.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\image.h</name>
-                </file>
-                <file>
                     <name>$PROJ_DIR$\..\..\code\core\image\projection.c</name>
                 </file>
                 <file>
@@ -1411,15 +1405,15 @@
                     <name>$PROJ_DIR$\..\..\code\hal\uart\hal_uart.h</name>
                 </file>
             </group>
-        </group>
-        <group>
-            <name>mid</name>
-            <file>
-                <name>$PROJ_DIR$\..\..\code\mid\ipc.c</name>
-            </file>
-            <file>
-                <name>$PROJ_DIR$\..\..\code\mid\ipc.h</name>
-            </file>
+            <group>
+                <name>imgb</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\imgb\hal_imgb.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\imgb\hal_imgb.h</name>
+                </file>
+            </group>
         </group>
         <group>
             <name>utils</name>

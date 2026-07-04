@@ -2,14 +2,30 @@
 
 #include "types.h"
 
-/* 相机安装: 沿-Z俯拍, 图像上=机体前(+X), 图像右=机体左(+Y) */
+/* ═══════════════════════════════════════════════════════════════
+ *  cam系视线 → ground → world 投影
+ *
+ *  CYT2 已完成 pixel → cam ray (鱼眼), 只传 (rx,ry) 两个 float.
+ *  CYT4 重建 rz = +√(1-rx²-ry²) (恒正, cam +Z=光轴指向场景).
+ *
+ *  每帧预计算 (1次): L = M · R_c2b, p_lvl = M · p_cam
+ *
+ *  约定全项目 NWU/FLU
+ * ═══════════════════════════════════════════════════════════════ */
 
 /* 姿态四元数 → 水平化矩阵 (消 roll/pitch, 保留 yaw) */
 void leveling_matrix_from_quat(float M[9], const quat_t *q);
 
-/* 像素(相对图像中心) → ground 系 (out[0]=前cm, out[1]=左cm) */
-void pixel_to_ground(float out_cm[2], const float M[9], float px, float py, float h);
+/* cam视线 → ground (通常用 ray2_to_ground, rz自动重建) */
+void ray_to_ground(float out_cm[2],
+                   const float L[9], const float p_lvl[3],
+                   float rx, float ry, float rz, float h_cm);
 
-/* ground(前,左) → 世界 NWU(北,西), yaw 绕 Z 轴 */
+/* cam视线 → ground (rz = +√(1-rx²-ry²) 自动重建) */
+void ray2_to_ground(float out_cm[2],
+                    const float L[9], const float p_lvl[3],
+                    float rx, float ry, float h_cm);
+
+/* ground(前,左) → world NWU(北,西), yaw 绕 Z 轴 */
 void ground_to_world(float *north_cm, float *west_cm,
                      float forward_cm, float left_cm, float yaw_rad);
