@@ -71,18 +71,18 @@
  * ================================================================ */
 
 #define CAM_A_THETA1_DEG   0.0f     /* 方位角: 0=前方 */
-#define CAM_A_D1_CM       -2.0f     /* IMU→垂足 Z 偏移 (cm), 负=下方 */
-#define CAM_A_ALPHA_DEG   135.0f    /* bodyZ→光轴角度 (°), 135=前倾45° */
-#define CAM_A_A_CM         12.0f    /* 水平距离, 沿方位角 (cm) */
+#define CAM_A_D1_CM        0.0f     /* TODO: bodyZ上垂足高度 (cm) */
+#define CAM_A_ALPHA_DEG  135.0f     /* bodyZ→光轴角度 (°), 135=前倾45° */
+#define CAM_A_A_CM         0.0f     /* bodyZ→光轴距离 (cm), 中轴线=0 */
 #define CAM_A_THETA2_DEG   0.0f     /* sensor 绕光轴旋转 (°) */
-#define CAM_A_D2_CM        0.0f     /* 垂足→sensor 沿光轴 (cm) */
+#define CAM_A_D2_CM        0.0f     /* TODO: 垂足→sensor 沿光轴 (cm) */
 
-#define CAM_B_THETA1_DEG   180.0f   /* 方位角: 180=后方 */
-#define CAM_B_D1_CM       -2.0f     /* IMU→垂足 Z 偏移 (cm) */
-#define CAM_B_ALPHA_DEG   135.0f    /* bodyZ→光轴角度 (°), 135=后倾45° */
-#define CAM_B_A_CM         12.0f    /* 水平距离, 沿方位角 (cm) */
+#define CAM_B_THETA1_DEG 180.0f     /* 方位角: 180=后方 */
+#define CAM_B_D1_CM        0.0f     /* TODO: bodyZ上垂足高度 (cm) */
+#define CAM_B_ALPHA_DEG  135.0f     /* bodyZ→光轴角度 (°), 135=后倾45° */
+#define CAM_B_A_CM         0.0f     /* bodyZ→光轴距离 (cm), 中轴线=0 */
 #define CAM_B_THETA2_DEG   0.0f     /* sensor 绕光轴旋转 (°) */
-#define CAM_B_D2_CM        0.0f     /* 垂足→sensor 沿光轴 (cm) */
+#define CAM_B_D2_CM        0.0f     /* TODO: 垂足→sensor 沿光轴 (cm) */
 
 /* ── IMU 安装校准 (传感器系→机体 NWU, °) ── */
 #define IMU_MOUNT_ROLL_DEG        0.0f
