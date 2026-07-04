@@ -28,17 +28,17 @@
 #define HW_TOF_CONF_MIN     1      /* 未使用, 保留兼容 */
 #define HW_TOF_DIST_SCALE   0.1f   /* mm → cm */
 
-/* ── 图像板 A UART ── */
-#define HW_IMGA_UART  UART_5
+/* ── 图像板 A UART (cam1, P13_0-1) ── */
+#define HW_IMGA_UART  UART_3
 #define HW_IMGA_BAUD  115200
-#define HW_IMGA_TX    UART5_TX_P02_1
-#define HW_IMGA_RX    UART5_RX_P02_0
+#define HW_IMGA_TX    UART3_TX_P13_1
+#define HW_IMGA_RX    UART3_RX_P13_0
 
-/* ── 图像板 B UART ── */
-#define HW_IMGB_UART  UART_6
+/* ── 图像板 B UART (cam2, P02_0-1) ── */
+#define HW_IMGB_UART  UART_5
 #define HW_IMGB_BAUD  115200
-#define HW_IMGB_TX    UART6_TX_P18_1
-#define HW_IMGB_RX    UART6_RX_P18_0
+#define HW_IMGB_TX    UART5_TX_P02_1
+#define HW_IMGB_RX    UART5_RX_P02_0
 
 /* ── 电机 PWM ── */
 #define HW_MOTOR_PWM_FREQ   50

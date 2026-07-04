@@ -1,5 +1,9 @@
 #include "hal_imgb.h"
+#include "zf_driver_delay.h"
 #include <string.h>
+
+#define IMGB_PING_RETRY_MS   50
+#define IMGB_PING_TIMEOUT_MS 500
 
 /* ═══════════════════════════════════════════════════════════════
  *  每通道状态
@@ -114,7 +118,12 @@ void imgb_init(uint8 ch, uart_index_enum idx, uint32 baud,
     uart_init_ch(c->uart_ch, idx, baud, tx, rx);
     uart_cb_add(c->uart_ch, ch == 0 ? feed_A : feed_B);
 
-    send_frame(c->uart_ch, IMG_CMD_PING, NULL, 0);
+    /* PING 握手: 重试直到 CYT2 响应或超时 */
+    for (int i = 0; i < (int)(IMGB_PING_TIMEOUT_MS / IMGB_PING_RETRY_MS); i++) {
+        send_frame(c->uart_ch, IMG_CMD_PING, NULL, 0);
+        system_delay_ms(IMGB_PING_RETRY_MS);
+        if (c->online) break;
+    }
 }
 
 bool imgb_poll(uint8 ch, detection_result_t *out) {
