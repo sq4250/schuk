@@ -75,13 +75,13 @@
 
 //====================================================硬件 SPI 驱动====================================================
 #define IMU660RC_SPI_SPEED              (10 * 1000 * 1000)                      // 硬件 SPI 速率
-#define IMU660RC_SPI                    (SPI_2)                                 // 硬件 SPI 号
-#define IMU660RC_SPC_PIN                (SPI2_CLK_P15_2 )                       // 硬件 SPI SCK 引脚
-#define IMU660RC_SDI_PIN                (SPI2_MOSI_P15_1)                       // 硬件 SPI MOSI 引脚
-#define IMU660RC_SDO_PIN                (SPI2_MISO_P15_0)                       // 硬件 SPI MISO 引脚
+#define IMU660RC_SPI                    (SPI_3)                                 // 硬件 SPI 号
+#define IMU660RC_SPC_PIN                (SPI3_CLK_P03_2 )                       // 硬件 SPI SCK 引脚
+#define IMU660RC_SDI_PIN                (SPI3_MOSI_P03_1)                       // 硬件 SPI MOSI 引脚
+#define IMU660RC_SDO_PIN                (SPI3_MISO_P03_0)                       // 硬件 SPI MISO 引脚
 //====================================================硬件 SPI 驱动====================================================
 #endif
-#define IMU660RC_CS_PIN                 ( P15_3 )                                 // CS 片选引脚
+#define IMU660RC_CS_PIN                 ( P03_3 )                                 // CS 片选引脚
 #define IMU660RC_CS(x)                  ( (x) ? (gpio_high(IMU660RC_CS_PIN)) : (gpio_low(IMU660RC_CS_PIN)) )
 #define IMU660RC_INT2_PIN               ( P06_7 )                                 // 中断信号引脚，在读取四元数时需要使用
 

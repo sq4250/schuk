@@ -13,6 +13,10 @@ int main(void) {
             tof_poll_req = 0;
             hal_tof_callback();
         }
+        if (aux_pending) {
+            aux_pending = 0;
+            task_aux();
+        }
         if (dbg_pending) { dbg_pending = 0; printf("%s", dbg_line); }
     }
 }

@@ -14,13 +14,12 @@
 #define KF_Q_ACCEL   100.0f    /* 加速度过程噪声 (cm²/s³) */
 #define KF_Q_BIAS    0.1f      /* 偏置随机游走噪声 (cm²/s⁴) */
 #define KF_R_TOF     4.0f      /* 单区 TOF 测量噪声 (cm²) */
+#define KF_CHI2_99   6.635f
 #define KF_P0_POS    100.0f    /* 初始位置方差 */
 #define KF_P0_VEL    100.0f    /* 初始速度方差 */
 #define KF_P0_BIAS   100.0f    /* 初始偏置方差 (σ=10cm/s², 覆盖~0.01g 偏置) */
 #define KF_ACCEL_SCALE  1000.0f
 #define KF_GRAVITY      (1.0f * KF_ACCEL_SCALE)
-#define KF_CHI2_99   6.635f
-
 typedef struct {
     float pos, vel, bias;
     float p00, p01, p02, p11, p12, p22;  /* 3×3 对称 P */
@@ -74,7 +73,7 @@ static void update(float y, float r_eff) {
 
     s.pos  += K0 * y;
     s.vel  += K1 * y;
-    s.bias += K2 * y;
+    s.bias += K2 * y * 0.01f;
 
     /* P = (I-KH)P, 用旧值 */
     float p00 = s.p00, p01 = s.p01, p02 = s.p02;
@@ -96,16 +95,22 @@ void vert_estimator_init(float nv, float nb, float nt) {
     s.p22 = KF_P0_BIAS;
 }
 
-void vert_estimator_tick(void) {
-    imu_data_t  imu = hal_imu_read();
+void vert_estimator_reset(void) {
+    memset(&s, 0, sizeof(s));
+    s.p00 = KF_P0_POS;
+    s.p11 = KF_P0_VEL;
+    s.p22 = KF_P0_BIAS;
+}
+
+void vert_estimator_tick(const imu_data_t *imu) {
     attitude_t *att = attitude_get();
     float q0 = att->q[0], q1 = att->q[1], q2 = att->q[2], q3 = att->q[3];
 
-    float R20 = 2.0f * (q1 * q3 - q0 * q2);
+    float R20 = 2.0f * (q0 * q2 - q1 * q3);
     float R21 = 2.0f * (q2 * q3 + q0 * q1);
     float R22 = 1.0f - 2.0f * (q1 * q1 + q2 * q2);
 
-    s_f_z_g = R20 * imu.accel_x + R21 * imu.accel_y + R22 * imu.accel_z;
+    s_f_z_g = R20 * imu->accel_x + R21 * imu->accel_y + R22 * imu->accel_z;
     predict(LOOP_DT_1KHZ, s_f_z_g * KF_ACCEL_SCALE - KF_GRAVITY);
 
     /* ── TOF 更新: 每 zone χ² 检验 ── */
@@ -139,7 +144,6 @@ void vert_estimator_tick(void) {
     if (n_all == 0) return;
 
     s_tof_raw_cm = sum_raw / (float)n_all;
-
     s_tof_n_inl = n_inl;
 
     if (n_inl > 0) {

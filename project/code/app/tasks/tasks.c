@@ -20,15 +20,20 @@
 #include <stdio.h>
 
 volatile uint8 dbg_pending;
-char dbg_line[48];
+volatile uint8 aux_pending;
+char dbg_line[64];
 
-static bool task_test(void);   /* 前向声明 */
+static imu_data_t g_imu;
+
+/* ═══════════════════════════════════════════════════════
+ *  初始化
+ * ═══════════════════════════════════════════════════════ */
 
 void tasks_init(void) {
     hal_motor_init();
     hal_imu_init(HW_IMU_TYPE);
     hal_tof_init();
-    
+
     uart_init_ch(UART_CH_GCS, HW_GCS_UART_INDEX, HW_GCS_UART_BAUDRATE, HW_GCS_UART_TX, HW_GCS_UART_RX);
     uart_init_ch(UART_CH_CAR, HW_CAR_UART_INDEX, HW_CAR_UART_BAUDRATE, HW_CAR_UART_TX, HW_CAR_UART_RX);
 
@@ -41,39 +46,60 @@ void tasks_init(void) {
     test_init();
 
     state_set_flag(0);
-
-    /* 强制从 gcs_param[] 同步到控制器, 解决 config.h 与 gcs 默认值不一致的问题 */
     gcs_param_dirty = 1;
 
-    pit_ms_init(PIT_CH1, 1);   /* ── 最后启动 1kHz ISR, 避免预初始化竞态 ── */
+    pit_ms_init(PIT_CH0, 1);   /* 1kHz: 姿态 */
+    pit_ms_init(PIT_CH1, 1);   /* 1kHz: 垂直估计 */
+    pit_ms_init(PIT_CH2, 1);   /* 1kHz: 控制 */
 }
 
-void task_flight_control(void) {
-    imu_data_t imu = hal_imu_read();   /* 每周期只读一次 */
+/* ═══════════════════════════════════════════════════════
+ *  PIT_CH0 1kHz — IMU + 姿态解算
+ * ═══════════════════════════════════════════════════════ */
 
-    /* GCS: arm/disarm */
-    {
-        gcs_cmd_t cmd = gcs_get_cmd();
-        if (cmd.armed  && !state_get_flag()) state_set_flag(1);
-        if (!cmd.armed &&  state_get_flag()) state_set_flag(0);
+void task_attitude(void) {
+    g_imu = hal_imu_read();
+    attitude_update(&g_imu);
+}
+
+/* ═══════════════════════════════════════════════════════
+ *  PIT_CH1 1kHz — 垂直估计
+ * ═══════════════════════════════════════════════════════ */
+
+void task_vert(void) {
+    vert_estimator_tick(&g_imu);
+}
+
+/* ═══════════════════════════════════════════════════════
+ *  PIT_CH2 1kHz — 控制 + 混控输出
+ * ═══════════════════════════════════════════════════════ */
+
+void task_control(void) {
+    if (!state_get_flag()) {
+        hal_motor_stop();
+        return;
+    }
+    mix_loop(&g_imu);
+}
+
+/* ═══════════════════════════════════════════════════════
+ *  PIT_CH10 50Hz — GCS / 调参 / 感知 / 调试
+ * ═══════════════════════════════════════════════════════ */
+
+void task_aux(void) {
+    gcs_cmd_t cmd = gcs_get_cmd();
+    uint8 armed = state_get_flag();
+
+    /* ── 解锁/上锁 ── */
+    if (cmd.armed && !armed) {
+        vert_estimator_reset();
+        state_set_flag(1);
+    }
+    if (!cmd.armed && armed) {
+        state_set_flag(0);
     }
 
-    attitude_update(&imu);
-
-    vert_estimator_tick();
-    {
-        static uint8 div;
-        if (++div >= 20) {
-            div = 0;
-            attitude_t *att = attitude_get();
-            dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                                   "kp=%.3f ki=%.3f kd=%.3f po=%+.2f ro=%+.2f\r\n",
-                                   (double)gcs_param[PID_BAL_GYRO_KP], (double)gcs_param[PID_BAL_GYRO_KI], (double)gcs_param[PID_BAL_GYRO_KD],
-                                   (double)bal_pitch(), (double)bal_roll()) > 0;
-        }
-    }
-
-    /* ── 上位机调参同步 ── */
+    /* ── 调参同步 (无论解锁与否) ── */
     if (gcs_param_dirty) {
         gcs_param_dirty = 0;
         bal_sync_params();
@@ -81,39 +107,46 @@ void task_flight_control(void) {
         hgt_sync_params();
     }
 
-    /* ── 测试 (独立于飞控, 不需要解锁) ── */
-    if (task_test()) return;
-
-    if (!state_get_flag()) { hal_motor_stop(); return; }
-
-    /* 遥控目标 */
+    /* ── 测试模式 (阻断飞控) ── */
     {
-        gcs_cmd_t cmd = gcs_get_cmd();
+        int8 t = gcs_get_test();
+        if (t == -2) test_stop();
+        else if (t >= 0) test_start((uint8)t);
+        if (test_active()) { test_tick(); return; }
+    }
+
+    if (armed) {
+        /* ── 遥控目标 ── */
         bal_set(cmd.pitch, cmd.roll);
         trn_set(cmd.yaw_rate);
         hgt_set(cmd.throttle);
+
+        /* ── 感知 ── */
+        nav_state_t ns = {
+            .q      = *(quat_t *)attitude_get()->q,
+            .height = vert_estimator_position(),
+        };
+        yaw_est_update(&ns);
+        perception_update(&ns);
     }
 
-    nav_state_t ns = {
-        .q      = *(quat_t *)attitude_get()->q,
-        .height = vert_estimator_position(),
-    };
-    yaw_est_update(&ns);
-    perception_update(&ns);
-    mix_loop(&imu);
+    /* ── TOF 轮询 (无论解锁与否) ── */
+    tof_poll_req = 1;
+
+    /* ── 调试输出 (无论解锁与否) ── */
+    dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
+                           "%.1f,%.1f,%.3f,%.3f,%.1f,%.3f\r\n",
+                           (double)vert_estimator_velocity(),
+                           (double)vert_estimator_position(),
+                           (double)vert_estimator_f_z_g(),
+                           (double)vert_estimator_bias(),
+                           (double)vert_estimator_tof_raw_cm(),
+                           (double)g_imu.accel_z) > 0;
 }
 
-/* ── 测试任务: 独立于飞控, 不解锁也能跑 ── */
-static bool task_test(void) {
-    int8 t = gcs_get_test();
-    if (t == -2) test_stop();
-    else if (t >= 0) test_start((uint8)t);
-
-    if (!test_active()) return false;
-
-    test_tick();
-    return true;
-}
+/* ═══════════════════════════════════════════════════════
+ *  API
+ * ═══════════════════════════════════════════════════════ */
 
 void tasks_arm(void)   { state_set_flag(1); }
 void tasks_disarm(void) { state_set_flag(0); }
