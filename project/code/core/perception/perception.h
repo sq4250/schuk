@@ -9,6 +9,7 @@
 
 typedef struct {
     bool  valid;              /* 本帧是否有有效数据 */
+    float confidence;         /* V 识别置信度 0~1 (透传 CYT2) */
     float vc_fwd, vc_left;    /* V 中心 ground 位置 */
     float dir_fwd, dir_left;  /* V 方向 ground 单位向量 (0,0=无方向) */
 } cam_v_ground_t;

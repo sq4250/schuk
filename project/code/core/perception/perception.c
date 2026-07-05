@@ -75,9 +75,10 @@ static void project_one_ch(uint8 ch, const vision_ray_t *vis,
     if (vis->v_found) {
         float gr[2];
         ray2_to_ground(gr, L, p_lvl, vis->v_center.x, vis->v_center.y, h);
-        s_v[ch].vc_fwd  = gr[0];
-        s_v[ch].vc_left = gr[1];
-        s_v[ch].valid   = true;
+        s_v[ch].vc_fwd     = gr[0];
+        s_v[ch].vc_left    = gr[1];
+        s_v[ch].confidence = vis->v_confidence;
+        s_v[ch].valid      = true;
 
         /* V 方向 */
         s_v[ch].dir_fwd = 0.0f; s_v[ch].dir_left = 0.0f;

@@ -34,16 +34,16 @@ void car_feed(uint8 byte) {
 
     /* 解析: 四个 memcpy 之间不会被同优先级 ISR 打断,
        seq++ 在最后保证消费者读到完整帧                         */
-    memcpy(&s_car.pos_x, &s_buf[4],  4);
-    memcpy(&s_car.pos_y, &s_buf[8],  4);
-    memcpy(&s_car.ax,    &s_buf[12], 4);
-    memcpy(&s_car.ay,    &s_buf[16], 4);
-    memcpy(&s_car.yaw,   &s_buf[20], 4);
+    memcpy((void *)&s_car.pos_x, &s_buf[4],  4);
+    memcpy((void *)&s_car.pos_y, &s_buf[8],  4);
+    memcpy((void *)&s_car.ax,    &s_buf[12], 4);
+    memcpy((void *)&s_car.ay,    &s_buf[16], 4);
+    memcpy((void *)&s_car.yaw,   &s_buf[20], 4);
     s_car.seq++;
 }
 
 void car_init(void) {
-    memset(&s_car, 0, sizeof(s_car));
+    memset((void *)&s_car, 0, sizeof(s_car));
     s_len = 0;
     uart_cb_add(UART_CH_CAR, car_feed);
 }

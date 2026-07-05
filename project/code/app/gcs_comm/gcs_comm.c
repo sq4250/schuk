@@ -104,10 +104,10 @@ static void dispatch(uint8 cmd, const uint8 *pay, uint8 len) {
         break;
     case CMD_ATTITUDE:      /* 0x34: roll pitch yaw_rate throttle (f32×4) */
         if (len == 16) {
-            memcpy(&s_cmd.roll,     &pay[0],  4);
-            memcpy(&s_cmd.pitch,    &pay[4],  4);
-            memcpy(&s_cmd.yaw_rate, &pay[8],  4);
-            memcpy(&s_cmd.throttle, &pay[12], 4);
+            memcpy((void *)&s_cmd.roll,     &pay[0],  4);
+            memcpy((void *)&s_cmd.pitch,    &pay[4],  4);
+            memcpy((void *)&s_cmd.yaw_rate, &pay[8],  4);
+            memcpy((void *)&s_cmd.throttle, &pay[12], 4);
             s_cmd_seq++;
         }
         break;
@@ -161,7 +161,7 @@ void gcs_feed(uint8 byte) {
 /* ── 初始化 ── */
 void gcs_init(void) {
     memcpy((void *)gcs_param, s_default, sizeof(s_default));
-    memset(&s_cmd, 0, sizeof(s_cmd));
+    memset((void *)&s_cmd, 0, sizeof(s_cmd));
     s_cmd.test     = -1;
     s_cmd.throttle = 100.0f;   /* 默认高度 1m */
     s_state = 0;

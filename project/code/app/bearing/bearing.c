@@ -67,8 +67,8 @@ void bearing_update(void) {
         float dist2 = dx*dx + dy*dy;
 
         if (dist2 < 2500.0f) {  /* 50cm 阈值 → 同一 V, 置信度加权 */
-            float ca = va->v_confidence > 0.1f ? va->v_confidence : 0.1f;
-            float cb = vb->v_confidence > 0.1f ? vb->v_confidence : 0.1f;
+            float ca = va->confidence > 0.1f ? va->confidence : 0.1f;
+            float cb = vb->confidence > 0.1f ? vb->confidence : 0.1f;
             float inv = 1.0f / (ca + cb);
             float wa = ca * inv, wb = cb * inv;
             vc_fwd  = wa * va->vc_fwd  + wb * vb->vc_fwd;
@@ -81,23 +81,23 @@ void bearing_update(void) {
             has_v = true;
         } else {
             /* 不同位置 → 取置信度高的, 低的当误检 */
-            const cam_v_ground_t *pick = va->v_confidence >= vb->v_confidence ? va : vb;
+            const cam_v_ground_t *pick = va->confidence >= vb->confidence ? va : vb;
             vc_fwd  = pick->vc_fwd;  vc_left = pick->vc_left;
             dir_fwd  = pick->dir_fwd; dir_left = pick->dir_left;
-            float cf = pick->v_confidence > 0.1f ? pick->v_confidence : 0.1f;
+            float cf = pick->confidence > 0.1f ? pick->confidence : 0.1f;
             pos_R = 100.0f / cf;
             has_v = true;
         }
     } else if (ha) {
         vc_fwd  = va->vc_fwd;  vc_left = va->vc_left;
         dir_fwd  = va->dir_fwd; dir_left = va->dir_left;
-        float cf = va->v_confidence > 0.1f ? va->v_confidence : 0.1f;
+        float cf = va->confidence > 0.1f ? va->confidence : 0.1f;
         pos_R = 100.0f / cf;
         has_v = true;
     } else if (hb) {
         vc_fwd  = vb->vc_fwd;  vc_left = vb->vc_left;
         dir_fwd  = vb->dir_fwd; dir_left = vb->dir_left;
-        float cf = vb->v_confidence > 0.1f ? vb->v_confidence : 0.1f;
+        float cf = vb->confidence > 0.1f ? vb->confidence : 0.1f;
         pos_R = 100.0f / cf;
         has_v = true;
     }
