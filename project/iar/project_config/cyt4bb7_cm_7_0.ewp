@@ -1197,6 +1197,15 @@
                 </file>
             </group>
             <group>
+                <name>bearing</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\bearing\bearing.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\bearing\bearing.h</name>
+                </file>
+            </group>
+            <group>
                 <name>gcs_comm</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\app\gcs_comm\gcs_comm.c</name>
@@ -1257,12 +1266,6 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\filter\filter.h</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\filter\td.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\filter\td.h</name>
                 </file>
             </group>
             <group>
@@ -1374,15 +1377,6 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\hal\motor\hal_motor.h</name>
-                </file>
-            </group>
-            <group>
-                <name>pmw3901</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\hal\pmw3901\hal_flow.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\hal\pmw3901\hal_flow.h</name>
                 </file>
             </group>
             <group>

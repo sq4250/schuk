@@ -3,21 +3,6 @@
 #include <math.h>
 #include <stddef.h>
 
-static float filter_clamp_unit(float value)
-{
-    if (value < 0.0f)
-    {
-        return 0.0f;
-    }
-
-    if (value > 1.0f)
-    {
-        return 1.0f;
-    }
-
-    return value;
-}
-
 /******************************************************************************
  * 一阶低通滤波器
  ******************************************************************************/
@@ -36,28 +21,6 @@ float filter_lp1_calc(volatile filter_lp1_t *filter, float input)
 
     // 公式: y(n) = a * x(n) + (1 - a) * y(n-1)
     filter->last_out = filter->alpha * input + (1.0f - filter->alpha) * filter->last_out;
-
-    return filter->last_out;
-}
-
-/******************************************************************************
- * 一阶互补滤波器
- ******************************************************************************/
-void filter_cf1_init(volatile filter_cf1_t *filter, float alpha)
-{
-    if (filter)
-    {
-        filter->alpha = filter_clamp_unit(alpha);
-        filter->last_out = 0.0f;
-    }
-}
-
-float filter_cf1_calc(volatile filter_cf1_t *filter, float predict_input, float measure_input)
-{
-    if (!filter) return measure_input;
-
-    // 公式: y(n) = a * predict(n) + (1 - a) * measure(n)
-    filter->last_out = filter->alpha * predict_input + (1.0f - filter->alpha) * measure_input;
 
     return filter->last_out;
 }
@@ -155,60 +118,4 @@ float filter_ab_calc(volatile filter_ab_t *filter, float input) {
  */
 float filter_ab_get_vel(volatile filter_ab_t *filter) {
     return filter->vel;
-}
-
-void filter_median_init(volatile filter_median_t *filter, uint8 size)
-{
-    if (!filter) return;
-
-    if (size < 1) {
-        size = 1;
-    } else if (size > 8) {
-        size = 8;
-    }
-
-    filter->size = size;
-    filter->index = 0;
-    filter->count = 0;
-
-    for (uint8 i = 0; i < 8; i++) {
-        filter->buffer[i] = 0.0f;
-    }
-}
-
-float filter_median_calc(volatile filter_median_t *filter, float input)
-{
-    if (!filter || filter->size < 1) return input;
-
-    // 存入新数据
-    filter->buffer[filter->index] = input;
-    filter->index = (filter->index + 1) % filter->size;
-    if (filter->count < filter->size) {
-        filter->count++;
-    }
-
-    // 拷贝并排序 (仅排序有效样本)
-    float temp[8];
-    uint8 n = filter->count;
-    for (uint8 i = 0; i < n; i++) {
-        temp[i] = filter->buffer[i];
-    }
-
-    // 冒泡排序
-    for (uint8 i = 0; i < n - 1; i++) {
-        for (uint8 j = 0; j < n - 1 - i; j++) {
-            if (temp[j] > temp[j + 1]) {
-                float t = temp[j];
-                temp[j] = temp[j + 1];
-                temp[j + 1] = t;
-            }
-        }
-    }
-
-    // 返回中值，偶数窗口取中间两数平均
-    if ((n & 1) != 0) {
-        return temp[n / 2];
-    }
-
-    return 0.5f * (temp[n / 2 - 1] + temp[n / 2]);
 }

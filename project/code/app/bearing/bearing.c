@@ -1,0 +1,132 @@
+#include "bearing.h"
+#include "config.h"
+#include "utils/phys_const.h"
+#include "hal/imgb/hal_imgb.h"
+#include "app/car_comm/car_comm.h"
+#include "core/perception/perception.h"
+#include "core/yaw_estimator/yaw_estimator.h"
+#include "core/world_estimator/world_estimator.h"
+#include "core/image/projection.h"
+#include "core/image/tracker.h"
+#include <math.h>
+
+/* ═══════════════════════════════════════════════════════════════
+ *  bearing — 视觉融合模块
+ *
+ *  输入: car_comm (小车世界位姿) + perception (V + circles ground 系)
+ *  输出: yaw_est (航向修正) + world_est (飞机/小车位置) + tracker (目标点)
+ *
+ *  航向观测:
+ *    α = atan2(dir_left, dir_fwd)      V 在 ground 系中的角度
+ *    ψ_drone = ψ_car + V_YAW_OFF − α
+ *
+ *  位置观测:
+ *    drone_world = car.world − ground_to_world(V_center, yaw)
+ *
+ *  目标点:
+ *    circles → ground_to_world → tracker
+ * ═══════════════════════════════════════════════════════════════ */
+
+static float wrap_pi(float a) {
+    while (a >  PI_F) a -= 2.0f * PI_F;
+    while (a < -PI_F) a += 2.0f * PI_F;
+    return a;
+}
+
+static const float V_YAW_OFF = V_YAW_OFFSET_DEG * (PI_F / 180.0f);
+
+void bearing_init(void) {
+    yaw_est_init();
+    world_est_init();
+    tracker_init();
+}
+
+void bearing_update(void) {
+    car_state_t car = car_get();
+    if (car.seq == 0) return;
+
+    world_est_set_car(car.pos_x, car.pos_y, car.ax, car.ay);
+
+    /* ── 双 V 融合 ── */
+    const cam_v_ground_t *va = perception_v_ground(IMGB_CH_A);
+    const cam_v_ground_t *vb = perception_v_ground(IMGB_CH_B);
+    bool ha = va->valid, hb = vb->valid;
+
+    /* 融合后的 ground 系 V 结果 */
+    float vc_fwd = 0, vc_left = 0, dir_fwd = 0, dir_left = 0;
+    bool  has_v = false;
+    float pos_R = 100.0f;  /* 量测噪声, 融合后可能降低 */
+
+    if (ha && hb) {
+        /* 两路都有: 转 world 判断是否为同一 V */
+        float yaw = yaw_est_get();
+        float vna, vnw, vnb, vnw2;
+        ground_to_world(&vna,  &vnw,  va->vc_fwd, va->vc_left, yaw);
+        ground_to_world(&vnb,  &vnw2, vb->vc_fwd, vb->vc_left, yaw);
+        float dx = vna - vnb, dy = vnw - vnw2;
+        float dist2 = dx*dx + dy*dy;
+
+        if (dist2 < 2500.0f) {  /* 50cm 阈值 → 同一 V, 置信度加权 */
+            float ca = va->v_confidence > 0.1f ? va->v_confidence : 0.1f;
+            float cb = vb->v_confidence > 0.1f ? vb->v_confidence : 0.1f;
+            float inv = 1.0f / (ca + cb);
+            float wa = ca * inv, wb = cb * inv;
+            vc_fwd  = wa * va->vc_fwd  + wb * vb->vc_fwd;
+            vc_left = wa * va->vc_left + wb * vb->vc_left;
+            dir_fwd  = wa * va->dir_fwd  + wb * vb->dir_fwd;
+            dir_left = wa * va->dir_left + wb * vb->dir_left;
+            /* 融合后等效置信度 → R 反比 */
+            float cf = (ca + cb) * 0.5f;
+            pos_R = cf > 0.01f ? 50.0f / cf : 100.0f;
+            has_v = true;
+        } else {
+            /* 不同位置 → 取置信度高的, 低的当误检 */
+            const cam_v_ground_t *pick = va->v_confidence >= vb->v_confidence ? va : vb;
+            vc_fwd  = pick->vc_fwd;  vc_left = pick->vc_left;
+            dir_fwd  = pick->dir_fwd; dir_left = pick->dir_left;
+            float cf = pick->v_confidence > 0.1f ? pick->v_confidence : 0.1f;
+            pos_R = 100.0f / cf;
+            has_v = true;
+        }
+    } else if (ha) {
+        vc_fwd  = va->vc_fwd;  vc_left = va->vc_left;
+        dir_fwd  = va->dir_fwd; dir_left = va->dir_left;
+        float cf = va->v_confidence > 0.1f ? va->v_confidence : 0.1f;
+        pos_R = 100.0f / cf;
+        has_v = true;
+    } else if (hb) {
+        vc_fwd  = vb->vc_fwd;  vc_left = vb->vc_left;
+        dir_fwd  = vb->dir_fwd; dir_left = vb->dir_left;
+        float cf = vb->v_confidence > 0.1f ? vb->v_confidence : 0.1f;
+        pos_R = 100.0f / cf;
+        has_v = true;
+    }
+
+    if (has_v) {
+        /* ── 航向观测 ── */
+        if (fabsf(dir_fwd) > 1e-6f || fabsf(dir_left) > 1e-6f) {
+            float alpha = atan2f(dir_left, dir_fwd);
+            yaw_est_correct(wrap_pi(car.yaw + V_YAW_OFF - alpha));
+        }
+
+        /* ── 位置观测 ── */
+        float yaw = yaw_est_get();
+        float vn, vw;
+        ground_to_world(&vn, &vw, vc_fwd, vc_left, yaw);
+        world_est_update_position(car.pos_x - vn, car.pos_y - vw, pos_R);
+    }
+
+    /* ── 目标点: 双路 circles → world → tracker ── */
+    float yaw = yaw_est_get();
+    vec2f_t wc[TRACKER_MAX_POINTS * 2];
+    uint8   total = 0;
+    for (uint8 ch = 0; ch < 2; ch++) {
+        vec2f_t gc[TRACKER_MAX_POINTS];
+        uint8 n = perception_circles_ground(ch, gc, TRACKER_MAX_POINTS);
+        for (uint8 i = 0; i < n && total < sizeof(wc)/sizeof(wc[0]); i++) {
+            ground_to_world(&wc[total].x, &wc[total].y, gc[i].x, gc[i].y, yaw);
+            total++;
+        }
+    }
+    tracker_update(wc, total);
+}

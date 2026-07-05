@@ -13,6 +13,8 @@
 #include "core/vert_estimator/vert_estimator.h"
 #include "core/perception/perception.h"
 #include "core/yaw_estimator/yaw_estimator.h"
+#include "core/world_estimator/world_estimator.h"
+#include "app/bearing/bearing.h"
 #include "app/controller/mixer.h"
 #include "app/controller/balance/balance.h"
 #include "app/controller/turn/turn.h"
@@ -39,8 +41,9 @@ void tasks_init(void) {
     imgb_start(IMGB_CH_B);
 
     attitude_init();
-    vert_estimator_init(100.0f, 0.01f, 4.0f);
+    vert_estimator_init();
     perception_init();
+    bearing_init();
     car_init();
     gcs_init();
     mix_init();
@@ -100,12 +103,17 @@ void task_flight_control(void) {
         hgt_set(cmd.throttle);
     }
 
-    nav_state_t ns = {
-        .q      = *(quat_t *)attitude_get()->q,
-        .height = vert_estimator_position(),
-    };
-    yaw_est_update(&ns);
-    perception_update(&ns);
+    {
+        attitude_t *att = attitude_get();
+        float gyro[3] = { imu.gyro_x, imu.gyro_y, imu.gyro_z };
+        yaw_est_predict(att->q, gyro);
+        {
+            float acc[3] = { imu.accel_x, imu.accel_y, imu.accel_z };
+            world_est_predict(LOOP_DT_1KHZ, att->q, acc);
+        }
+        perception_update(att->q, vert_estimator_position());
+    }
+    bearing_update();
     mix_loop(&imu);
 }
 
@@ -121,5 +129,3 @@ static bool task_test(void) {
     return true;
 }
 
-void tasks_arm(void)   { state_set_flag(1); }
-void tasks_disarm(void) { state_set_flag(0); }

@@ -15,6 +15,7 @@ typedef struct {
 } bal_t;
 
 static bal_t b;
+static uint16 bal_tick[2][N_LOOP];   /* 级联计数器, disarm 时复位 */
 
 void bal_init(void) {
     static const pid_param_t p[N_LOOP] = {
@@ -43,6 +44,7 @@ void bal_reset(void) {
     memset(b.ref, 0, sizeof(b.ref));
     memset(b.fb,  0, sizeof(b.fb));
     b.out[0] = b.out[1] = 0.f;
+    memset(bal_tick, 0, sizeof(bal_tick));
     /* 只清滤波状态，不动系数 */
     for (int i = 0; i < 2; i++)
         for (int j = 0; j < 6; j++) {
@@ -65,13 +67,12 @@ static inline const float *dw_p(void) {
 }
 
 void bal_loop(const imu_data_t *imu) {
-    static uint16 tick[2][N_LOOP];
     int i;
 
     for (i = 0; i < 2; i++) {
         /* pos */
-        if (++tick[i][P_POS] >= b.pid[i][P_POS].param.period || !b.pid[i][P_POS].param.period) {
-            tick[i][P_POS] = 0;
+        if (++bal_tick[i][P_POS] >= b.pid[i][P_POS].param.period || !b.pid[i][P_POS].param.period) {
+            bal_tick[i][P_POS] = 0;
             const float *wp = dw_p(), *wv = dw_v();
             b.fb[i][P_POS] = wp[i];
             float err = b.ref[i][P_POS] - b.fb[i][P_POS];
@@ -79,8 +80,8 @@ void bal_loop(const imu_data_t *imu) {
                                       bw2_calc(&b.bw2[i][5], -wv[i]));
         }
         /* spd */
-        if (++tick[i][P_SPD] >= b.pid[i][P_SPD].param.period || !b.pid[i][P_SPD].param.period) {
-            tick[i][P_SPD] = 0;
+        if (++bal_tick[i][P_SPD] >= b.pid[i][P_SPD].param.period || !b.pid[i][P_SPD].param.period) {
+            bal_tick[i][P_SPD] = 0;
             b.fb[i][P_SPD] = bw2_calc(&b.bw2[i][3], dw_v()[i]);
             float err = b.ref[i][P_SPD] - b.fb[i][P_SPD];
             float raw = err - b.pid[i][P_SPD].last_error;
@@ -94,15 +95,15 @@ void bal_loop(const imu_data_t *imu) {
     float ang[2]  = {att->pitch, att->roll};
 
     for (i = 0; i < 2; i++) {
-        if (++tick[i][P_ANG] >= b.pid[i][P_ANG].param.period || !b.pid[i][P_ANG].param.period) {
-            tick[i][P_ANG] = 0;
+        if (++bal_tick[i][P_ANG] >= b.pid[i][P_ANG].param.period || !b.pid[i][P_ANG].param.period) {
+            bal_tick[i][P_ANG] = 0;
             b.fb[i][P_ANG] = ang[i];
             b.ref[i][P_RATE] = pid_run(&b.pid[i][P_ANG],
                 b.ref[i][P_ANG] - b.fb[i][P_ANG],
                 bw2_calc(&b.bw2[i][2], -gyro[i]));
         }
-        if (++tick[i][P_RATE] >= b.pid[i][P_RATE].param.period || !b.pid[i][P_RATE].param.period) {
-            tick[i][P_RATE] = 0;
+        if (++bal_tick[i][P_RATE] >= b.pid[i][P_RATE].param.period || !b.pid[i][P_RATE].param.period) {
+            bal_tick[i][P_RATE] = 0;
             b.fb[i][P_RATE] = bw2_calc(&b.bw2[i][0], gyro[i]);
             float err = b.ref[i][P_RATE] - b.fb[i][P_RATE];
             float raw = err - b.pid[i][P_RATE].last_error;

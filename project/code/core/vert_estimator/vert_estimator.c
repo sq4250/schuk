@@ -88,8 +88,7 @@ static void update(float y, float r_eff) {
     if (s.p11 < 1e-3f) s.p11 = 1e-3f;
 }
 
-void vert_estimator_init(float nv, float nb, float nt) {
-    (void)nv; (void)nb; (void)nt;
+void vert_estimator_init(void) {
     memset(&s, 0, sizeof(s));
     s.p00 = KF_P0_POS;
     s.p11 = KF_P0_VEL;

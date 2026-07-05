@@ -11,6 +11,7 @@ typedef struct {
 } trn_t;
 
 static trn_t t;
+static uint16 trn_ta, trn_tr;    /* 级联计数器, disarm 时复位 */
 
 void trn_init(void) {
     static const pid_param_t ap = {TURN_ANGLE_PID_KP,TURN_ANGLE_PID_KI,TURN_ANGLE_PID_KD,TURN_ANGLE_PERIOD};
@@ -45,20 +46,20 @@ void trn_reset(void) {
     t.bw2_drate.x1 = t.bw2_drate.x2 = t.bw2_drate.y1 = t.bw2_drate.y2 = 0.f;
     t.bw2_ang_d.x1 = t.bw2_ang_d.x2 = t.bw2_ang_d.y1 = t.bw2_ang_d.y2 = 0.f;
     t.ref_ang = 0.f; t.ref_rate = 0.f; t.fb_ang = 0.f; t.fb_rate = 0.f; t.out = 0.f;
+    trn_ta = 0; trn_tr = 0;
 }
 
 void trn_loop(const imu_data_t *imu) {
-    static uint16 ta, tr;
     attitude_t *att = attitude_get();
 
-    if (++ta >= t.ang.param.period || !t.ang.param.period) {
-        ta = 0;
+    if (++trn_ta >= t.ang.param.period || !t.ang.param.period) {
+        trn_ta = 0;
         t.fb_ang = att->yaw;
         t.ref_rate = pid_run(&t.ang, t.ref_ang - t.fb_ang,
                              bw2_calc(&t.bw2_ang_d, imu->gyro_z));
     }
-    if (++tr >= t.rate.param.period || !t.rate.param.period) {
-        tr = 0;
+    if (++trn_tr >= t.rate.param.period || !t.rate.param.period) {
+        trn_tr = 0;
         t.fb_rate = bw2_calc(&t.bw2_rate, imu->gyro_z);
         float err = t.ref_rate - t.fb_rate;
         t.out = pid_run(&t.rate, err,

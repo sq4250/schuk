@@ -78,39 +78,12 @@ static const float s_default[GCS_PARAM_COUNT] = {
     0.0f,      /* 42: TURN_GYRO_KI           */
     0.0f,      /* 43: TURN_GYRO_KD           */
     1.0f,      /* 44: TURN_GYRO_PERIOD        */
-    /* 45-51: 相机 */
-    0.7933f,   /* 45: CAM_K_DEG_PER_PIX      */
-    94.0f,     /* 46: CAM_CX                 */
-    60.0f,     /* 47: CAM_CY                 */
-    15.0f,     /* 48: V_DIR_PX_STEP          */
-    0.0f,      /* 49: CAM_MOUNT_PITCH_DEG    */
-    0.0f,      /* 50: CAM_MOUNT_ROLL_DEG     */
-    0.0f,      /* 51: CAM_MOUNT_YAW_DEG      */
-    /* 52-54: IMU 安装 */
-    0.0f,      /* 52: IMU_MOUNT_ROLL_DEG     */
-    0.0f,      /* 53: IMU_MOUNT_PITCH_DEG    */
-    0.0f,      /* 54: IMU_MOUNT_YAW_DEG      */
-    /* 55-59: 目标跟踪 */
-    8.0f,      /* 55: TRACKER_MAX_POINTS     */
-    50.0f,     /* 56: TRACKER_MATCH_DIST     */
-    50.0f,     /* 57: TRACKER_KEEP_ALIVE_LONG*/
-    5.0f,      /* 58: TRACKER_KEEP_ALIVE_FAST*/
-    10.0f,     /* 59: TRACKER_REACH_DIST     */
-    /* 60: 悬停油门 */
-    0.15f,     /* 60: HOVER_DUTY             */
-    /* 61-62: 航向估计 */
-    0.5f,      /* 61: YAW_P                  */
-    0.02f,     /* 62: BEARING_FILT_ALPHA     */
-    /* 63-66: 视觉滤波 */
-    20.0f,     /* 63: VISION_DT              */
-    5.0f,      /* 64: VISION_BW2_FC          */
-    0.7f,      /* 65: VISION_AB_ALPHA        */
-    0.05f,     /* 66: VISION_AB_BETA         */
+    0.15f,     /* 45: HOVER_DUTY             */
 };
 
 /* ── 内部状态 ── */
-static gcs_cmd_t s_cmd;
-static uint32   s_cmd_seq;   /* seqlock */
+static volatile gcs_cmd_t s_cmd;       /* ISR ⇄ 主循环共享 */
+static volatile uint32   s_cmd_seq;    /* seqlock */
 
 static uint8  s_buf[RX_BUF_SIZE];
 static uint8  s_pos;

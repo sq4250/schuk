@@ -1,42 +1,149 @@
 #include "world_estimator.h"
-#include "core/filter/filter.h"
-#include "config.h"
 #include <string.h>
 
-static drone_world_state_t s_car, s_drone;
-static bool           s_car_ok;
-static filter_bw2_t   s_bw2_x, s_bw2_y;
-static filter_ab_t    s_ab_x, s_ab_y;
+/* ═══════════════════════════════════════════════════════════════
+ *  2 路独立 3 态 Kalman filter: [pos(cm), vel(cm/s), bias(cm/s²)]
+ *
+ *  连续模型:
+ *    ṗ = v
+ *    v̇ = a_meas − bias + w_v       (a_meas = IMU world水平加速度)
+ *    ḃ = w_b                        (bias 随机游走)
+ *
+ *  离散 (dt):
+ *    p += v·dt + ½(a_meas − bias)·dt²
+ *    v += (a_meas − bias)·dt
+ *    bias 不变
+ *
+ *  F = [1  dt  −½dt²]     G = [½dt²]     H = [1, 0, 0]
+ *      [0  1   −dt  ]         [ dt  ]
+ *      [0  0    1   ]         [ 0   ]
+ * ═══════════════════════════════════════════════════════════════ */
+
+#define KF_Q_ACC   500.0f    /* 加速度过程噪声 (cm²/s³) */
+#define KF_Q_BIAS  1.0f      /* 偏置随机游走 (cm²/s⁴) */
+#define KF_P0_POS  100.0f    /* 初始位置方差 */
+#define KF_P0_VEL  500.0f    /* 初始速度方差 */
+#define KF_P0_BIAS 100.0f    /* 初始偏置方差 */
+#define KF_P_MIN   1e-3f     /* 协方差下限 */
+#define KF_CHI2_99  9.210f   /* χ²(2) 99% 门限, 野值剔除 */
+#define KF_ACC_SCALE 1000.0f /* IMU g → cm/s² */
+
+typedef struct {
+    float p, v, b;
+    float p00, p01, p02, p11, p12, p22;
+} kf3_t;
+
+static kf3_t s_n, s_w;
+static drone_world_state_t s_car;
+static bool s_car_ok;
 
 void world_est_init(void) {
+    memset(&s_n, 0, sizeof(s_n));
+    memset(&s_w, 0, sizeof(s_w));
+    s_n.p00 = s_w.p00 = KF_P0_POS;
+    s_n.p11 = s_w.p11 = KF_P0_VEL;
+    s_n.p22 = s_w.p22 = KF_P0_BIAS;
     s_car_ok = false;
-    memset(&s_drone, 0, sizeof(s_drone));
-
-    float fs = 1000.0f / VISION_DT;
-    float dt = VISION_DT / 1000.0f;
-    filter_bw2_init(&s_bw2_x, fs, VISION_BW2_FC);
-    filter_bw2_init(&s_bw2_y, fs, VISION_BW2_FC);
-    filter_ab_init(&s_ab_x, VISION_AB_ALPHA, VISION_AB_BETA, dt);
-    filter_ab_init(&s_ab_y, VISION_AB_ALPHA, VISION_AB_BETA, dt);
 }
 
+/* ── 单路 predict: pos/vel 由 a_meas−bias 驱动 ── */
+static void kf3_predict(kf3_t *k, float a_meas, float dt) {
+    float dt2 = dt * dt;
+    float h   = 0.5f * dt2;          /* ½dt² */
+    float az  = a_meas - k->b;       /* 真加速度 = 量测 − 偏置估计 */
+
+    /* 状态预测 */
+    k->p += k->v * dt + az * h;
+    k->v += az * dt;
+
+    /* P = F·P·Fᵀ + Q
+     * F = [1, dt, −h; 0, 1, −dt; 0, 0, 1]
+     * 展开后 (−h 和 −dt 的符号在 a0/a1/a2 中体现) */
+    float p00 = k->p00, p01 = k->p01, p02 = k->p02;
+    float p11 = k->p11, p12 = k->p12, p22 = k->p22;
+
+    float a0 = p00 + dt * p01 - h * p02;
+    float a1 = p01 + dt * p11 - h * p12;
+    float a2 = p02 + dt * p12 - h * p22;
+    float b1 = p01 + dt * p02;
+    float b2 = p11 + dt * p12;
+    float b3 = p12 + dt * p22;
+
+    float qv = KF_Q_ACC, qb = KF_Q_BIAS;
+    k->p00 = a0 + dt * a1 - h * a2 + qv * dt2 * dt * 0.33333334f + qb * h * h;
+    k->p01 = a1 - dt * a2 + qv * dt2 * 0.5f + qb * h * dt;
+    k->p02 = a2 - qb * h;
+    k->p11 = b2 - dt * b3 + qv * dt + qb * dt2;
+    k->p12 = b3 - qb * dt;
+    k->p22 = p22 + qb;
+}
+
+/* ── 单路 update (位置观测) ── */
+static void kf3_update_pos(kf3_t *k, float y, float R) {
+    float S  = k->p00 + R;
+    float K0 = k->p00 / S;
+    float K1 = k->p01 / S;
+    float K2 = k->p02 / S;
+
+    k->p += K0 * y;
+    k->v += K1 * y;
+    k->b += K2 * y;
+
+    float p00 = k->p00, p01 = k->p01, p02 = k->p02;
+    k->p00 = p00 - K0 * p00;
+    k->p01 = p01 - K0 * p01;
+    k->p02 = p02 - K0 * p02;
+    k->p11 = k->p11 - K1 * p01;
+    k->p12 = k->p12 - K1 * p02;
+    k->p22 = k->p22 - K2 * p02;
+
+    if (k->p00 < KF_P_MIN) k->p00 = KF_P_MIN;
+    if (k->p11 < KF_P_MIN) k->p11 = KF_P_MIN;
+}
+
+void world_est_predict(float dt, const float q[4], const float acc[3]) {
+    /* IMU body acc → world 水平分量 (NWU, g 单位) */
+    float q0 = q[0], q1 = q[1], q2 = q[2], q3 = q[3];
+    float R00 = 1.0f - 2.0f * (q2*q2 + q3*q3);
+    float R01 = 2.0f * (q1*q2 - q0*q3);
+    float R02 = 2.0f * (q1*q3 + q0*q2);
+    float R10 = 2.0f * (q1*q2 + q0*q3);
+    float R11 = 1.0f - 2.0f * (q1*q1 + q3*q3);
+    float R12 = 2.0f * (q2*q3 - q0*q1);
+
+    float a_north = (R00*acc[0] + R01*acc[1] + R02*acc[2]) * KF_ACC_SCALE;
+    float a_west  = (R10*acc[0] + R11*acc[1] + R12*acc[2]) * KF_ACC_SCALE;
+
+    kf3_predict(&s_n, a_north, dt);
+    kf3_predict(&s_w, a_west,  dt);
+}
+
+void world_est_update_position(float north, float west, float R) {
+    /* χ² 野值门控: 2D Mahalanobis > 9.21 → 拒绝 */
+    float yn = north - s_n.p, yw = west - s_w.p;
+    float d2 = yn*yn / (s_n.p00 + R) + yw*yw / (s_w.p00 + R);
+    if (d2 > KF_CHI2_99) return;
+
+    kf3_update_pos(&s_n, yn, R);
+    kf3_update_pos(&s_w, yw, R);
+}
+
+/* ── 小车状态 ── */
 void world_est_set_car(float wx, float wy, float ax, float ay) {
     s_car.north = wx; s_car.west = wy;
     s_car.an = ax; s_car.aw = ay;
     s_car_ok = true;
 }
 
-const drone_world_state_t *world_est_get_car(void) { return s_car_ok ? &s_car : NULL; }
-
-void world_est_set_position(float wx, float wy) {
-    wx = filter_bw2_calc(&s_bw2_x, wx);
-    wy = filter_bw2_calc(&s_bw2_y, wy);
-    s_drone.north  = filter_ab_calc(&s_ab_x, wx);
-    s_drone.west  = filter_ab_calc(&s_ab_y, wy);
-    s_drone.vn = s_ab_x.vel;
-    s_drone.vw = s_ab_y.vel;
+const drone_world_state_t *world_est_get_car(void) {
+    return s_car_ok ? &s_car : NULL;
 }
 
-const drone_world_state_t *world_est_get(void) { return &s_drone; }
-
-void world_est_stop(void) { s_drone.vn = s_drone.vw = 0; }
+/* ── 飞机状态 ── */
+const drone_world_state_t *world_est_get(void) {
+    static drone_world_state_t d;
+    d.north = s_n.p; d.west = s_w.p;
+    d.vn    = s_n.v; d.vw    = s_w.v;
+    d.an    = s_n.b; d.aw    = s_w.b;
+    return &d;
+}

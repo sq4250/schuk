@@ -6,6 +6,8 @@
  * ================================================================ */
 
 void leveling_matrix_from_quat(float M[9], const quat_t *q) {
+    /* 输入 q = body→world (姿态EKF输出); 取共轭 world→body 后消 roll/pitch
+     * M: body→level, level 系 Z∥world_Z, X/Y 保留 body 前向在水平面投影 */
     float w = q->w, x = -q->x, y = -q->y, z = -q->z;
     float A = w * y - z * x;
     float B = w * x + z * y;

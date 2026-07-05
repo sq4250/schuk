@@ -12,6 +12,7 @@ typedef struct {
 } hgt_t;
 
 static hgt_t h;
+static uint16 hgt_th, hgt_tv;    /* 级联计数器, disarm 时复位 */
 
 static inline float get_accel(const imu_data_t *imu) {
     (void)imu;
@@ -55,31 +56,19 @@ void hgt_reset(void) {
     h.bw2_vel.x1 = h.bw2_vel.x2 = h.bw2_vel.y1 = h.bw2_vel.y2 = 0.f;
     h.bw2_dvel.x1 = h.bw2_dvel.x2 = h.bw2_dvel.y1 = h.bw2_dvel.y2 = 0.f;
     h.ref_vel = 0.f; h.fb_vel = 0.f; h.fb_hgt = 0.f; h.out = 0.f;
+    hgt_th = 0; hgt_tv = 0;
 }
 
 void hgt_loop(const imu_data_t *imu) {
-    static uint16 t_hgt, t_vel;
-
-    if (++t_hgt >= h.hgt.param.period || !h.hgt.param.period) {
-        t_hgt = 0;
+    if (++hgt_th >= h.hgt.param.period || !h.hgt.param.period) {
+        hgt_th = 0;
         /* 观测器统一提供高度 + 速度, 不再直接读 TOF */
         h.fb_hgt = bw2_calc(&h.bw2_hgt, vert_estimator_position());
         h.ref_vel = pid_run(&h.hgt, h.ref_hgt - h.fb_hgt,
                             bw2_calc(&h.bw2_dhgt, -vert_estimator_velocity()));
     }
-#if 0 /* ── 备用: 原始单点 TOF 直读 (commit b3684e5) ──
-         需要旧 tof_data_t { float height; uint32 seq; uint8 fresh; } 接口配合 */
-    if (++t_hgt >= h.hgt.param.period || !h.hgt.param.period) {
-        t_hgt = 0;
-        tof_data_t tof = hal_tof_read();
-        if (!tof.fresh) { h.ref_vel = 0.f; return; }
-        h.fb_hgt = bw2_calc(&h.bw2_hgt, HW_TOF_CEILING_CM - tof.height);
-        h.ref_vel = pid_run(&h.hgt, h.ref_hgt - h.fb_hgt,
-                            bw2_calc(&h.bw2_dhgt, -vert_estimator_velocity()));
-    }
-#endif
-    if (++t_vel >= h.vel.param.period || !h.vel.param.period) {
-        t_vel = 0;
+    if (++hgt_tv >= h.vel.param.period || !h.vel.param.period) {
+        hgt_tv = 0;
         float acc = get_accel(imu);
         h.fb_vel = bw2_calc(&h.bw2_vel, vert_estimator_velocity());
         h.out = pid_run(&h.vel, h.ref_vel - h.fb_vel,

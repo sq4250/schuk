@@ -1483,17 +1483,11 @@
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\filter\filter.c</name>
                 </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\filter\td.c</name>
-                </file>
             </group>
             <group>
                 <name>image</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\image\projection.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\tracker.c</name>
                 </file>
             </group>
             <group>
@@ -1560,12 +1554,6 @@
                 <name>motor</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\hal\motor\hal_motor.c</name>
-                </file>
-            </group>
-            <group>
-                <name>pmw3901</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\hal\pmw3901\hal_flow.c</name>
                 </file>
             </group>
             <group>

@@ -26,15 +26,16 @@
 /*
  *  RESULT 帧 payload (cam系视线向量, 2-float):
  *   [0]     v_found (uint8)
- *   [1-4]   v_center_ray_x (float LE)
- *   [5-8]   v_center_ray_y (float LE)
- *   [9-12]  v_dir_ray_x (float LE)
- *   [13-16] v_dir_ray_y (float LE)
- *   [17-18] circle_count (uint16 LE)
- *   [19..]  circles: N× (rx:float LE + ry:float LE) = N×8B
+ *   [1-4]   v_confidence (float LE)
+ *   [5-8]   v_center_ray_x (float LE)
+ *   [9-12]  v_center_ray_y (float LE)
+ *   [13-16] v_tip_ray_x (float LE)
+ *   [17-20] v_tip_ray_y (float LE)
+ *   [21-22] circle_count (uint16 LE)
+ *   [23..]  circles: N× (rx:float LE + ry:float LE) = N×8B
  *   [tail]  label_overflow (uint8)
  */
-#define IMG_RESULT_HEADER  19   /* v_found(1) + center(8) + dir(8) + count(2) */
+#define IMG_RESULT_HEADER  23   /* v_found(1)+conf(4)+center(8)+tip(8)+count(2) */
 #define IMG_CIRCLE_SZ      8    /* rx(4) + ry(4) */
 #define IMG_RESULT_TAIL    1
 #define IMG_MAX_CIRCLES    8
@@ -47,8 +48,9 @@
 /* ── 视线结果 (cam系, rz = +√(1-rx²-ry²), cam +Z=光轴指向场景) ── */
 typedef struct {
     bool    v_found;
-    vec2f_t v_center;        /* V 中心视线 */
-    vec2f_t v_tip;           /* V 偏移点视线 (ground差分用) */
+    float   v_confidence;      /* V 识别置信度 (0~1, 综合圆度/长宽比/面积) */
+    vec2f_t v_center;          /* V 中心视线 */
+    vec2f_t v_tip;             /* V 偏移点视线 (ground差分用) */
     vec2f_t circles[IMG_MAX_CIRCLES];
     uint16  circle_count;
     bool    label_overflow;

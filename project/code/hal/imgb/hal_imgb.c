@@ -41,11 +41,12 @@ static bool decode_result(const uint8 *pay, uint8 len, vision_ray_t *out) {
     if (len < IMG_RESULT_HEADER) return false;
     memset(out, 0, sizeof(*out));
     out->v_found = (bool)pay[0];
-    memcpy(&out->v_center.x, &pay[1],  4);
-    memcpy(&out->v_center.y, &pay[5],  4);
-    memcpy(&out->v_tip.x,    &pay[9],  4);
-    memcpy(&out->v_tip.y,    &pay[13], 4);
-    uint16 n = (uint16)(pay[17] | (pay[18] << 8));
+    memcpy(&out->v_confidence, &pay[1],  4);
+    memcpy(&out->v_center.x,   &pay[5],  4);
+    memcpy(&out->v_center.y,   &pay[9],  4);
+    memcpy(&out->v_tip.x,      &pay[13], 4);
+    memcpy(&out->v_tip.y,      &pay[17], 4);
+    uint16 n = (uint16)(pay[21] | (pay[22] << 8));
     if (n > IMG_MAX_CIRCLES) n = IMG_MAX_CIRCLES;
     uint8 p = IMG_RESULT_HEADER;
     for (uint16 i = 0; i < n && p + IMG_CIRCLE_SZ <= len; i++) {
