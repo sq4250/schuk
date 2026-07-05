@@ -21,7 +21,48 @@ export function buildWriteFrame(id: number, value: number): string {
 const CMD_ATTITUDE = 0x34;
 export const CMD_TEST = 0x3A;
 export const CMD_TEST_STOP = 0x3B;
+const CMD_LOOP_ENABLE = 0x3C;
 const CMD_TELEM = 0x40;
+
+/** 构建环使能帧 hex: AA 55 3C 01 <mask> <xor> */
+export function buildLoopEnableFrame(mask: number): string {
+  const len = 1;
+  const xor = CMD_LOOP_ENABLE ^ len ^ mask;
+  const frame = [H0, H1, CMD_LOOP_ENABLE, len, mask, xor & 0xFF];
+  return frame.map((b) => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+}
+
+/** 构建环使能帧 bytes (用于 send_raw) */
+export function buildLoopEnableBytes(mask: number): number[] {
+  const len = 1;
+  const xor = CMD_LOOP_ENABLE ^ len ^ mask;
+  return [H0, H1, CMD_LOOP_ENABLE, len, mask, xor & 0xFF];
+}
+
+/** 环位掩码定义 (与 MCU gcs_comm.h 同步) */
+export const LOOP_BAL_RATE = 0x01;
+export const LOOP_BAL_ANG  = 0x02;
+export const LOOP_BAL_SPD  = 0x04;
+export const LOOP_BAL_POS  = 0x08;
+export const LOOP_HGT_HGT  = 0x10;
+export const LOOP_HGT_VEL  = 0x20;
+export const LOOP_TRN_ANG  = 0x40;
+export const LOOP_TRN_RATE = 0x80;
+
+/** 环定义列表 (UI 渲染用) */
+export interface LoopDef {
+  mask: number; group: string; label: string;
+}
+export const LOOP_DEFS: LoopDef[] = [
+  { mask: LOOP_BAL_RATE, group: "平衡", label: "角速度环" },
+  { mask: LOOP_BAL_ANG,  group: "平衡", label: "角度环" },
+  { mask: LOOP_BAL_SPD,  group: "平衡", label: "速度环" },
+  { mask: LOOP_BAL_POS,  group: "平衡", label: "位置环" },
+  { mask: LOOP_HGT_HGT,  group: "高度", label: "高度环" },
+  { mask: LOOP_HGT_VEL,  group: "高度", label: "速度环" },
+  { mask: LOOP_TRN_ANG,  group: "转向", label: "角度环" },
+  { mask: LOOP_TRN_RATE, group: "转向", label: "角速度环" },
+];
 
 export function buildAttCmdBytes(roll: number, pitch: number, yawRate: number, throttle: number): number[] {
   const payload = [...toLE(roll), ...toLE(pitch), ...toLE(yawRate), ...toLE(throttle)];

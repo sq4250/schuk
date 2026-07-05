@@ -1,5 +1,6 @@
 #include "vert_estimator.h"
 #include "core/attitude/attitude.h"
+#include "core/filter/filter.h"
 #include "hal/tof/hal_tof.h"
 #include "utils/phys_const.h"
 #include <string.h>
@@ -11,15 +12,16 @@
  * 每 zone 对预测做 χ² 新息检验剔除野值.
  */
 
-#define KF_Q_ACCEL   100.0f    /* 加速度过程噪声 (cm²/s³) */
-#define KF_Q_BIAS    0.1f      /* 偏置随机游走噪声 (cm²/s⁴) */
-#define KF_R_TOF     4.0f      /* 单区 TOF 测量噪声 (cm²) */
+#define KF_Q_ACCEL   500.0f    /* 加速度过程噪声 (cm²/s³) */
+#define KF_Q_BIAS    1.0f      /* 偏置随机游走噪声 (cm²/s⁴) */
+#define KF_R_TOF     2.0f      /* 单区 TOF 测量噪声 (cm²) */
 #define KF_CHI2_99   6.635f
 #define KF_P0_POS    100.0f    /* 初始位置方差 */
 #define KF_P0_VEL    100.0f    /* 初始速度方差 */
 #define KF_P0_BIAS   100.0f    /* 初始偏置方差 (σ=10cm/s², 覆盖~0.01g 偏置) */
-#define KF_ACCEL_SCALE  1000.0f
-#define KF_GRAVITY      (1.0f * KF_ACCEL_SCALE)
+#define KF_ACCEL_SCALE    1000.0f
+#define KF_GRAVITY        (1.0f * KF_ACCEL_SCALE)
+#define KF_FZ_LP_FC       50.0f     /* s_f_z_g 低通截止频率 Hz */
 typedef struct {
     float pos, vel, bias;
     float p00, p01, p02, p11, p12, p22;  /* 3×3 对称 P */
@@ -29,6 +31,7 @@ static kf_t s;
 static float s_tof_raw_cm;
 static uint8 s_tof_n_inl;
 static float s_f_z_g;
+static filter_bw2_t s_fz_lp;
 
 static void predict(float dt, float az_meas) {
     float dt2 = dt * dt;
@@ -73,7 +76,7 @@ static void update(float y, float r_eff) {
 
     s.pos  += K0 * y;
     s.vel  += K1 * y;
-    s.bias += K2 * y * 0.01f;
+    s.bias += K2 * y;
 
     /* P = (I-KH)P, 用旧值 */
     float p00 = s.p00, p01 = s.p01, p02 = s.p02;
@@ -93,6 +96,7 @@ void vert_estimator_init(float nv, float nb, float nt) {
     s.p00 = KF_P0_POS;
     s.p11 = KF_P0_VEL;
     s.p22 = KF_P0_BIAS;
+    bw2_init(&s_fz_lp, 1000.0f, KF_FZ_LP_FC);
 }
 
 void vert_estimator_reset(void) {
@@ -110,7 +114,8 @@ void vert_estimator_tick(const imu_data_t *imu) {
     float R21 = 2.0f * (q2 * q3 + q0 * q1);
     float R22 = 1.0f - 2.0f * (q1 * q1 + q2 * q2);
 
-    s_f_z_g = R20 * imu->accel_x + R21 * imu->accel_y + R22 * imu->accel_z;
+    float fz_raw = R20 * imu->accel_x + R21 * imu->accel_y + R22 * imu->accel_z;
+    s_f_z_g = bw2_calc(&s_fz_lp, fz_raw);
     predict(LOOP_DT_1KHZ, s_f_z_g * KF_ACCEL_SCALE - KF_GRAVITY);
 
     /* ── TOF 更新: 每 zone χ² 检验 ── */

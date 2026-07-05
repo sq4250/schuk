@@ -1,6 +1,7 @@
 #include "hal_imu.h"
 #include "core/linalg/linalg.h"
 #include "utils/phys_const.h"
+#include "app/gcs_comm/gcs_comm.h"
 #include "config.h"
 
 typedef struct {
@@ -29,6 +30,15 @@ static imu_obj_t imu_init(const imu_driver_t *drv) {
 }
 
 void hal_imu_init(imu_model_t model) { s_imu = imu_init(imu_get(model)); }
+
+void hal_imu_sync(void) {
+    if (!s_imu.ok) return;
+    linalg_rot_from_euler(s_imu.R,
+        gcs_param[PID_IMU_MOUNT_ROLL_DEG]  * DEG_TO_RAD_F,
+        gcs_param[PID_IMU_MOUNT_PITCH_DEG] * DEG_TO_RAD_F,
+        gcs_param[PID_IMU_MOUNT_YAW_DEG]   * DEG_TO_RAD_F);
+}
+
 uint8 hal_imu_ok(void)       { return s_imu.ok; }
 uint8 hal_imu_has_quat(void) { return s_imu.ok && s_imu.drv->quat != NULL; }
 

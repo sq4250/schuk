@@ -72,20 +72,28 @@ void bal_loop(const imu_data_t *imu) {
         /* pos */
         if (++tick[i][P_POS] >= b.pid[i][P_POS].param.period || !b.pid[i][P_POS].param.period) {
             tick[i][P_POS] = 0;
+            if (gcs_loop_enable & LOOP_BAL_POS) {
             const float *wp = dw_p(), *wv = dw_v();
             b.fb[i][P_POS] = wp[i];
             float err = b.ref[i][P_POS] - b.fb[i][P_POS];
             b.ref[i][P_SPD] = pid_run(&b.pid[i][P_POS], err,
                                       bw2_calc(&b.bw2[i][5], -wv[i]));
+            } else {
+                pid_freeze(&b.pid[i][P_POS]);
+            }
         }
         /* spd */
         if (++tick[i][P_SPD] >= b.pid[i][P_SPD].param.period || !b.pid[i][P_SPD].param.period) {
             tick[i][P_SPD] = 0;
+            if (gcs_loop_enable & LOOP_BAL_SPD) {
             b.fb[i][P_SPD] = bw2_calc(&b.bw2[i][3], dw_v()[i]);
             float err = b.ref[i][P_SPD] - b.fb[i][P_SPD];
             float raw = err - b.pid[i][P_SPD].last_error;
             b.ref[i][P_ANG] = pid_run(&b.pid[i][P_SPD], err,
                                       bw2_calc(&b.bw2[i][4], raw));
+            } else {
+                pid_freeze(&b.pid[i][P_SPD]);
+            }
         }
     }
     /* ang + rate */
@@ -96,18 +104,28 @@ void bal_loop(const imu_data_t *imu) {
     for (i = 0; i < 2; i++) {
         if (++tick[i][P_ANG] >= b.pid[i][P_ANG].param.period || !b.pid[i][P_ANG].param.period) {
             tick[i][P_ANG] = 0;
+            if (gcs_loop_enable & LOOP_BAL_ANG) {
             b.fb[i][P_ANG] = ang[i];
             b.ref[i][P_RATE] = pid_run(&b.pid[i][P_ANG],
                 b.ref[i][P_ANG] - b.fb[i][P_ANG],
                 bw2_calc(&b.bw2[i][2], -gyro[i]));
+            } else {
+                pid_freeze(&b.pid[i][P_ANG]);
+                b.ref[i][P_RATE] = 0.f;
+            }
         }
         if (++tick[i][P_RATE] >= b.pid[i][P_RATE].param.period || !b.pid[i][P_RATE].param.period) {
             tick[i][P_RATE] = 0;
+            if (gcs_loop_enable & LOOP_BAL_RATE) {
             b.fb[i][P_RATE] = bw2_calc(&b.bw2[i][0], gyro[i]);
             float err = b.ref[i][P_RATE] - b.fb[i][P_RATE];
             float raw = err - b.pid[i][P_RATE].last_error;
             b.out[i] = pid_run(&b.pid[i][P_RATE], err,
                                bw2_calc(&b.bw2[i][1], raw));
+            } else {
+                pid_freeze(&b.pid[i][P_RATE]);
+                b.out[i] = 0.f;
+            }
         }
     }
 }
@@ -120,7 +138,6 @@ void bal_sync_params(void) {
     #define TUNE(pid, kp_id, ki_id, kd_id, per_id) do {     \
         pid_tune((pid), gcs_param[kp_id], gcs_param[ki_id], gcs_param[kd_id]); \
         (pid)->param.period = (int32)gcs_param[per_id];      \
-        pid_reset(pid);                                       \
     } while(0)
 
     for (int i = 0; i < 2; i++) {

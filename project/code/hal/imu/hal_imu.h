@@ -13,6 +13,7 @@ extern "C" {
 #endif
 
 void       hal_imu_init(imu_model_t model);
+void       hal_imu_sync(void);
 uint8      hal_imu_ok(void);
 uint8      hal_imu_has_quat(void);
 imu_data_t hal_imu_read(void);

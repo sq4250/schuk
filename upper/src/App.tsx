@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { paramGroups } from "./data/params";
-import { parseTelem } from "./data/protocol";
+import { parseTelem, buildLoopEnableBytes } from "./data/protocol";
 import { useParams } from "./hooks/useParams";
 import { useSearch } from "./hooks/useSearch";
 import { useSerial } from "./hooks/useSerial";
@@ -34,6 +34,7 @@ function App() {
   const [targetAtt, setTargetAtt] = useState({ roll: 0, pitch: 0, yaw: 0 });
   const [joyHeight, setJoyHeight] = useState(100);
   const joyHgtRef = useRef(100);
+  const [loopMask, setLoopMask] = useState(0xFF);
   const [theme, setTheme] = useState<"dark" | "light">(
     () => (localStorage.getItem("theme") as "dark" | "light") || "dark",
   );
@@ -118,6 +119,24 @@ function App() {
   };
   const handlePatrol = useCallback(() => handlePatrolRef.current(), []);
 
+  const toggleLoop = useCallback((mask: number) => {
+    setLoopMask((prev) => {
+      const next = prev ^ mask;
+      const bytes = buildLoopEnableBytes(next);
+      const hex = bytes.map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+      addLog("tx", hex);
+      invoke("send_raw", { data: bytes }).catch((e) => addLog("rx", `环使能发送失败: ${e}`));
+      return next;
+    });
+  }, [addLog]);
+
+  const handleSendAll = useCallback(async () => {
+    await sendAll();
+    const bytes = buildLoopEnableBytes(loopMask);
+    addLog("tx", bytes.map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' '));
+    invoke("send_raw", { data: bytes }).catch(() => {});
+  }, [sendAll, loopMask, addLog]);
+
   return (
     <div className="app-shell">
       <Header
@@ -132,7 +151,7 @@ function App() {
         patrolling={mode === "跟踪中"}
         onArm={handleArm}
         onPatrol={handlePatrol}
-        onSendAll={sendAll}
+        onSendAll={handleSendAll}
         theme={theme}
         onToggleTheme={() => setTheme((t) => t === "dark" ? "light" : "dark")}
         onSave={handleSave}
@@ -220,6 +239,8 @@ function App() {
                       onSend={send}
                       onSendGroup={() => sendGroup(g.id)}
                       connected={connected}
+                      loopMask={loopMask}
+                      onToggleLoop={toggleLoop}
                     />
                   </div>
                 ))}

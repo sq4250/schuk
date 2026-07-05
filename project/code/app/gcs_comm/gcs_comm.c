@@ -16,6 +16,7 @@
 #define CMD_PATROL_OFF   0x39
 #define CMD_TEST         0x3A   /* 启动测试: pay[0]=类型(0=电机) */
 #define CMD_TEST_STOP    0x3B   /* 停止测试 */
+#define CMD_LOOP_ENABLE  0x3C   /* 环使能: pay[0]=bitmask */
 #define CMD_TELEM        0x40
 
 #define RX_BUF_SIZE  32
@@ -23,6 +24,7 @@
 /* ── 运行时参数 ── */
 volatile float gcs_param[GCS_PARAM_COUNT];
 volatile uint8 gcs_param_dirty;
+volatile uint8 gcs_loop_enable = 0xFF;   /* 默认: 全部启用 */
 
 static const float s_default[GCS_PARAM_COUNT] = {
     /*  0-5: 平衡-角速度环 (Nyquist=500Hz) */
@@ -106,6 +108,8 @@ static const float s_default[GCS_PARAM_COUNT] = {
     5.0f,      /* 64: VISION_BW2_FC          */
     0.7f,      /* 65: VISION_AB_ALPHA        */
     0.05f,     /* 66: VISION_AB_BETA         */
+    /* 67: 目标 */
+    100.0f,    /* 67: TARGET_HEIGHT           */
 };
 
 /* ── 内部状态 ── */
@@ -151,6 +155,9 @@ static void dispatch(uint8 cmd, const uint8 *pay, uint8 len) {
         s_cmd.test = -2;   /* -2 = 停止信号 */
         s_cmd_seq++;
         break;
+    case CMD_LOOP_ENABLE:   /* 0x3C: pay[0]=bitmask */
+        if (len >= 1) gcs_loop_enable = pay[0];
+        break;
     default: break;
     }
 }
@@ -191,6 +198,7 @@ void gcs_init(void) {
     memset(&s_cmd, 0, sizeof(s_cmd));
     s_cmd.test     = -1;
     s_cmd.throttle = 100.0f;   /* 默认高度 1m */
+    gcs_loop_enable = 0xFF;    /* 默认: 全部启用 */
     s_state = 0;
     s_pos   = 0;
     uart_cb_add(UART_CH_GCS, gcs_feed);

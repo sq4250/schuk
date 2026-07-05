@@ -26,7 +26,6 @@ void trn_sync_params(void) {
     #define TUNE(pid, kp_id, ki_id, kd_id, per_id) do {     \
         pid_tune((pid), gcs_param[kp_id], gcs_param[ki_id], gcs_param[kd_id]); \
         (pid)->param.period = (int32)gcs_param[per_id];      \
-        pid_reset(pid);                                       \
     } while(0)
 
     TUNE(&t.ang,  PID_TURN_ANGLE_KP, PID_TURN_ANGLE_KI, PID_TURN_ANGLE_KD, PID_TURN_ANGLE_PERIOD);
@@ -50,19 +49,29 @@ void trn_reset(void) {
 void trn_loop(const imu_data_t *imu) {
     static uint16 ta, tr;
     attitude_t *att = attitude_get();
+    float gyro_z = imu->gyro_z;   /* 机体转向极性 */
 
     if (++ta >= t.ang.param.period || !t.ang.param.period) {
         ta = 0;
+        if (gcs_loop_enable & LOOP_TRN_ANG) {
         t.fb_ang = att->yaw;
         t.ref_rate = pid_run(&t.ang, t.ref_ang - t.fb_ang,
-                             bw2_calc(&t.bw2_ang_d, imu->gyro_z));
+                             bw2_calc(&t.bw2_ang_d, gyro_z));
+        } else {
+            pid_freeze(&t.ang);
+        }
     }
     if (++tr >= t.rate.param.period || !t.rate.param.period) {
         tr = 0;
-        t.fb_rate = bw2_calc(&t.bw2_rate, imu->gyro_z);
+        if (gcs_loop_enable & LOOP_TRN_RATE) {
+        t.fb_rate = bw2_calc(&t.bw2_rate, gyro_z);
         float err = t.ref_rate - t.fb_rate;
         t.out = pid_run(&t.rate, err,
                         bw2_calc(&t.bw2_drate, err - t.rate.last_error));
+        } else {
+            pid_freeze(&t.rate);
+            t.out = 0.f;
+        }
     }
 }
 

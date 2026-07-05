@@ -24,6 +24,7 @@ enum {
     /* 航向 2 */             PID_HOVER_DUTY,
 	    PID_YAW_P,                PID_BEARING_FILT_ALPHA,
     /* 视觉 4 */             PID_VISION_DT,            PID_VISION_BW2_FC, PID_VISION_AB_ALPHA, PID_VISION_AB_BETA,
+    /* 目标 1 */             PID_TARGET_HEIGHT,
     GCS_PARAM_COUNT
 };
 
@@ -35,3 +36,15 @@ void      gcs_feed(uint8 byte);
 gcs_cmd_t gcs_get_cmd(void);
 int8      gcs_get_test(void);   /* 读+清测试类型, -1=无 */
 void      gcs_send(float roll, float pitch, float yaw, float height);
+
+/* ── 环使能位掩码 (1B, 0=禁用 1=启用, 默认全开) ── */
+#define LOOP_BAL_RATE   0x01
+#define LOOP_BAL_ANG    0x02
+#define LOOP_BAL_SPD    0x04
+#define LOOP_BAL_POS    0x08
+#define LOOP_HGT_HGT    0x10
+#define LOOP_HGT_VEL    0x20
+#define LOOP_TRN_ANG    0x40
+#define LOOP_TRN_RATE   0x80
+
+extern volatile uint8 gcs_loop_enable;

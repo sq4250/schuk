@@ -13,12 +13,6 @@ typedef struct {
 
 static hgt_t h;
 
-static inline float get_accel(const imu_data_t *imu) {
-    (void)imu;
-    /* 复用高度 KF 的去偏置真加速度, 保证与高度估计一致 */
-    return (vert_estimator_f_z_g() - 1.0f) * 1000.0f - vert_estimator_bias();  /* cm/s² */
-}
-
 void hgt_init(void) {
     static const pid_param_t hp = {HGT_HEIGHT_PID_KP,HGT_HEIGHT_PID_KI,HGT_HEIGHT_PID_KD,HGT_HEIGHT_PERIOD};
     static const pid_param_t vp = {HGT_VEL_PID_KP,HGT_VEL_PID_KI,HGT_VEL_PID_KD,HGT_VEL_PERIOD};
@@ -34,7 +28,6 @@ void hgt_sync_params(void) {
     #define TUNE(pid, kp_id, ki_id, kd_id, per_id) do {     \
         pid_tune((pid), gcs_param[kp_id], gcs_param[ki_id], gcs_param[kd_id]); \
         (pid)->param.period = (int32)gcs_param[per_id];      \
-        pid_reset(pid);                                       \
     } while(0)
 
     TUNE(&h.hgt, PID_HGT_HEIGHT_KP, PID_HGT_HEIGHT_KI, PID_HGT_HEIGHT_KD, PID_HGT_HEIGHT_PERIOD);
@@ -58,14 +51,23 @@ void hgt_reset(void) {
 }
 
 void hgt_loop(const imu_data_t *imu) {
+    (void)imu;
     static uint16 t_hgt, t_vel;
 
     if (++t_hgt >= h.hgt.param.period || !h.hgt.param.period) {
         t_hgt = 0;
+        if (gcs_loop_enable & LOOP_HGT_HGT) {
         /* 观测器统一提供高度 + 速度, 不再直接读 TOF */
         h.fb_hgt = bw2_calc(&h.bw2_hgt, vert_estimator_position());
-        h.ref_vel = pid_run(&h.hgt, h.ref_hgt - h.fb_hgt,
-                            bw2_calc(&h.bw2_dhgt, -vert_estimator_velocity()));
+        {
+        float err = h.ref_hgt - h.fb_hgt;
+        float raw = err - h.hgt.last_error;
+        h.ref_vel = pid_run(&h.hgt, err,
+                            bw2_calc(&h.bw2_dhgt, raw));
+        }
+        } else {
+            pid_freeze(&h.hgt);
+        }
     }
 #if 0 /* ── 备用: 原始单点 TOF 直读 (commit b3684e5) ──
          需要旧 tof_data_t { float height; uint32 seq; uint8 fresh; } 接口配合 */
@@ -80,10 +82,16 @@ void hgt_loop(const imu_data_t *imu) {
 #endif
     if (++t_vel >= h.vel.param.period || !h.vel.param.period) {
         t_vel = 0;
-        float acc = get_accel(imu);
+        if (gcs_loop_enable & LOOP_HGT_VEL) {
         h.fb_vel = bw2_calc(&h.bw2_vel, vert_estimator_velocity());
-        h.out = pid_run(&h.vel, h.ref_vel - h.fb_vel,
-                        acc ? bw2_calc(&h.bw2_dvel, -acc) : 0.f);
+        float err = h.ref_vel - h.fb_vel;
+        float raw = err - h.vel.last_error;
+        h.out = pid_run(&h.vel, err,
+                        bw2_calc(&h.bw2_dvel, raw));
+        } else {
+            pid_freeze(&h.vel);
+            h.out = 0.f;
+        }
     }
 }
 

@@ -75,10 +75,6 @@ void task_vert(void) {
  * ═══════════════════════════════════════════════════════ */
 
 void task_control(void) {
-    if (!state_get_flag()) {
-        hal_motor_stop();
-        return;
-    }
     mix_loop(&g_imu);
 }
 
@@ -105,6 +101,7 @@ void task_aux(void) {
         bal_sync_params();
         trn_sync_params();
         hgt_sync_params();
+        hal_imu_sync();
     }
 
     /* ── 测试模式 (阻断飞控) ── */
@@ -119,7 +116,7 @@ void task_aux(void) {
         /* ── 遥控目标 ── */
         bal_set(cmd.pitch, cmd.roll);
         trn_set(cmd.yaw_rate);
-        hgt_set(cmd.throttle);
+        hgt_set(gcs_param[PID_TARGET_HEIGHT]);
 
         /* ── 感知 ── */
         nav_state_t ns = {
