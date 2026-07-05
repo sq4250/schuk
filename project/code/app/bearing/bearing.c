@@ -58,12 +58,10 @@ void bearing_update(void) {
     float pos_R = 100.0f;  /* 量测噪声, 融合后可能降低 */
 
     if (ha && hb) {
-        /* 两路都有: 转 world 判断是否为同一 V */
-        float yaw = yaw_est_get();
-        float vna, vnw, vnb, vnw2;
-        ground_to_world(&vna,  &vnw,  va->vc_fwd, va->vc_left, yaw);
-        ground_to_world(&vnb,  &vnw2, vb->vc_fwd, vb->vc_left, yaw);
-        float dx = vna - vnb, dy = vnw - vnw2;
+        /* 两路都有: ground 系直接判断是否为同一 V
+         * (ground 系已统一: 前/左 cm, 相对距离在旋转下不变, 无需 yaw 转 world) */
+        float dx = va->vc_fwd - vb->vc_fwd;
+        float dy = va->vc_left - vb->vc_left;
         float dist2 = dx*dx + dy*dy;
 
         if (dist2 < 2500.0f) {  /* 50cm 阈值 → 同一 V, 置信度加权 */
