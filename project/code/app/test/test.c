@@ -1,6 +1,7 @@
 #include "test.h"
 #include "hal/motor/hal_motor.h"
 #include "hal/imu/hal_imu.h"
+#include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
 #include "app/gcs_comm/gcs_comm.h"
 
@@ -58,7 +59,9 @@ static void tof_test_tick(void) {
 static void att_test_tick(void) {
     imu_data_t imu = hal_imu_read();
     if (!imu.ok) return;
-    gcs_send_att(imu.accel_x, imu.accel_y, imu.accel_z,
+    attitude_t *att = attitude_get();
+    gcs_send_att(att->roll, att->pitch, att->yaw,
+                 imu.accel_x, imu.accel_y, imu.accel_z,
                  imu.gyro_x,  imu.gyro_y,  imu.gyro_z);
 }
 

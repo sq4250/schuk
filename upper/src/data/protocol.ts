@@ -111,19 +111,29 @@ export function parseTofTelem(hex: string): TofTelem | null {
 
 const CMD_ATT_TELEM = 0x42;
 
-function parseAttTelem(hex: string): Record<string, number> | null {
+export interface AttTelem {
+  roll: number; pitch: number; yaw: number;  /* 3D 视图用 */
+  data: Record<string, number>;              /* 数据面板用 */
+}
+
+export function parseAttTelem(hex: string): AttTelem | null {
   const bytes = hex.trim().split(/\s+/).map((s) => parseInt(s, 16));
-  if (bytes[0] !== H0 || bytes[1] !== H1 || bytes[2] !== CMD_ATT_TELEM || bytes[3] !== 24) return null;
-  if (bytes.length < 29) return null;
-  const buf = new Uint8Array(bytes.slice(4, 28)).buffer;
+  if (bytes[0] !== H0 || bytes[1] !== H1 || bytes[2] !== CMD_ATT_TELEM || bytes[3] !== 36) return null;
+  if (bytes.length < 41) return null;
+  const buf = new Uint8Array(bytes.slice(4, 40)).buffer;
   const dv = new DataView(buf);
   return {
-    acc_x: dv.getFloat32(0, true),
-    acc_y: dv.getFloat32(4, true),
-    acc_z: dv.getFloat32(8, true),
-    gyro_x: dv.getFloat32(12, true),
-    gyro_y: dv.getFloat32(16, true),
-    gyro_z: dv.getFloat32(20, true),
+    roll:  dv.getFloat32(0, true),
+    pitch: dv.getFloat32(4, true),
+    yaw:   dv.getFloat32(8, true),
+    data: {
+      acc_x:  dv.getFloat32(12, true),
+      acc_y:  dv.getFloat32(16, true),
+      acc_z:  dv.getFloat32(20, true),
+      gyro_x: dv.getFloat32(24, true),
+      gyro_y: dv.getFloat32(28, true),
+      gyro_z: dv.getFloat32(32, true),
+    },
   };
 }
 
@@ -131,6 +141,7 @@ function parseAttTelem(hex: string): Record<string, number> | null {
 export function parseTestTelem(hex: string): Record<string, number> | null {
   const tf = parseTofTelem(hex);
   if (tf) return { tof_cm: tf.tof_cm, vel: tf.vel, pos: tf.pos, fz: tf.fz };
-  return parseAttTelem(hex);
+  const at = parseAttTelem(hex);
+  return at ? at.data : null;
 }
 

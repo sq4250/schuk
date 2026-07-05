@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { paramGroups } from "./data/params";
-import { parseTelem, parseTestTelem, buildLoopEnableBytes } from "./data/protocol";
+import { parseTelem, parseTestTelem, buildLoopEnableBytes, parseAttTelem } from "./data/protocol";
 import { useParams } from "./hooks/useParams";
 import { useSearch } from "./hooks/useSearch";
 import { useSerial } from "./hooks/useSerial";
@@ -62,6 +62,8 @@ function App() {
       addLog("rx", e.payload);
       const t = parseTelem(e.payload);
       if (t) setTelem(t);
+      const at = parseAttTelem(e.payload);
+      if (at) { setTelem({ roll: at.roll, pitch: at.pitch, yaw: at.yaw, height: 0 }); setTestData(at.data); }
       const td = parseTestTelem(e.payload);
       if (td) setTestData(td);
     });

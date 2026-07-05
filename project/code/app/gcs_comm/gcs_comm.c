@@ -245,25 +245,28 @@ void gcs_send_tof(float tof_cm, float vel, float pos, float fz) {
 }
 
 /* ── 发送姿态遥测 (CMD 0x42, 6×f32) ── */
-void gcs_send_att(float ax, float ay, float az, float gx, float gy, float gz) {
-    uint8 buf[31];
+void gcs_send_att(float roll, float pitch, float yaw, float ax, float ay, float az, float gx, float gy, float gz) {
+    uint8 buf[43];
     buf[0] = FRM_HDR0;
     buf[1] = FRM_HDR1;
     buf[2] = 0x42;
-    buf[3] = 24;
+    buf[3] = 36;
 
-    memcpy(&buf[4],  &ax, 4);
-    memcpy(&buf[8],  &ay, 4);
-    memcpy(&buf[12], &az, 4);
-    memcpy(&buf[16], &gx, 4);
-    memcpy(&buf[20], &gy, 4);
-    memcpy(&buf[24], &gz, 4);
+    memcpy(&buf[4],  &roll,  4);
+    memcpy(&buf[8],  &pitch, 4);
+    memcpy(&buf[12], &yaw,   4);
+    memcpy(&buf[16], &ax,    4);
+    memcpy(&buf[20], &ay,    4);
+    memcpy(&buf[24], &az,    4);
+    memcpy(&buf[28], &gx,    4);
+    memcpy(&buf[32], &gy,    4);
+    memcpy(&buf[36], &gz,    4);
 
     uint8 x = 0;
-    for (int j = 0; j < 26; j++) x ^= buf[2 + j];
-    buf[28] = x;
-    buf[29] = 0x0D;
-    buf[30] = 0x0A;
+    for (int j = 0; j < 38; j++) x ^= buf[2 + j];
+    buf[40] = x;
+    buf[41] = 0x0D;
+    buf[42] = 0x0A;
 
-    uart_write(UART_CH_GCS, buf, 31);
+    uart_write(UART_CH_GCS, buf, 43);
 }

@@ -33,7 +33,7 @@ void      gcs_feed(uint8 byte);
 gcs_cmd_t gcs_get_cmd(void);
 void      gcs_send(float roll, float pitch, float yaw, float height);
 void      gcs_send_tof(float tof_cm, float vel, float pos, float fz);
-void      gcs_send_att(float ax, float ay, float az, float gx, float gy, float gz);
+void      gcs_send_att(float roll, float pitch, float yaw, float ax, float ay, float az, float gx, float gy, float gz);
 
 /* ── 环使能位掩码 (1B, 0=禁用 1=启用, 默认全开) ── */
 #define LOOP_BAL_RATE   0x01
