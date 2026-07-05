@@ -3,17 +3,17 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { paramGroups } from "./data/params";
-import { parseTelem, buildLoopEnableBytes } from "./data/protocol";
+import { parseTelem, parseTestTelem, buildLoopEnableBytes } from "./data/protocol";
 import { useParams } from "./hooks/useParams";
 import { useSearch } from "./hooks/useSearch";
 import { useSerial } from "./hooks/useSerial";
 import Sidebar from "./components/Sidebar";
 import ParamGroup from "./components/ParamGroup";
 import AttitudeView from "./components/AttitudeView";
+import TestPanel from "./components/TestPanel";
 import JoystickPanel from "./components/JoystickPanel";
 import Console from "./components/Console";
 import StatusBar from "./components/StatusBar";
-import TestPanel from "./components/TestPanel";
 import Header from "./components/Header";
 import "./App.css";
 
@@ -35,6 +35,8 @@ function App() {
   const [joyHeight, setJoyHeight] = useState(100);
   const joyHgtRef = useRef(100);
   const [loopMask, setLoopMask] = useState(0xFF);
+  const [testActive, setTestActive] = useState<string | null>(null);
+  const [testData, setTestData] = useState<Record<string, number> | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">(
     () => (localStorage.getItem("theme") as "dark" | "light") || "dark",
   );
@@ -60,6 +62,8 @@ function App() {
       addLog("rx", e.payload);
       const t = parseTelem(e.payload);
       if (t) setTelem(t);
+      const td = parseTestTelem(e.payload);
+      if (td) setTestData(td);
     });
     return () => { unlistenTx.then((f) => f()); unlistenRx.then((f) => f()); };
   }, [addLog]);
@@ -76,6 +80,11 @@ function App() {
   const handleArmRef = useRef<() => void>(() => {});
   handleArmRef.current = () => {
     const arm = !armed;
+    if (arm && testActive) {
+      testStop(TEST_TYPE[testActive]);
+      setTestActive(null);
+      setTestData(null);
+    }
     const cmd = arm ? 0x35 : 0x38;
     const bytes = [0xAA, 0x55, cmd, 0x00, cmd];
     const hex = bytes.map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
@@ -136,6 +145,21 @@ function App() {
     addLog("tx", bytes.map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' '));
     invoke("send_raw", { data: bytes }).catch(() => {});
   }, [sendAll, loopMask, addLog]);
+
+  /* 测试类型 → CMD_TEST payload */
+  const TEST_TYPE: Record<string, number> = { "motor-seq":0, "tof":1, "att":2, "motor-all":3 };
+  const testStop = (t: number) => sendRaw([0xAA, 0x55, 0x3B, 0x01, t, 0x3B ^ 0x01 ^ t]);
+  const testStart = (t: number) => sendRaw([0xAA, 0x55, 0x3A, 0x01, t, 0x3A ^ 0x01 ^ t]);
+
+  const handleTest = useCallback((id: string) => {
+    setTestActive((prev) => {
+      const next = prev === id ? null : id;
+      if (prev) testStop(TEST_TYPE[prev]);
+      if (next) testStart(TEST_TYPE[next]);
+      else setTestData(null);
+      return next;
+    });
+  }, [sendRaw]);
 
   return (
     <div className="app-shell">
@@ -203,31 +227,17 @@ function App() {
                 </div>
                 <div id="group-attitude" data-group-id="attitude" className="fc-card flight-inline" style={{ marginBottom: 16 }}>
                   <div className="fc-card-header">
-                    <span>姿态</span>
-                    <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                      <label className="console-ts-toggle" style={{ fontSize: 10, color: "var(--text-muted)" }}>
-                        <input type="checkbox" onChange={() => {
-                          const frame = "AA 55 37 00 37";
-                          addLog("tx", frame);
-                          invoke("send_raw", { data: [0xAA, 0x55, 0x37, 0x00, 0x37] }).catch(() => {});
-                        }} />
-                        遥测
-                      </label>
+                    <span>姿态 · 测试</span>
+                    <span style={{ fontSize: 12, color: "var(--text-muted)", fontFamily: "'SF Mono','Consolas',monospace" }}>
+                      R {telem.roll.toFixed(1)}°&emsp;P {telem.pitch.toFixed(1)}°&emsp;Y {telem.yaw.toFixed(1)}°
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", padding: "20px 24px", gap: 32 }}>
+                    <AttitudeView roll={telem.roll} pitch={telem.pitch} yaw={telem.yaw} label="" accent="#00b4d8" />
+                    <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 12 }}>
+                      <TestPanel connected={connected} active={testActive} onToggle={handleTest} data={testData} />
                     </div>
                   </div>
-                  <div className="fc-attitude-dual" style={{ display: "flex", justifyContent: "center", gap: 32, padding: "16px 24px" }}>
-                    <AttitudeView
-                      roll={telem.roll} pitch={telem.pitch} yaw={telem.yaw}
-                      label="当前姿态" accent="#00b4d8"
-                    />
-                    <AttitudeView
-                      roll={targetAtt.roll} pitch={targetAtt.pitch} yaw={targetAtt.yaw}
-                      label="目标姿态" accent="#00c897"
-                    />
-                  </div>
-                </div>
-                <div id="group-test" data-group-id="test">
-                  <TestPanel connected={connected} sendRaw={sendRaw} addLog={addLog} />
                 </div>
                 {paramGroups.map((g) => (
                   <div key={g.id} id={`group-${g.id}`} data-group-id={g.id}>

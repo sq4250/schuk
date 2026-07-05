@@ -28,18 +28,8 @@ export default function Sidebar({ groups, activeId, onScrollTo }: Props) {
         >
           <span className="sidebar-item-icon">✈</span>
           <div className="sidebar-item-text">
-            <span className="sidebar-item-title">姿态</span>
-            <span className="sidebar-item-sub">实时遥测</span>
-          </div>
-        </button>
-        <button
-          className={`sidebar-item test-item ${activeId === "test" ? "active" : ""}`}
-          onClick={() => onScrollTo("test")}
-        >
-          <span className="sidebar-item-icon">🧪</span>
-          <div className="sidebar-item-text">
-            <span className="sidebar-item-title">测试</span>
-            <span className="sidebar-item-sub">电机 / 传感器</span>
+            <span className="sidebar-item-title">姿态 · 测试</span>
+            <span className="sidebar-item-sub">遥测 / 电机</span>
           </div>
         </button>
         {groups.map((g) => (

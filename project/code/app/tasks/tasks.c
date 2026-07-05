@@ -75,6 +75,7 @@ void task_vert(void) {
  * ═══════════════════════════════════════════════════════ */
 
 void task_control(void) {
+    if (test_active()) return;
     mix_loop(&g_imu);
 }
 
@@ -88,6 +89,7 @@ void task_aux(void) {
 
     /* ── 解锁/上锁 ── */
     if (cmd.armed && !armed) {
+        test_stop();
         vert_estimator_reset();
         state_set_flag(1);
     }
@@ -105,12 +107,7 @@ void task_aux(void) {
     }
 
     /* ── 测试模式 (阻断飞控) ── */
-    {
-        int8 t = gcs_get_test();
-        if (t == -2) test_stop();
-        else if (t >= 0) test_start((uint8)t);
-        if (test_active()) { test_tick(); return; }
-    }
+    if (test_active()) { test_tick(); return; }
 
     if (armed) {
         /* ── 遥控目标 ── */

@@ -1,55 +1,83 @@
-import { useState } from "react";
-import { CMD_TEST, CMD_TEST_STOP } from "../data/protocol";
 import "./TestPanel.css";
 
-const tests = [
-  { type: 0, label: "电机测试", desc: "依次转 FL→FR→BR→BL (悬停油门, 各0.8s)", icon: "⚡" },
+/* ── 测试定义 ── */
+export interface TestDef {
+  id: string;
+  label: string;
+  desc: string;
+  icon: string;
+}
+
+export const TESTS: TestDef[] = [
+  { id: "motor-seq", label: "电机依次", desc: "FL→FR→BR→BL 循环", icon: "⚡" },
+  { id: "motor-all", label: "电机齐转", desc: "四颗电机同时转",     icon: "⚡" },
+  { id: "att",       label: "姿态回传", desc: "回传 IMU 原始数据",  icon: "✈" },
+  { id: "tof",       label: "TOF 测试", desc: "回传 TOF + KF 状态", icon: "📡" },
 ];
+
+/* ── 数据字段: 测试类型 → 显示字段 ── */
+export const DATA_FIELDS: Record<string, { key: string; label: string; unit: string; digits?: number }[]> = {
+  att: [
+    { key: "acc_x",  label: "acc X",   unit: "g",    digits: 3 },
+    { key: "acc_y",  label: "acc Y",   unit: "g",    digits: 3 },
+    { key: "acc_z",  label: "acc Z",   unit: "g",    digits: 3 },
+    { key: "gyro_x", label: "gyro X",  unit: "°/s",  digits: 2 },
+    { key: "gyro_y", label: "gyro Y",  unit: "°/s",  digits: 2 },
+    { key: "gyro_z", label: "gyro Z",  unit: "°/s",  digits: 2 },
+  ],
+  tof: [
+    { key: "tof_cm", label: "TOF 原始", unit: "cm",   digits: 1 },
+    { key: "pos",    label: "KF 高度",  unit: "cm",   digits: 1 },
+    { key: "vel",    label: "KF 速度",  unit: "cm/s", digits: 1 },
+    { key: "fz",     label: "比力 Z",   unit: "g",    digits: 3 },
+  ],
+};
 
 interface Props {
   connected: boolean;
-  sendRaw: (data: number[]) => Promise<void>;
-  addLog: (dir: "rx" | "tx", text: string) => void;
+  active: string | null;
+  onToggle: (id: string) => void;
+  data: Record<string, number> | null;
 }
 
-export default function TestPanel({ connected, sendRaw, addLog }: Props) {
-  /* 记录每个测试的运行状态 (本地点击切换, MCU 侧也有防重入) */
-  const [running, setRunning] = useState<Record<number, boolean>>({});
-
-  const toggle = (type: number) => {
-    const on = !running[type];
-    setRunning((prev) => ({ ...prev, [type]: on }));
-
-    const cmd = on ? CMD_TEST : CMD_TEST_STOP;
-    const payload = on ? [type] : [type];  /* STOP 也带类型, MCU 可忽略 */
-    const len = payload.length;
-    const xor = cmd ^ len ^ payload.reduce((a, b) => a ^ b, 0);
-    const bytes = [0xAA, 0x55, cmd, len, ...payload, xor];
-    const hex = bytes.map((b) => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
-    addLog("tx", hex);
-    sendRaw(bytes).catch((e) => addLog("rx", `发送失败: ${e}`));
-  };
+export default function TestPanel({ connected, active, onToggle, data }: Props) {
+  const fields = active ? DATA_FIELDS[active] : null;
 
   return (
-    <div id="group-test" data-group-id="test" className="fc-card" style={{ marginBottom: 16 }}>
-      <div className="fc-card-header"><span>测试</span></div>
-      <div className="test-grid">
-        {tests.map((t) => {
-          const on = !!running[t.type];
+    <div className="test-panel">
+      <div className="test-buttons">
+        {TESTS.map((t) => {
+          const on = active === t.id;
           return (
             <button
-              key={t.type}
+              key={t.id}
               className={`test-btn${on ? " test-on" : ""}`}
               disabled={!connected}
-              onClick={() => toggle(t.type)}
+              onClick={() => onToggle(t.id)}
             >
               <span className="test-icon">{t.icon}</span>
-              <span className="test-label">{on ? "⏹ 停止" : t.label}</span>
-              <span className="test-desc">{t.desc}</span>
+              <div className="test-btn-text">
+                <span className="test-label">{on ? "⏹ 停止" : t.label}</span>
+                <span className="test-desc">{t.desc}</span>
+              </div>
             </button>
           );
         })}
       </div>
+
+      {fields && data && (
+        <div className="test-data">
+          {fields.map((f) => (
+            <div key={f.key} className="test-field">
+              <span className="test-field-label">{f.label}</span>
+              <span className="test-field-value">
+                {data[f.key]?.toFixed(f.digits ?? 1)}
+                <span className="test-field-unit">{f.unit}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 #include "gcs_comm.h"
 #include "hal/uart/hal_uart.h"
+#include "app/test/test.h"
 #include <string.h>
 
 /* ── 帧: AA 55 | cmd | len | payload[len] | xor ── */
@@ -80,36 +81,22 @@ static const float s_default[GCS_PARAM_COUNT] = {
     0.0f,      /* 42: TURN_GYRO_KI           */
     0.0f,      /* 43: TURN_GYRO_KD           */
     1.0f,      /* 44: TURN_GYRO_PERIOD        */
-    /* 45-51: 相机 */
-    0.7933f,   /* 45: CAM_K_DEG_PER_PIX      */
-    94.0f,     /* 46: CAM_CX                 */
-    60.0f,     /* 47: CAM_CY                 */
-    15.0f,     /* 48: V_DIR_PX_STEP          */
-    0.0f,      /* 49: CAM_MOUNT_PITCH_DEG    */
-    0.0f,      /* 50: CAM_MOUNT_ROLL_DEG     */
-    0.0f,      /* 51: CAM_MOUNT_YAW_DEG      */
-    /* 52-54: IMU 安装 */
-    0.0f,      /* 52: IMU_MOUNT_ROLL_DEG     */
-    0.0f,      /* 53: IMU_MOUNT_PITCH_DEG    */
-    0.0f,      /* 54: IMU_MOUNT_YAW_DEG      */
-    /* 55-59: 目标跟踪 */
-    8.0f,      /* 55: TRACKER_MAX_POINTS     */
-    50.0f,     /* 56: TRACKER_MATCH_DIST     */
-    50.0f,     /* 57: TRACKER_KEEP_ALIVE_LONG*/
-    5.0f,      /* 58: TRACKER_KEEP_ALIVE_FAST*/
-    10.0f,     /* 59: TRACKER_REACH_DIST     */
-    /* 60: 悬停油门 */
-    0.15f,     /* 60: HOVER_DUTY             */
-    /* 61-62: 航向估计 */
-    0.5f,      /* 61: YAW_P                  */
-    0.02f,     /* 62: BEARING_FILT_ALPHA     */
-    /* 63-66: 视觉滤波 */
-    20.0f,     /* 63: VISION_DT              */
-    5.0f,      /* 64: VISION_BW2_FC          */
-    0.7f,      /* 65: VISION_AB_ALPHA        */
-    0.05f,     /* 66: VISION_AB_BETA         */
-    /* 67: 目标 */
-    100.0f,    /* 67: TARGET_HEIGHT           */
+    /* 45: 悬停油门 */
+    0.15f,     /* 45: HOVER_DUTY             */
+    /* 46-48: IMU 安装 */
+    0.0f,      /* 46: IMU_MOUNT_ROLL_DEG     */
+    0.0f,      /* 47: IMU_MOUNT_PITCH_DEG    */
+    0.0f,      /* 48: IMU_MOUNT_YAW_DEG      */
+    /* 49-50: 航向估计 */
+    0.5f,      /* 49: YAW_P                  */
+    0.02f,     /* 50: BEARING_FILT_ALPHA     */
+    /* 51-54: 视觉滤波 */
+    20.0f,     /* 51: VISION_DT              */
+    5.0f,      /* 52: VISION_BW2_FC          */
+    0.7f,      /* 53: VISION_AB_ALPHA        */
+    0.05f,     /* 54: VISION_AB_BETA         */
+    /* 55: 目标 */
+    100.0f,    /* 55: TARGET_HEIGHT           */
 };
 
 /* ── 内部状态 ── */
@@ -148,12 +135,10 @@ static void dispatch(uint8 cmd, const uint8 *pay, uint8 len) {
     case CMD_PATROL_OFF:    s_cmd.patrol = false; s_cmd_seq++; break;
     case CMD_TELEM_TOGGLE:  s_cmd.telem_en = !s_cmd.telem_en; s_cmd_seq++; break;
     case CMD_TEST:
-        s_cmd.test = (len >= 1) ? pay[0] : 0;
-        s_cmd_seq++;
+        if (len >= 1) test_start(pay[0]);
         break;
     case CMD_TEST_STOP:
-        s_cmd.test = -2;   /* -2 = 停止信号 */
-        s_cmd_seq++;
+        test_stop();
         break;
     case CMD_LOOP_ENABLE:   /* 0x3C: pay[0]=bitmask */
         if (len >= 1) gcs_loop_enable = pay[0];
@@ -196,7 +181,6 @@ void gcs_feed(uint8 byte) {
 void gcs_init(void) {
     memcpy((void *)gcs_param, s_default, sizeof(s_default));
     memset(&s_cmd, 0, sizeof(s_cmd));
-    s_cmd.test     = -1;
     s_cmd.throttle = 100.0f;   /* 默认高度 1m */
     gcs_loop_enable = 0xFF;    /* 默认: 全部启用 */
     s_state = 0;
@@ -214,19 +198,6 @@ gcs_cmd_t gcs_get_cmd(void) {
         s2  = s_cmd_seq;
     } while (s1 != s2);
     return out;
-}
-
-/* 读+清测试类型 (消费型, -1=无) */
-int8 gcs_get_test(void) {
-    int8 t;
-    uint32 s1, s2;
-    do {
-        s1 = s_cmd_seq;
-        t  = s_cmd.test;
-        s2 = s_cmd_seq;
-    } while (s1 != s2);
-    if (t >= 0) { s_cmd.test = -1; s_cmd_seq++; }
-    return t;
 }
 
 /* ── 发送遥测 (CMD 0x40, 20Hz, 帧尾 \r\n) ── */
@@ -249,4 +220,50 @@ void gcs_send(float roll, float pitch, float yaw, float height) {
     buf[22] = 0x0A;
 
     uart_write(UART_CH_GCS, buf, 23);
+}
+
+/* ── 发送 TOF 遥测 (CMD 0x41) ── */
+void gcs_send_tof(float tof_cm, float vel, float pos, float fz) {
+    uint8 buf[23];
+    buf[0] = FRM_HDR0;
+    buf[1] = FRM_HDR1;
+    buf[2] = 0x41;
+    buf[3] = 16;
+
+    memcpy(&buf[4],  &tof_cm, 4);
+    memcpy(&buf[8],  &vel,    4);
+    memcpy(&buf[12], &pos,    4);
+    memcpy(&buf[16], &fz,     4);
+
+    uint8 x = 0;
+    for (int j = 0; j < 18; j++) x ^= buf[2 + j];
+    buf[20] = x;
+    buf[21] = 0x0D;
+    buf[22] = 0x0A;
+
+    uart_write(UART_CH_GCS, buf, 23);
+}
+
+/* ── 发送姿态遥测 (CMD 0x42, 6×f32) ── */
+void gcs_send_att(float ax, float ay, float az, float gx, float gy, float gz) {
+    uint8 buf[31];
+    buf[0] = FRM_HDR0;
+    buf[1] = FRM_HDR1;
+    buf[2] = 0x42;
+    buf[3] = 24;
+
+    memcpy(&buf[4],  &ax, 4);
+    memcpy(&buf[8],  &ay, 4);
+    memcpy(&buf[12], &az, 4);
+    memcpy(&buf[16], &gx, 4);
+    memcpy(&buf[20], &gy, 4);
+    memcpy(&buf[24], &gz, 4);
+
+    uint8 x = 0;
+    for (int j = 0; j < 26; j++) x ^= buf[2 + j];
+    buf[28] = x;
+    buf[29] = 0x0D;
+    buf[30] = 0x0A;
+
+    uart_write(UART_CH_GCS, buf, 31);
 }

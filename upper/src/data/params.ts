@@ -19,6 +19,10 @@ function idx(): Record<string, number> {
 
 export const paramGroups: ParamGroup[] = [
 
+  { id: "hover", icon: "🎯", title: "悬停油门", subtitle: "基础油门 0~1", params: [
+    { id:45, key:"HOVER_DUTY",   label:"悬停基础油门",    value:0.15, unit:"", desc:"电机基础占空比", step:0.01 },
+  ]},
+
   { id: "bal-gyro", icon: "⚖️", title: "平衡 · 角速度环", subtitle: "Nyquist=500Hz", loopMask: LOOP_BAL_RATE, params: [
     { id: 0, key:"BAL_GYRO_BW2_FC",       label:"角速度 Bw2 fc",    value:500, unit:"Hz", desc:"Nyquist(全通)", step:10 },
     { id: 1, key:"BAL_GYRO_D_ERR_BW2_FC", label:"D 误差 fc",        value:500, unit:"Hz", desc:"Nyquist(全通)", step:2 },
@@ -80,42 +84,23 @@ export const paramGroups: ParamGroup[] = [
     { id:43, key:"TURN_GYRO_KD",          label:"Kd",               value:0,   unit:"",   desc:"角速率 D", step:0.005 },
     { id:44, key:"TURN_GYRO_PERIOD",      label:"Period",           value:1,   unit:"ms", desc:"1kHz/N" },
   ]},
-  { id: "camera", icon: "📷", title: "相机参数", subtitle: "内参 · 安装角", params: [
-    { id:45, key:"CAM_K_DEG_PER_PIX",     label:"像素角度系数",     value:0.7933, unit:"°/px", desc:"每像素对应角度", step:0.01 },
-    { id:46, key:"CAM_CX",                label:"图像中心 X",       value:94.0,   unit:"px",  desc:"光心 X" },
-    { id:47, key:"CAM_CY",                label:"图像中心 Y",       value:60.0,   unit:"px",  desc:"光心 Y" },
-    { id:48, key:"V_DIR_PX_STEP",         label:"V 方向步长",       value:15,     unit:"px",  desc:"V 方向向量像素步长" },
-    { id:49, key:"CAM_MOUNT_PITCH_DEG",   label:"安装俯仰角",       value:0.0,    unit:"°",   desc:"镜头俯仰", step:0.5 },
-    { id:50, key:"CAM_MOUNT_ROLL_DEG",    label:"安装滚转角",       value:0.0,    unit:"°",   desc:"镜头侧倾", step:0.5 },
-    { id:51, key:"CAM_MOUNT_YAW_DEG",     label:"安装偏航角",       value:0.0,    unit:"°",   desc:"传感器旋转", step:0.5 },
-  ]},
   { id: "imu-cal", icon: "📐", title: "IMU 安装校准", subtitle: "传感器→机体 NWU", params: [
-    { id:52, key:"IMU_MOUNT_ROLL_DEG",    label:"Roll 校准",        value:0.0,    unit:"°",   desc:"传感器→机体 Roll", step:0.1 },
-    { id:53, key:"IMU_MOUNT_PITCH_DEG",   label:"Pitch 校准",       value:0.0,    unit:"°",   desc:"传感器→机体 Pitch", step:0.1 },
-    { id:54, key:"IMU_MOUNT_YAW_DEG",     label:"Yaw 校准",         value:0.0,    unit:"°",   desc:"传感器→机体 Yaw", step:0.1 },
-  ]},
-  { id: "tracker", icon: "🌍", title: "目标跟踪", subtitle: "最近邻 + Keep-Alive", params: [
-    { id:55, key:"TRACKER_MAX_POINTS",    label:"最大跟踪点",       value:8,     unit:"pts",   desc:"同时跟踪最大目标数" },
-    { id:56, key:"TRACKER_MATCH_DIST",    label:"匹配距离",         value:50.0,  unit:"cm",    desc:"最近邻匹配距离阈值" },
-    { id:57, key:"TRACKER_KEEP_ALIVE_LONG",label:"长存活计数",      value:50,    unit:"x10ms", desc:"未匹配时倒计时" },
-    { id:58, key:"TRACKER_KEEP_ALIVE_FAST",label:"短存活计数",      value:5,     unit:"x10ms", desc:"到达后倒计时" },
-    { id:59, key:"TRACKER_REACH_DIST",    label:"到达判定距离",     value:10.0,  unit:"cm",    desc:"判定到达目标的距离" },
-  ]},
-  { id: "hover", icon: "🎯", title: "悬停油门", subtitle: "基础油门 0~1", params: [
-    { id:60, key:"HOVER_DUTY",   label:"悬停基础油门",    value:0.15, unit:"", desc:"电机基础占空比", step:0.01 },
-  ]},
-  { id: "target", icon: "📐", title: "目标高度", subtitle: "高度环设定值", params: [
-    { id:67, key:"TARGET_HEIGHT", label:"目标高度", value:100, unit:"cm", desc:"高度环目标值", step:5 },
+    { id:46, key:"IMU_MOUNT_ROLL_DEG",    label:"Roll 校准",        value:0.0,    unit:"°",   desc:"传感器→机体 Roll", step:0.1 },
+    { id:47, key:"IMU_MOUNT_PITCH_DEG",   label:"Pitch 校准",       value:0.0,    unit:"°",   desc:"传感器→机体 Pitch", step:0.1 },
+    { id:48, key:"IMU_MOUNT_YAW_DEG",     label:"Yaw 校准",         value:0.0,    unit:"°",   desc:"传感器→机体 Yaw", step:0.1 },
   ]},
   { id: "yaw-est", icon: "🧲", title: "航向估计", subtitle: "陀螺积分 + 视觉校准", params: [
-    { id:61, key:"YAW_P",                 label:"Yaw P 增益",       value:0.5,   unit:"rad/s/rad", desc:"航向误差到角速率 P" },
-    { id:62, key:"BEARING_FILT_ALPHA",    label:"偏置 EMA 系数",    value:0.02,  unit:"",          desc:"摄像头 yaw 观测 EMA" },
+    { id:49, key:"YAW_P",                 label:"Yaw P 增益",       value:0.5,   unit:"rad/s/rad", desc:"航向误差到角速率 P" },
+    { id:50, key:"BEARING_FILT_ALPHA",    label:"偏置 EMA 系数",    value:0.02,  unit:"",          desc:"摄像头 yaw 观测 EMA" },
   ]},
   { id: "vision", icon: "👁️", title: "视觉位置滤波", subtitle: "Bw2 低通 + α-β", params: [
-    { id:63, key:"VISION_DT",             label:"时间步长",         value:20.0,  unit:"ms",  desc:"视觉更新周期", step:5 },
-    { id:64, key:"VISION_BW2_FC",         label:"Bw2 截止频率",     value:5.0,   unit:"Hz",  desc:"巴特沃斯低通 fc", step:1 },
-    { id:65, key:"VISION_AB_ALPHA",       label:"α-β 位置增益",    value:0.7,   unit:"",    desc:"越大越信测量", step:0.05 },
-    { id:66, key:"VISION_AB_BETA",        label:"α-β 速度增益",    value:0.05,  unit:"",    desc:"β≈α²/(2-α) 临界阻尼", step:0.01 },
+    { id:51, key:"VISION_DT",             label:"时间步长",         value:20.0,  unit:"ms",  desc:"视觉更新周期", step:5 },
+    { id:52, key:"VISION_BW2_FC",         label:"Bw2 截止频率",     value:5.0,   unit:"Hz",  desc:"巴特沃斯低通 fc", step:1 },
+    { id:53, key:"VISION_AB_ALPHA",       label:"α-β 位置增益",    value:0.7,   unit:"",    desc:"越大越信测量", step:0.05 },
+    { id:54, key:"VISION_AB_BETA",        label:"α-β 速度增益",    value:0.05,  unit:"",    desc:"β≈α²/(2-α) 临界阻尼", step:0.01 },
+  ]},
+  { id: "target", icon: "📐", title: "目标高度", subtitle: "高度环设定值", params: [
+    { id:55, key:"TARGET_HEIGHT", label:"目标高度", value:100, unit:"cm", desc:"高度环目标值", step:5 },
   ]},
 ];
 

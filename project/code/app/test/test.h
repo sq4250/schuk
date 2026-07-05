@@ -2,7 +2,7 @@
 #include "zf_common_typedef.h"
 
 /* 测试类型 */
-enum { TEST_MOTOR = 0, TEST_COUNT };
+enum { TEST_MOTOR_SEQ = 0, TEST_TOF, TEST_ATT, TEST_MOTOR_ALL, TEST_COUNT };
 
 void test_init(void);
 void test_start(uint8 type);   /* GCS 触发指定测试 */

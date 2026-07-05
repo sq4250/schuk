@@ -92,3 +92,45 @@ export function parseTelem(hex: string): TelemData | null {
   };
 }
 
+const CMD_TOF_TELEM = 0x41;
+export interface TofTelem { tof_cm: number; vel: number; pos: number; fz: number; }
+
+export function parseTofTelem(hex: string): TofTelem | null {
+  const bytes = hex.trim().split(/\s+/).map((s) => parseInt(s, 16));
+  if (bytes[0] !== H0 || bytes[1] !== H1 || bytes[2] !== CMD_TOF_TELEM || bytes[3] !== 16) return null;
+  if (bytes.length < 21) return null;
+  const buf = new Uint8Array(bytes.slice(4, 20)).buffer;
+  const dv = new DataView(buf);
+  return {
+    tof_cm: dv.getFloat32(0, true),
+    vel:    dv.getFloat32(4, true),
+    pos:    dv.getFloat32(8, true),
+    fz:     dv.getFloat32(12, true),
+  };
+}
+
+const CMD_ATT_TELEM = 0x42;
+
+function parseAttTelem(hex: string): Record<string, number> | null {
+  const bytes = hex.trim().split(/\s+/).map((s) => parseInt(s, 16));
+  if (bytes[0] !== H0 || bytes[1] !== H1 || bytes[2] !== CMD_ATT_TELEM || bytes[3] !== 24) return null;
+  if (bytes.length < 29) return null;
+  const buf = new Uint8Array(bytes.slice(4, 28)).buffer;
+  const dv = new DataView(buf);
+  return {
+    acc_x: dv.getFloat32(0, true),
+    acc_y: dv.getFloat32(4, true),
+    acc_z: dv.getFloat32(8, true),
+    gyro_x: dv.getFloat32(12, true),
+    gyro_y: dv.getFloat32(16, true),
+    gyro_z: dv.getFloat32(20, true),
+  };
+}
+
+/** 统一遥测解析: 返回 { fields } 或 null */
+export function parseTestTelem(hex: string): Record<string, number> | null {
+  const tf = parseTofTelem(hex);
+  if (tf) return { tof_cm: tf.tof_cm, vel: tf.vel, pos: tf.pos, fz: tf.fz };
+  return parseAttTelem(hex);
+}
+
