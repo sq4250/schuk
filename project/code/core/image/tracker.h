@@ -7,14 +7,17 @@
  *
  *  输入: world 系 circle 位置 (cm), 每帧一批
  *  内部: 每个目标独立 KF [north, west], birth/death 管理
- *  输出: 带 ID 的跟踪目标列表
+ *  输出: 槽号=ID (0~7), O(1) 查询
  * ═══════════════════════════════════════════════════════════════ */
 
 void tracker_init(void);
 
-/* 喂入一帧 world 系 detections (已去重, 已 ground→world) */
+/* 喂入一帧 world 系 detections */
 void tracker_update(const vec2f_t *det, uint8 n);
 
-/* 查询 */
+/* O(1) 按 ID 查询, 返回是否活跃 */
+bool  tracker_get(uint8 id, vec2f_t *pos);
+
+/* 遍历所有活跃目标; idx=0..count()-1 */
 uint8 tracker_count(void);
-bool  tracker_get(uint8 idx, vec2f_t *pos, uint8 *id);
+bool  tracker_nth(uint8 idx, vec2f_t *pos, uint8 *id);

@@ -100,6 +100,8 @@ void bearing_update(void) {
         has_v = true;
     }
 
+    float yaw = yaw_est_get();  /* 本帧航向, 位置观测和 circles 共用 */
+
     if (has_v) {
         /* ── 航向观测 ── */
         if (fabsf(dir_fwd) > 1e-6f || fabsf(dir_left) > 1e-6f) {
@@ -108,21 +110,24 @@ void bearing_update(void) {
         }
 
         /* ── 位置观测 ── */
-        float yaw = yaw_est_get();
         float vn, vw;
         ground_to_world(&vn, &vw, vc_fwd, vc_left, yaw);
         world_est_update_position(car.pos_x - vn, car.pos_y - vw, pos_R);
     }
 
     /* ── 目标点: 双路 circles → world → tracker ── */
-    float yaw = yaw_est_get();
+    const drone_world_state_t *dw = world_est_get();
+    float dn = dw->north, dw_west = dw->west;
     vec2f_t wc[TRACKER_MAX_POINTS * 2];
     uint8   total = 0;
     for (uint8 ch = 0; ch < 2; ch++) {
         vec2f_t gc[TRACKER_MAX_POINTS];
         uint8 n = perception_circles_ground(ch, gc, TRACKER_MAX_POINTS);
         for (uint8 i = 0; i < n && total < sizeof(wc)/sizeof(wc[0]); i++) {
-            ground_to_world(&wc[total].x, &wc[total].y, gc[i].x, gc[i].y, yaw);
+            float wn, ww;
+            ground_to_world(&wn, &ww, gc[i].x, gc[i].y, yaw);
+            wc[total].x = dn  + wn;    /* world = drone + offset */
+            wc[total].y = dw_west + ww;
             total++;
         }
     }

@@ -6,37 +6,35 @@
 /* ═══════════════════════════════════════════════════════════════
  *  目标点管理器
  *
- *  每帧: KF predict → 双路去重 → GNN 匹配 → KF update → birth/death
+ *  每帧: KF predict → GNN 单 pass (测1估N) → birth/death
  *
  *  KF:   2D 固定点 + 微漂, 对角 P (north/west 独立)
- *  GNN:  N×M Mahalanobis → 堆排序 → greedy 从小到大
- *  Birth: 落单测量 → 候选 → 3 帧确认 → 分配 ID
- *  Death: 落单估计 → 10 帧丢失 → 删除
+ *  GNN:  N×M Mahalanobis → d²升序, greedy: 测量不重用, 估计可吸收多条
+ *  Birth: 落单测量 → 空槽 → 候选 → 3 帧确认
+ *  Death: 活跃 10 帧无命中 / 候选 5 帧无命中 → 清空槽位
+ *
+ *  ID = 槽下标 (0~7), O(1) 查询
  * ═══════════════════════════════════════════════════════════════ */
 
 #define KF_Q        0.1f     /* 目标微漂噪声 (cm²) */
 #define KF_R        25.0f    /* 量测噪声 (cm²), σ=5cm */
 #define KF_P0       100.0f   /* 新目标初始方差 */
 #define CHI2_95     5.991f   /* χ²(2) 95% 门限 */
-#define MERGE_DIST  30.0f    /* 双路去重阈值 (cm) */
 #define CONFIRM     3        /* 确认所需连续匹配帧数 */
 #define MISS_MAX    10       /* 删除所需连续丢失帧数 */
 
 typedef struct {
     vec2f_t pos;             /* KF 估计 (north, west, cm) */
     float   p00, p11;        /* 对角 P */
-    uint8   id;              /* 永久 ID */
     uint8   hit_cnt;         /* 连续匹配帧数 (确认用) */
     uint8   miss_cnt;        /* 连续丢失帧数 (删除用) */
     bool    active;          /* 已确认? */
 } target_t;
 
 static target_t s_tg[TRACKER_MAX_POINTS];
-static uint8    s_next_id;
 
 void tracker_init(void) {
     memset(s_tg, 0, sizeof(s_tg));
-    s_next_id = 1;
 }
 
 /* ── KF predict ── */
@@ -61,31 +59,10 @@ static float mahal(const target_t *t, float mx, float my) {
     return dx*dx / (t->p00 + KF_R) + dy*dy / (t->p11 + KF_R);
 }
 
-/* ── 双路去重: 同一物理点的两个测量 → 加权平均, 标记移除 ── */
-static uint8 dedup(vec2f_t *det, uint8 n) {
-    float th2 = MERGE_DIST * MERGE_DIST;
-    for (uint8 i = 0; i < n; i++) {
-        if (det[i].x < -1e9f) continue;
-        for (uint8 j = i + 1; j < n; j++) {
-            if (det[j].x < -1e9f) continue;
-            float dx = det[i].x - det[j].x, dy = det[i].y - det[j].y;
-            if (dx*dx + dy*dy < th2) {
-                det[i].x = 0.5f * (det[i].x + det[j].x);
-                det[i].y = 0.5f * (det[i].y + det[j].y);
-                det[j].x = -1e10f;  /* 哨兵: 删除 */
-            }
-        }
-    }
-    uint8 m = 0;
-    for (uint8 i = 0; i < n; i++)
-        if (det[i].x > -1e9f) det[m++] = det[i];
-    return m;
-}
-
-/* ── 闲置 slot ── */
-static int8 find_slot(void) {
+/* ── 找空槽: hit_cnt==0 即从未使用 ── */
+static int8 find_empty(void) {
     for (uint8 i = 0; i < TRACKER_MAX_POINTS; i++)
-        if (!s_tg[i].active && s_tg[i].id == 0) return (int8)i;
+        if (!s_tg[i].active && s_tg[i].hit_cnt == 0) return (int8)i;
     return -1;
 }
 
@@ -94,19 +71,18 @@ static int8 find_slot(void) {
  * ═══════════════════════════════════════════════════════════════ */
 
 void tracker_update(const vec2f_t *det, uint8 n) {
-    /* 0. 裁剪 + 去重 */
+    /* 0. 裁剪 */
     if (n > TRACKER_MAX_POINTS) n = TRACKER_MAX_POINTS;
     vec2f_t d[TRACKER_MAX_POINTS];
     memcpy(d, det, n * sizeof(vec2f_t));
-    n = dedup(d, n);
 
     /* 1. 所有活跃目标 → predict */
     for (uint8 i = 0; i < TRACKER_MAX_POINTS; i++)
         if (s_tg[i].active) kf_predict(&s_tg[i]);
 
-    /* 2. GNN 匹配: 构建堆, 按 d² 排序, greedy */
-    bool m_match[TRACKER_MAX_POINTS] = {0};
-    bool t_match[TRACKER_MAX_POINTS] = {0};
+    /* 2. GNN 单 pass: 构建 heap, d² 升序, greedy (测不重用, 估可多收) */
+    bool m_used[TRACKER_MAX_POINTS] = {0};
+    bool t_hit[TRACKER_MAX_POINTS]  = {0};
     uint8 np = 0;
     struct { float d2; uint8 ti, mi; } heap[TRACKER_MAX_POINTS * TRACKER_MAX_POINTS];
 
@@ -129,51 +105,65 @@ void tracker_update(const vec2f_t *det, uint8 n) {
         heap[j+1] = key;
     }
 
-    /* greedy: d² 从小到大, 双方均未匹配 → 配对成功 */
+    /* greedy: d² 从小到大, 测量不重用, 目标可吸收多条 */
     for (uint8 k = 0; k < np; k++) {
         uint8 ti = heap[k].ti, mi = heap[k].mi;
-        if (t_match[ti] || m_match[mi]) continue;
+        if (m_used[mi]) continue;
         kf_update(&s_tg[ti], d[mi].x, d[mi].y);
         s_tg[ti].hit_cnt++;
         s_tg[ti].miss_cnt = 0;
-        t_match[ti] = true;
-        m_match[mi] = true;
+        m_used[mi] = true;
+        t_hit[ti]  = true;
         /* 候选转正 */
         if (!s_tg[ti].active && s_tg[ti].hit_cnt >= CONFIRM) {
             s_tg[ti].active = true;
         }
     }
 
-    /* 3. 未匹配的活跃目标: miss++ */
+    /* 3. 活跃目标无命中: miss++ */
     for (uint8 ti = 0; ti < TRACKER_MAX_POINTS; ti++) {
-        if (!s_tg[ti].active || t_match[ti]) continue;
+        if (!s_tg[ti].active || t_hit[ti]) continue;
         s_tg[ti].miss_cnt++;
         s_tg[ti].hit_cnt = 0;
         if (s_tg[ti].miss_cnt >= MISS_MAX) {
-            memset(&s_tg[ti], 0, sizeof(target_t));  /* 删除 */
+            memset(&s_tg[ti], 0, sizeof(target_t));  /* 删除, 槽释放 */
         }
     }
 
-    /* 4. 未匹配的测量: birth 候选 */
-    for (uint8 mi = 0; mi < n; mi++) {
-        if (m_match[mi]) continue;
-        int8 slot = find_slot();
-        if (slot < 0) break;  /* 满了 */
+    /* 4. 候选超时: 未匹配的候选 miss++ 并超时删除 */
+    for (uint8 ti = 0; ti < TRACKER_MAX_POINTS; ti++) {
+        if (s_tg[ti].active || s_tg[ti].hit_cnt == 0) continue;
+        if (!t_hit[ti]) {
+            s_tg[ti].miss_cnt++;
+            if (s_tg[ti].miss_cnt >= CONFIRM + 2)  /* 5 帧未确认 → 删除 */
+                memset(&s_tg[ti], 0, sizeof(target_t));
+        }
+    }
 
-        s_tg[slot].pos    = d[mi];
-        s_tg[slot].p00    = KF_P0;
-        s_tg[slot].p11    = KF_P0;
-        s_tg[slot].id     = s_next_id++;
-        s_tg[slot].hit_cnt = 1;
+    /* 5. 落单测量: birth → 空槽 → 候选 */
+    for (uint8 mi = 0; mi < n; mi++) {
+        if (m_used[mi]) continue;
+        int8 slot = find_empty();
+        if (slot < 0) break;
+
+        s_tg[slot].pos      = d[mi];
+        s_tg[slot].p00      = KF_P0;
+        s_tg[slot].p11      = KF_P0;
+        s_tg[slot].hit_cnt  = 1;
         s_tg[slot].miss_cnt = 0;
-        s_tg[slot].active  = false;  /* 候选, 等 CONFIRM */
-        if (s_next_id == 0) s_next_id = 1;
+        s_tg[slot].active   = false;   /* 候选, 等 CONFIRM */
     }
 }
 
 /* ═══════════════════════════════════════════════════════════════
  *  查询
  * ═══════════════════════════════════════════════════════════════ */
+
+bool tracker_get(uint8 id, vec2f_t *pos) {
+    if (id >= TRACKER_MAX_POINTS || !s_tg[id].active) return false;
+    *pos = s_tg[id].pos;
+    return true;
+}
 
 uint8 tracker_count(void) {
     uint8 c = 0;
@@ -182,13 +172,13 @@ uint8 tracker_count(void) {
     return c;
 }
 
-bool tracker_get(uint8 idx, vec2f_t *pos, uint8 *id) {
+bool tracker_nth(uint8 idx, vec2f_t *pos, uint8 *id) {
     uint8 c = 0;
     for (uint8 i = 0; i < TRACKER_MAX_POINTS; i++) {
         if (!s_tg[i].active) continue;
         if (c == idx) {
             *pos = s_tg[i].pos;
-            *id  = s_tg[i].id;
+            *id  = i;
             return true;
         }
         c++;

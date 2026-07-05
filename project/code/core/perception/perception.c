@@ -64,9 +64,8 @@ static void project_one_ch(uint8 ch, const vision_ray_t *vis,
     s_cir_n[ch] = 0;
 
     /* L = M · R_c2b */
-    float L[9], mR[9];
-    linalg_mat_mul(M, R_c2b[ch], mR);
-    for (int i = 0; i < 9; i++) L[i] = mR[i];
+    float L[9];
+    linalg_mat_mul(M, R_c2b[ch], L);
 
     float p_lvl[3];
     linalg_rot_apply(M, p_cam[ch], p_lvl);
