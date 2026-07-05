@@ -51,7 +51,7 @@
 #define HW_MOTOR_CH_FL      TCPWM_CH15_P07_1
 
 /* ── IMU 型号 ── */
-#define HW_IMU_TYPE         IMU_660RA
+#define HW_IMU_TYPE         IMU_660RC
 
 /* ═══════════════════════════════════════════════════════════════
  *  可调参数 — 上位机可调 (与 params.ts 同步)

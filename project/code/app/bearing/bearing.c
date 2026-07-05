@@ -43,8 +43,7 @@ void bearing_init(void) {
 
 void bearing_update(void) {
     car_state_t car = car_get();
-    if (car.seq == 0) return;
-
+    /* car 初始化为原点 (无车机回传时以此运行) */
     world_est_set_car(car.pos_x, car.pos_y, car.ax, car.ay);
 
     /* ── 双 V 融合 ── */
