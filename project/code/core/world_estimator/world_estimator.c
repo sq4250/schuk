@@ -1,7 +1,9 @@
 #include "world_estimator.h"
+#include "config.h"
 #include "utils/phys_const.h"
 #include "core/linalg/linalg.h"
 #include "core/image/projection.h"
+#include "core/filter/filter.h"
 #include <math.h>
 #include <string.h>
 
@@ -39,11 +41,10 @@ typedef struct {
 
 static kf3_t s_n, s_w;
 static drone_world_state_t s_car;
-static float s_a_north, s_a_west;  /* 滤波后世界水平加速度 (cm/s²) */
-static float s_a_north_raw, s_a_west_raw; /* 原始值 */
+static float s_a_north, s_a_west;     /* 滤波后世界水平加速度 (cm/s²) */
+static bw2_t s_bw2_north, s_bw2_west; /* 二阶巴特沃斯低通 */
 static uint8 s_startup;
 static bool s_car_ok;
-static bool s_lpf_init;            /* LP filter 初始化标志 */
 
 void world_est_init(void) {
     memset(&s_n, 0, sizeof(s_n));
@@ -51,7 +52,9 @@ void world_est_init(void) {
     s_n.p00 = s_w.p00 = KF_P0_POS;
     s_n.p11 = s_w.p11 = KF_P0_VEL;
     s_n.p22 = s_w.p22 = KF_P0_BIAS;
-    s_startup = 5;   /* 前5个观测无条件接受, 跳过χ²门控 */
+    s_startup = 5;
+    bw2_init(&s_bw2_north, 1000.0f, WORLD_EST_ACC_BW2_FC);
+    bw2_init(&s_bw2_west,  1000.0f, WORLD_EST_ACC_BW2_FC);
     s_car_ok = false;
 }
 
@@ -65,18 +68,14 @@ static void kf3_predict(kf3_t *k, float a_meas, float dt) {
     k->p += k->v * dt + az * h;
     k->v += az * dt;
 
-    /* P = F·P·Fᵀ + Q
-     * F = [1, dt, −h; 0, 1, −dt; 0, 0, 1]
-     * 展开后 (−h 和 −dt 的符号在 a0/a1/a2 中体现) */
+    /* P = F·P·Fᵀ + Q,   F = [1, dt, -h; 0, 1, -dt; 0, 0, 1]
+     * M = F·P:  row₀=[a0,a1,a2], row₁=[_,b1,b2], row₂=[0,0,1]·P */
     float p00 = k->p00, p01 = k->p01, p02 = k->p02;
     float p11 = k->p11, p12 = k->p12, p22 = k->p22;
 
-    /* P = F·P·Fᵀ + Q,   F = [1, dt, -h; 0, 1, -dt; 0, 0, 1]
-     * M = F·P:  row₀=[a0,a1,a2], row₁=[b0,b1,b2], row₂=row₂ (P unchanged) */
     float a0 = p00 + dt * p01 - h * p02;
     float a1 = p01 + dt * p11 - h * p12;
     float a2 = p02 + dt * p12 - h * p22;
-    float b0 = p01 - dt * p02;
     float b1 = p11 - dt * p12;
     float b2 = p12 - dt * p22;
 
@@ -129,19 +128,10 @@ void world_est_predict(float dt, const float q[4], const float acc[3], float yaw
     linalg_rot_apply(M, acc, a_lev);            /* acc 在 level 系 (g) */
 
     float c = cosf(yaw), s = sinf(yaw);
-    s_a_north_raw = (c * a_lev[0] - s * a_lev[1]) * KF_ACC_SCALE;
-    s_a_west_raw  = (s * a_lev[0] + c * a_lev[1]) * KF_ACC_SCALE;
-
-    /* EMA 低通: α=0.1, τ≈10ms @1kHz, 滤IMU噪声 */
-    if (!s_lpf_init) {
-        s_a_north = s_a_north_raw;
-        s_a_west  = s_a_west_raw;
-        s_lpf_init = true;
-    } else {
-        float a = 0.1f;
-        s_a_north += a * (s_a_north_raw - s_a_north);
-        s_a_west  += a * (s_a_west_raw  - s_a_west);
-    }
+    s_a_north = bw2_calc(&s_bw2_north,
+        (c * a_lev[0] - s * a_lev[1]) * KF_ACC_SCALE);
+    s_a_west  = bw2_calc(&s_bw2_west,
+        (s * a_lev[0] + c * a_lev[1]) * KF_ACC_SCALE);
 
     kf3_predict(&s_n, s_a_north, dt);
     kf3_predict(&s_w, s_a_west,  dt);

@@ -164,3 +164,11 @@
 #define TURN_GYRO_PID_KD         0.0f
 #define TURN_GYRO_PERIOD          1
 
+/* ================================================================
+ *  世界位置估计 — 视觉+IMU Kalman
+ * ================================================================ */
+#define WORLD_EST_ACC_BW2_FC     15.0f     /* 水平比力低通截止 (Hz) */
+#define WORLD_EST_R_DUAL         10.0f     /* 双路融合量测噪声 (cm²) */
+#define WORLD_EST_R_SINGLE       20.0f     /* 单路量测噪声 (cm²) */
+#define WORLD_EST_R_FALLBACK     25.0f     /* 无置信度兜底 (cm²) */
+
