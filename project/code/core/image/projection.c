@@ -6,31 +6,33 @@
  * ================================================================ */
 
 void leveling_matrix_from_quat(float M[9], const quat_t *q) {
-    /* 输入 q = body→world (姿态EKF输出); 取共轭 world→body 后消 roll/pitch
-     * M: body→level, level 系 Z∥world_Z, X/Y 保留 body 前向在水平面投影 */
-    float w = q->w, x = -q->x, y = -q->y, z = -q->z;
-    float A = w * y - z * x;
-    float B = w * x + z * y;
-    float C = x * x + y * y;
-    float denom = w * w + z * z;
+    /* q = body→world (NWU), M: body→level
+     * level 系: Z = world_Z, X = body前向在水平面的投影, Y = Z×X
+     * 几何: M = R_level→world^T · R_body→world */
+    float w = q->w, x = q->x, y = q->y, z = q->z;
 
-    if (denom < 1e-6f) {
-        M[0] = 1.0f; M[1] = 0.0f; M[2] = 0.0f;
-        M[3] = 0.0f; M[4] = 1.0f; M[5] = 0.0f;
-        M[6] = 0.0f; M[7] = 0.0f; M[8] = 1.0f;
-        return;
-    }
-    float inv_d = 1.0f / denom;
+    /* R_body→world (NWU standard) */
+    float R00 = 1.0f - 2.0f*(y*y + z*z);
+    float R01 = 2.0f*(x*y - w*z);
+    float R02 = 2.0f*(x*z + w*y);
+    float R10 = 2.0f*(x*y + w*z);
+    float R11 = 1.0f - 2.0f*(x*x + z*z);
+    float R12 = 2.0f*(y*z - w*x);
+    float R20 = 2.0f*(x*z - w*y);
+    float R21 = 2.0f*(y*z + w*x);
+    float R22 = 1.0f - 2.0f*(x*x + y*y);
 
-    M[0] = 1.0f - 2.0f * A * A * inv_d;
-    M[1] = 2.0f * B * A * inv_d;
-    M[2] = 2.0f * A;
-    M[3] = M[1];
-    M[4] = 1.0f - 2.0f * B * B * inv_d;
-    M[5] = -2.0f * B;
-    M[6] = -2.0f * A;
-    M[7] = 2.0f * B;
-    M[8] = 1.0f - 2.0f * C;
+    /* body前向水平投影归一化 → level X */
+    float fx = R00, fy = R10;
+    float fn = sqrtf(fx*fx + fy*fy);
+    if (fn < 1e-6f) { fx = 1.0f; fy = 0.0f; }
+    else            { fx /= fn; fy /= fn; }
+
+    /* M = [lx, ly, 0; -ly, lx, 0; 0, 0, 1] · R_body→world  (列主序) */
+    float lx = fx, ly = fy;
+    M[0] = lx*R00 + ly*R10;   M[3] = lx*R01 + ly*R11;   M[6] = lx*R02 + ly*R12;
+    M[1] =-ly*R00 + lx*R10;   M[4] =-ly*R01 + lx*R11;   M[7] =-ly*R02 + lx*R12;
+    M[2] = R20;                M[5] = R21;                M[8] = R22;
 }
 
 /* ================================================================

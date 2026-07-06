@@ -27,3 +27,6 @@ const cam_v_ground_t *perception_v_ground(uint8 ch);   /* ch=IMGB_CH_A/B */
 
 /* circle 数据 (ground系, 相对飞机投影, 最大 TRACKER_MAX_POINTS) */
 uint8 perception_circles_ground(uint8 ch, vec2f_t *out, uint8 max_n);
+
+/* 调试: 读取最后接收的原始视线数据 */
+const vision_ray_t *perception_raw_ray(uint8 ch);

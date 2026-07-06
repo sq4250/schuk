@@ -11,12 +11,31 @@
 static float R_c2b[2][9];    /* [ch][9] */
 static float p_cam[2][3];    /* [ch][3] */
 
-static void precompute_one(float th1, float d1, float al, float aa,
-                           float th2, float d2, float R[9], float p[3]) {
-    dh_camera_t cam = {th1, d1, al, aa, th2, d2};
-    float T[16];
-    dh_fk_camera(&cam, T);
-    dh_extract_Rp(T, R, p);
+static void precompute_one(float th1_deg, float d1, float al_deg, float a,
+                           float th2_deg, float d2, float R_c2b[9], float p[3]) {
+    /* DH: R_cam→body = RotZ(θ₁)·RotY(α)·RotZ(θ₂)  (直接就是cam→body!)
+     * 光轴方向 = R_cam→body·(0,0,1) = RotZ(θ₁)·RotY(α)第三列  (in body)
+     * p_cam_in_body = (a·cosθ₁, a·sinθ₁, d₁) + d₂·光轴方向 */
+    float t1 = th1_deg * DEG_TO_RAD_F, al = al_deg * DEG_TO_RAD_F, t2 = th2_deg * DEG_TO_RAD_F;
+    float ct1 = cosf(t1), st1 = sinf(t1);
+    float ca  = cosf(al),  sa  = sinf(al);
+    float ct2 = cosf(t2), st2 = sinf(t2);
+
+    /* A = RotY(α)·RotZ(θ₂) */
+    float a00 = ca*ct2, a01 = -ca*st2, a02 = sa;
+    float a10 = st2,    a11 = ct2,     a12 = 0.0f;
+    float a20 = -sa*ct2, a21 = sa*st2, a22 = ca;
+
+    /* R_c2b = RotZ(θ₁)·A (列主序: col_major[col*3+row]) */
+    R_c2b[0] = ct1*a00 - st1*a10;  R_c2b[3] = ct1*a01 - st1*a11;  R_c2b[6] = ct1*a02 - st1*a12;
+    R_c2b[1] = st1*a00 + ct1*a10;  R_c2b[4] = st1*a01 + ct1*a11;  R_c2b[7] = st1*a02 + ct1*a12;
+    R_c2b[2] = a20;                 R_c2b[5] = a21;                 R_c2b[8] = a22;
+
+    /* 光轴方向 in body + cam 位置 */
+    float ox = ct1*sa, oy = st1*sa, oz = ca;
+    p[0] = a*ct1 + d2*ox;
+    p[1] = a*st1 + d2*oy;
+    p[2] = d1    + d2*oz;
 }
 
 static void precompute_all(void) {
@@ -31,6 +50,7 @@ static void precompute_all(void) {
  * ═══════════════════════════════════════════════════════════════ */
 
 static cam_v_ground_t  s_v[2];      /* 两路 V ground */
+static vision_ray_t    s_raw[2];    /* 最后接收的原始视线数据 */
 static vec2f_t         s_circles[2][TRACKER_MAX_POINTS];
 static uint8           s_cir_n[2];
 
@@ -112,16 +132,17 @@ void perception_update(const float q[4], float height) {
     bool hb = imgb_poll(IMGB_CH_B, &rb);
 
     float h = height;
-    if (h < 10.0f) h = 10.0f;
+    if (h < 20.0f) h = 20.0f;
+    if (h > 300.0f) h = 300.0f;   /* 调试期钳位, 无TOF时防漂移 */
 
     quat_t qq = {q[0], q[1], q[2], q[3]};
     float M[9];
     leveling_matrix_from_quat(M, &qq);
 
-    if (ha) { project_one_ch(0, &ra, M, h); }
+    if (ha) { s_raw[0] = ra; project_one_ch(0, &ra, M, h); }
     else    { s_v[0].valid = false; s_cir_n[0] = 0; }
 
-    if (hb) { project_one_ch(1, &rb, M, h); }
+    if (hb) { s_raw[1] = rb; project_one_ch(1, &rb, M, h); }
     else    { s_v[1].valid = false; s_cir_n[1] = 0; }
 }
 
@@ -137,3 +158,5 @@ uint8 perception_circles_ground(uint8 ch, vec2f_t *out, uint8 max_n) {
     for (uint8 i = 0; i < n; i++) out[i] = s_circles[ch][i];
     return n;
 }
+
+const vision_ray_t *perception_raw_ray(uint8 ch) { return &s_raw[ch]; }

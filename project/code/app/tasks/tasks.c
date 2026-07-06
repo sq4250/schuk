@@ -23,7 +23,7 @@
 #include <stdio.h>
 
 volatile uint8 dbg_pending;
-char dbg_line[48];
+char dbg_line[96];
 
 static bool task_test(void);   /* 前向声明 */
 
@@ -74,10 +74,23 @@ void task_flight_control(void) {
         static uint16 tick;
         if (++tick >= 1000) {
             tick = 0;
+            const cam_v_ground_t *va = perception_v_ground(IMGB_CH_A);
+            const cam_v_ground_t *vb = perception_v_ground(IMGB_CH_B);
+            attitude_t *att = attitude_get();
+            const vision_ray_t *ra = perception_raw_ray(IMGB_CH_A);
+            const vision_ray_t *rb = perception_raw_ray(IMGB_CH_B);
             dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                                   "cam A:%s B:%s\r\n",
-                                   imgb_online(IMGB_CH_A) ? "online " : "offline",
-                                   imgb_online(IMGB_CH_B) ? "online " : "offline") > 0;
+                "R%+.0f P%+.0f h=%.0f "
+                "A:%c r(%+.3f,%+.3f) g(%+.0f,%+.0f)  "
+                "B:%c r(%+.3f,%+.3f) g(%+.0f,%+.0f)\r\n",
+                (double)att->roll, (double)att->pitch,
+                (double)vert_estimator_position(),
+                imgb_online(IMGB_CH_A) ? (va->valid ? 'V' : 'o') : 'X',
+                (double)ra->v_center.x, (double)ra->v_center.y,
+                (double)va->vc_fwd, (double)va->vc_left,
+                imgb_online(IMGB_CH_B) ? (vb->valid ? 'V' : 'o') : 'X',
+                (double)rb->v_center.x, (double)rb->v_center.y,
+                (double)vb->vc_fwd, (double)vb->vc_left) > 0;
         }
     }
 
@@ -88,6 +101,19 @@ void task_flight_control(void) {
         trn_sync_params();
         hgt_sync_params();
     }
+
+    /* ── 视觉管线 (不解锁也跑) ── */
+    {
+        attitude_t *att = attitude_get();
+        float gyro[3] = { imu.gyro_x, imu.gyro_y, imu.gyro_z };
+        yaw_est_predict(att->q, gyro);
+        {
+            float acc[3] = { imu.accel_x, imu.accel_y, imu.accel_z };
+            world_est_predict(LOOP_DT_1KHZ, att->q, acc);
+        }
+        perception_update(att->q, vert_estimator_position());
+    }
+    bearing_update();
 
     /* ── 测试 (独立于飞控, 不需要解锁) ── */
     if (task_test()) return;
@@ -102,17 +128,6 @@ void task_flight_control(void) {
         hgt_set(cmd.throttle);
     }
 
-    {
-        attitude_t *att = attitude_get();
-        float gyro[3] = { imu.gyro_x, imu.gyro_y, imu.gyro_z };
-        yaw_est_predict(att->q, gyro);
-        {
-            float acc[3] = { imu.accel_x, imu.accel_y, imu.accel_z };
-            world_est_predict(LOOP_DT_1KHZ, att->q, acc);
-        }
-        perception_update(att->q, vert_estimator_position());
-    }
-    bearing_update();
     mix_loop(&imu);
 }
 

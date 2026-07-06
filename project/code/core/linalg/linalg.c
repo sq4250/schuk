@@ -14,17 +14,17 @@ void linalg_rot_from_euler(float R[9], float r, float p, float y) {
 }
 
 void linalg_rot_apply(const float R[9], const float v[3], float out[3]) {
-    arm_matrix_instance_f32 mR, mV, mO;
-    arm_mat_init_f32(&mR, 3, 3, (float *)R);
-    arm_mat_init_f32(&mV, 3, 1, (float *)v);
-    arm_mat_init_f32(&mO, 3, 1, out);
-    arm_mat_mult_f32(&mR, &mV, &mO);
+    /* CMSIS 行主序→我们列主序: R_row=R_col^T, 直接用列主序手动乘 */
+    for (int i = 0; i < 3; i++)
+        out[i] = R[i]*v[0] + R[3+i]*v[1] + R[6+i]*v[2];
 }
 
 void linalg_mat_mul(const float A[9], const float B[9], float C[9]) {
+    /* CMSIS 行主序, 我们列主序: C_row = A_row·B_row = A_col^T·B_col^T = (B·A)_col^T
+     * 所以传入 (B,A) 才能得到 C = A·B */
     arm_matrix_instance_f32 mA, mB, mC;
-    arm_mat_init_f32(&mA, 3, 3, (float *)A);
-    arm_mat_init_f32(&mB, 3, 3, (float *)B);
+    arm_mat_init_f32(&mA, 3, 3, (float *)B);
+    arm_mat_init_f32(&mB, 3, 3, (float *)A);
     arm_mat_init_f32(&mC, 3, 3, C);
     arm_mat_mult_f32(&mA, &mB, &mC);
 }
@@ -100,18 +100,19 @@ void dh_fk_camera(const dh_camera_t *cam, float T_body_to_cam[16]) {
 }
 
 void dh_extract_Rp(const float T_body_to_cam[16],
-                   float R_body_to_cam[9], float p_cam_in_body[3]) {
-    /* R_body_to_cam = upper-left 3×3 (列主序) */
+                   float R_cam_to_body[9], float p_cam_in_body[3]) {
+    /* 从 T_body→cam 提取 R_body→cam (列主序 upper-left 3×3) */
+    float R_b2c[9];
     for (int i = 0; i < 9; i++) {
         int col = i / 3, row = i % 3;
-        R_body_to_cam[i] = T_body_to_cam[col*4 + row];
+        R_b2c[i] = T_body_to_cam[col*4 + row];
     }
 
-    float t[3] = { (float)T_body_to_cam[12], (float)T_body_to_cam[13], (float)T_body_to_cam[14] };
+    /* 转置得到 R_cam→body = R_body→cam^T */
+    linalg_mat_transpose(R_b2c, R_cam_to_body);
 
-    /* p_cam_in_body = -R_body_to_cam^T · t */
-    float Rt[9];
-    linalg_mat_transpose(R_body_to_cam, Rt);
+    /* p_cam_in_body = -R_cam→body · t */
+    float t[3] = { (float)T_body_to_cam[12], (float)T_body_to_cam[13], (float)T_body_to_cam[14] };
     float neg_t[3] = { -t[0], -t[1], -t[2] };
-    linalg_rot_apply(Rt, neg_t, p_cam_in_body);
+    linalg_rot_apply(R_cam_to_body, neg_t, p_cam_in_body);
 }

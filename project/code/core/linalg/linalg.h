@@ -50,7 +50,7 @@ typedef struct {
 void dh_fk_camera(const dh_camera_t *cam, float T_body_to_cam[16]);
 
 /* 从 T_body→cam 提取:
- *   R_body_to_cam[9]:  body系→cam系 旋转
+ *   R_cam_to_body[9]:  cam系→body系 旋转
  *   p_cam_in_body[3]:  cam sensor 在 body 系中的位置 (cm) */
 void dh_extract_Rp(const float T_body_to_cam[16],
-                   float R_body_to_cam[9], float p_cam_in_body[3]);
+                   float R_cam_to_body[9], float p_cam_in_body[3]);
