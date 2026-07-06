@@ -76,30 +76,19 @@ void task_flight_control(void) {
         if (++tick >= 10) {   /* 100Hz CSV */
             tick = 0;
             frame++;
-            const cam_v_ground_t *va = perception_v_ground(IMGB_CH_A);
-            const cam_v_ground_t *vb = perception_v_ground(IMGB_CH_B);
             attitude_t *att = attitude_get();
-            const vision_ray_t *ra = perception_raw_ray(IMGB_CH_A);
-            const vision_ray_t *rb = perception_raw_ray(IMGB_CH_B);
             float yaw  = yaw_est_get() * RAD_TO_DEG_F;
             float yaw_o = yaw_est_last_obs() * RAD_TO_DEG_F;
-            float wz   = yaw_est_wz();
             float alpha = bearing_v_alpha();
-            float pn = bearing_pos_n(), pw = bearing_pos_w();
+            float df = bearing_v_dir_fwd(), dl = bearing_v_dir_left();
+            float wz = yaw_est_wz();
             uint8 hv = bearing_has_v();
-            uint8 oa = imgb_online(IMGB_CH_A);
-            uint8 ob = imgb_online(IMGB_CH_B);
             dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                "%lu,%.2f,%.2f,%.2f,%.3f,%.1f,%.1f,%.1f,%.1f,%.1f,"
-                "%d,%.3f,%.3f,%.1f,%.1f,"
-                "%d,%.3f,%.3f,%.1f,%.1f,%d\r\n",
-                (unsigned long)frame, (double)yaw, (double)yaw_o, (double)alpha, (double)wz,
-                (double)pn, (double)pw, (double)att->roll, (double)att->pitch,
-                (double)vert_estimator_position(),
-                oa, (double)ra->v_center.x, (double)ra->v_center.y,
-                (double)va->vc_fwd, (double)va->vc_left,
-                ob, (double)rb->v_center.x, (double)rb->v_center.y,
-                (double)vb->vc_fwd, (double)vb->vc_left, hv) > 0;
+                "%lu,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f,%.1f,%.1f,%d\r\n",
+                (unsigned long)frame,
+                (double)yaw, (double)yaw_o, (double)alpha,
+                (double)df, (double)dl, (double)wz,
+                (double)att->roll, (double)att->pitch, hv) > 0;
         }
     }
 
