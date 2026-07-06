@@ -2,6 +2,7 @@
 #include "core/attitude/attitude.h"
 #include "app/gcs_comm/gcs_comm.h"
 #include "config.h"
+#include "utils/phys_const.h"
 #include <string.h>
 
 typedef struct {
@@ -52,15 +53,16 @@ void trn_reset(void) {
 void trn_loop(const imu_data_t *imu) {
     attitude_t *att = attitude_get();
 
+    float gz = imu->gyro_z * RAD_TO_DEG_F;  /* rad/s → °/s, PID 使用度 */
     if (++trn_ta >= t.ang.param.period || !t.ang.param.period) {
         trn_ta = 0;
-        t.fb_ang = att->yaw;
+        t.fb_ang = att->yaw * RAD_TO_DEG_F;  /* rad → ° */
         t.ref_rate = pid_run(&t.ang, t.ref_ang - t.fb_ang,
-                             bw2_calc(&t.bw2_ang_d, imu->gyro_z));
+                             bw2_calc(&t.bw2_ang_d, gz));
     }
     if (++trn_tr >= t.rate.param.period || !t.rate.param.period) {
         trn_tr = 0;
-        t.fb_rate = bw2_calc(&t.bw2_rate, imu->gyro_z);
+        t.fb_rate = bw2_calc(&t.bw2_rate, gz);
         float err = t.ref_rate - t.fb_rate;
         t.out = pid_run(&t.rate, err,
                         bw2_calc(&t.bw2_drate, err - t.rate.last_error));

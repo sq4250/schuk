@@ -3,6 +3,7 @@
 #include "core/world_estimator/world_estimator.h"
 #include "app/gcs_comm/gcs_comm.h"
 #include "config.h"
+#include "utils/phys_const.h"
 #include <string.h>
 
 enum { P_RATE=0, P_ANG=1, P_SPD=2, P_POS=3, N_LOOP=4 };
@@ -89,10 +90,10 @@ void bal_loop(const imu_data_t *imu) {
                                       bw2_calc(&b.bw2[i][4], raw));
         }
     }
-    /* ang + rate */
+    /* ang + rate (PID 使用度/°/s, 内部存储为弧度) */
     attitude_t *att = attitude_get();
-    float gyro[2] = {imu->gyro_y, imu->gyro_x}; /* pitch, roll */
-    float ang[2]  = {att->pitch, att->roll};
+    float gyro[2] = {imu->gyro_y * RAD_TO_DEG_F, imu->gyro_x * RAD_TO_DEG_F}; /* pitch, roll */
+    float ang[2]  = {att->pitch * RAD_TO_DEG_F, att->roll * RAD_TO_DEG_F};
 
     for (i = 0; i < 2; i++) {
         if (++bal_tick[i][P_ANG] >= b.pid[i][P_ANG].param.period || !b.pid[i][P_ANG].param.period) {

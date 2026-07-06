@@ -2,6 +2,7 @@
 #include "core/linalg/linalg.h"
 #include "utils/phys_const.h"
 #include "config.h"
+#include <math.h>
 
 typedef struct {
     const imu_driver_t *drv;
@@ -39,9 +40,9 @@ imu_data_t hal_imu_read(void) {
     int16 raw[6];
     s_imu.drv->read(&raw[0], &raw[3]);
 
-    float g[3] = { (float)raw[0]*s_imu.gyro_fac,
-                   (float)raw[1]*s_imu.gyro_fac,
-                   (float)raw[2]*s_imu.gyro_fac };
+    float g[3] = { (float)raw[0]*s_imu.gyro_fac * DEG_TO_RAD_F,
+                   (float)raw[1]*s_imu.gyro_fac * DEG_TO_RAD_F,
+                   (float)raw[2]*s_imu.gyro_fac * DEG_TO_RAD_F };
     float a[3] = { (float)raw[3]*s_imu.acc_fac,
                    (float)raw[4]*s_imu.acc_fac,
                    (float)raw[5]*s_imu.acc_fac };

@@ -90,7 +90,7 @@ void task_flight_control(void) {
                 (unsigned long)frame,
                 (double)yaw, (double)yaw_o, (double)alpha,
                 (double)df, (double)dl, (double)wz,
-                (double)att->roll, (double)att->pitch, hv) > 0;
+                (double)(att->roll * D), (double)(att->pitch * D), hv) > 0;
         }
     }
 

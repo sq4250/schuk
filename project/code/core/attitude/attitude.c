@@ -12,12 +12,12 @@ static uint8      s_hw_quat;
 static void q2e(const float *q, float *r, float *p, float *y)
 {
     float q0 = q[0], q1 = q[1], q2 = q[2], q3 = q[3];
-    *r = RAD_TO_DEG_F * atan2f(q0*q1 + q2*q3, 0.5f - q1*q1 - q2*q2);
+    *r = atan2f(q0*q1 + q2*q3, 0.5f - q1*q1 - q2*q2);
     float sp = 2.0f * (q0*q2 - q1*q3);
     if (sp >  1.0f) sp =  1.0f;
     if (sp < -1.0f) sp = -1.0f;
-    *p = RAD_TO_DEG_F * asinf(sp);   /* NWU: nose up = + */
-    *y = RAD_TO_DEG_F * atan2f(q1*q2 + q0*q3, 0.5f - q2*q2 - q3*q3);
+    *p = asinf(sp);   /* NWU: nose up = + */
+    *y = atan2f(q1*q2 + q0*q3, 0.5f - q2*q2 - q3*q3);
 }
 
 attitude_t *attitude_get(void)
@@ -56,9 +56,9 @@ void attitude_init(void)
     memcpy(s_ekf.q, s_att.q, sizeof(s_att.q));
     for (int i = 0; i < 4; i++) s_ekf.P[i*6+i] = 1.0f;
     if (n > 0) {
-        s_ekf.bias[0] = sum_gx / (float)n * DEG_TO_RAD_F;
-        s_ekf.bias[1] = sum_gy / (float)n * DEG_TO_RAD_F;
-        s_ekf.bias[2] = sum_gz / (float)n * DEG_TO_RAD_F;
+        s_ekf.bias[0] = sum_gx / (float)n;  /* hal_imu_read 已输出 rad/s */
+        s_ekf.bias[1] = sum_gy / (float)n;
+        s_ekf.bias[2] = sum_gz / (float)n;
     }
 }
 
@@ -72,9 +72,7 @@ void attitude_update(const imu_data_t *imu)
         }
     } else if (imu && imu->ok) {
         ekf_update(&s_ekf,
-                   imu->gyro_x * DEG_TO_RAD_F,
-                   imu->gyro_y * DEG_TO_RAD_F,
-                   imu->gyro_z * DEG_TO_RAD_F,
+                   imu->gyro_x, imu->gyro_y, imu->gyro_z,   /* rad/s */
                    imu->accel_x * GRAVITY_MSS,
                    imu->accel_y * GRAVITY_MSS,
                    imu->accel_z * GRAVITY_MSS);
