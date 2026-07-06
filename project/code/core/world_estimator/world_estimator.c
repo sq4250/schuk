@@ -39,6 +39,7 @@ typedef struct {
 
 static kf3_t s_n, s_w;
 static drone_world_state_t s_car;
+static float s_a_north, s_a_west;  /* 最近 world 水平加速度 (cm/s²) */
 static bool s_car_ok;
 
 void world_est_init(void) {
@@ -116,11 +117,11 @@ void world_est_predict(float dt, const float q[4], const float acc[3], float yaw
     linalg_rot_apply(M, acc, a_lev);            /* acc 在 level 系 (g) */
 
     float c = cosf(yaw), s = sinf(yaw);
-    float a_north = (c * a_lev[0] - s * a_lev[1]) * KF_ACC_SCALE;   /* cm/s² */
-    float a_west  = (s * a_lev[0] + c * a_lev[1]) * KF_ACC_SCALE;
+    s_a_north = (c * a_lev[0] - s * a_lev[1]) * KF_ACC_SCALE;   /* cm/s² */
+    s_a_west  = (s * a_lev[0] + c * a_lev[1]) * KF_ACC_SCALE;
 
-    kf3_predict(&s_n, a_north, dt);
-    kf3_predict(&s_w, a_west,  dt);
+    kf3_predict(&s_n, s_a_north, dt);
+    kf3_predict(&s_w, s_a_west,  dt);
 }
 
 void world_est_update_position(float north, float west, float R) {
@@ -152,3 +153,6 @@ const drone_world_state_t *world_est_get(void) {
     d.an    = s_n.b; d.aw    = s_w.b;
     return &d;
 }
+
+float world_est_acc_north(void) { return s_a_north; }
+float world_est_acc_west(void)  { return s_a_west;  }
