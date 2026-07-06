@@ -137,14 +137,8 @@ void world_est_predict(float dt, const float q[4], const float acc[3], float yaw
 void world_est_update_position(float north, float west, float R) {
     float yn = north - s_n.p, yw = west - s_w.p;
 
-    /* 启动期: 无条件接受前几帧, 快速收敛 */
-    if (s_startup > 0) {
-        s_startup--;
-    } else {
-        /* χ² 野值门控: 2D Mahalanobis > 9.21 → 拒绝 */
-        float d2 = yn*yn / (s_n.p00 + R) + yw*yw / (s_w.p00 + R);
-        if (d2 > KF_CHI2_99) return;
-    }
+    /* TODO: χ² 门控暂时关闭, 调试期全部接受 */
+    (void)s_startup;
 
     kf3_update_pos(&s_n, yn, R);
     kf3_update_pos(&s_w, yw, R);
