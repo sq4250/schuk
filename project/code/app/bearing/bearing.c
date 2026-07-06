@@ -78,7 +78,7 @@ void bearing_update(void) {
             dir_left = wa * va->dir_left + wb * vb->dir_left;
             /* 融合后等效置信度 → R 反比 */
             float cf = (ca + cb) * 0.5f;
-            pos_R = cf > 0.01f ? WORLD_EST_R_DUAL / cf : WORLD_EST_R_FALLBACK;
+            pos_R = WORLD_EST_R_DUAL / cf;
             has_v = true;
         } else {
             /* 不同位置 → 取置信度高的, 低的当误检 */
