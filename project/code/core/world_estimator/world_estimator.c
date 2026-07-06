@@ -39,9 +39,11 @@ typedef struct {
 
 static kf3_t s_n, s_w;
 static drone_world_state_t s_car;
-static float s_a_north, s_a_west;  /* 最近 world 水平加速度 (cm/s²) */
-static uint8 s_startup;            /* 启动期计数: 前几帧无条件接受观测 */
+static float s_a_north, s_a_west;  /* 滤波后世界水平加速度 (cm/s²) */
+static float s_a_north_raw, s_a_west_raw; /* 原始值 */
+static uint8 s_startup;
 static bool s_car_ok;
+static bool s_lpf_init;            /* LP filter 初始化标志 */
 
 void world_est_init(void) {
     memset(&s_n, 0, sizeof(s_n));
@@ -127,8 +129,19 @@ void world_est_predict(float dt, const float q[4], const float acc[3], float yaw
     linalg_rot_apply(M, acc, a_lev);            /* acc 在 level 系 (g) */
 
     float c = cosf(yaw), s = sinf(yaw);
-    s_a_north = (c * a_lev[0] - s * a_lev[1]) * KF_ACC_SCALE;   /* cm/s² */
-    s_a_west  = (s * a_lev[0] + c * a_lev[1]) * KF_ACC_SCALE;
+    s_a_north_raw = (c * a_lev[0] - s * a_lev[1]) * KF_ACC_SCALE;
+    s_a_west_raw  = (s * a_lev[0] + c * a_lev[1]) * KF_ACC_SCALE;
+
+    /* EMA 低通: α=0.1, τ≈10ms @1kHz, 滤IMU噪声 */
+    if (!s_lpf_init) {
+        s_a_north = s_a_north_raw;
+        s_a_west  = s_a_west_raw;
+        s_lpf_init = true;
+    } else {
+        float a = 0.1f;
+        s_a_north += a * (s_a_north_raw - s_a_north);
+        s_a_west  += a * (s_a_west_raw  - s_a_west);
+    }
 
     kf3_predict(&s_n, s_a_north, dt);
     kf3_predict(&s_w, s_a_west,  dt);
