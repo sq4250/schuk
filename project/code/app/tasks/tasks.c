@@ -76,27 +76,19 @@ void task_flight_control(void) {
         if (++tick >= 10) {   /* 100Hz CSV */
             tick = 0;
             frame++;
-            attitude_t *att = attitude_get();
             const drone_world_state_t *dw = world_est_get();
-            car_state_t car = car_get();
             float D = RAD_TO_DEG_F;
             float vgf = bearing_vc_fwd(), vgl = bearing_vc_left();
             float pon = bearing_pos_n(),  pow_ = bearing_pos_w();
             uint8 hv = bearing_has_v();
             dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                "%lu,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,"
-                "%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d\r\n",
+                "%lu,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d\r\n",
                 (unsigned long)frame,
                 (double)vgf, (double)vgl,
                 (double)pon, (double)pow_,
                 (double)dw->north, (double)dw->west,
-                (double)dw->vn, (double)dw->vw,
-                (double)car.pos_x, (double)car.pos_y,
                 (double)(yaw_est_get() * D),
-                (double)(yaw_est_last_obs() * D),
-                (double)(bearing_v_alpha() * D),
                 (double)vert_estimator_position(),
-                (double)(att->roll * D), (double)(att->pitch * D),
                 hv) > 0;
         }
     }
