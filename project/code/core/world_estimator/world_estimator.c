@@ -40,6 +40,7 @@ typedef struct {
 static kf3_t s_n, s_w;
 static drone_world_state_t s_car;
 static float s_a_north, s_a_west;  /* 最近 world 水平加速度 (cm/s²) */
+static uint8 s_startup;            /* 启动期计数: 前几帧无条件接受观测 */
 static bool s_car_ok;
 
 void world_est_init(void) {
@@ -48,6 +49,7 @@ void world_est_init(void) {
     s_n.p00 = s_w.p00 = KF_P0_POS;
     s_n.p11 = s_w.p11 = KF_P0_VEL;
     s_n.p22 = s_w.p22 = KF_P0_BIAS;
+    s_startup = 5;   /* 前5个观测无条件接受, 跳过χ²门控 */
     s_car_ok = false;
 }
 
@@ -67,19 +69,27 @@ static void kf3_predict(kf3_t *k, float a_meas, float dt) {
     float p00 = k->p00, p01 = k->p01, p02 = k->p02;
     float p11 = k->p11, p12 = k->p12, p22 = k->p22;
 
+    /* P = F·P·Fᵀ + Q,   F = [1, dt, -h; 0, 1, -dt; 0, 0, 1]
+     * M = F·P:  row₀=[a0,a1,a2], row₁=[b0,b1,b2], row₂=row₂ (P unchanged) */
     float a0 = p00 + dt * p01 - h * p02;
     float a1 = p01 + dt * p11 - h * p12;
     float a2 = p02 + dt * p12 - h * p22;
-    float b1 = p01 + dt * p02;
-    float b2 = p11 + dt * p12;
-    float b3 = p12 + dt * p22;
+    float b0 = p01 - dt * p02;
+    float b1 = p11 - dt * p12;
+    float b2 = p12 - dt * p22;
 
     float qv = KF_Q_ACC, qb = KF_Q_BIAS;
+    /* P₀₀ = a0 + dt·a1 - h·a2 + Q₀₀ */
     k->p00 = a0 + dt * a1 - h * a2 + qv * dt2 * dt * 0.33333334f + qb * h * h;
+    /* P₀₁ = a1 - dt·a2 + Q₀₁ (对称, P₁₀ 不单独算) */
     k->p01 = a1 - dt * a2 + qv * dt2 * 0.5f + qb * h * dt;
+    /* P₀₂ = a2 + Q₀₂ */
     k->p02 = a2 - qb * h;
-    k->p11 = b2 - dt * b3 + qv * dt + qb * dt2;
-    k->p12 = b3 - qb * dt;
+    /* P₁₁ = b1 - dt·b2 + Q₁₁ */
+    k->p11 = b1 - dt * b2 + qv * dt + qb * dt2;
+    /* P₁₂ = b2 + Q₁₂ (≈0, b2 含 -dt·p22) */
+    k->p12 = b2;
+    /* P₂₂ = P₂₂ + Q₂₂ (F 第三行=[0,0,1], 不旋转) */
     k->p22 = p22 + qb;
 }
 
@@ -125,10 +135,16 @@ void world_est_predict(float dt, const float q[4], const float acc[3], float yaw
 }
 
 void world_est_update_position(float north, float west, float R) {
-    /* χ² 野值门控: 2D Mahalanobis > 9.21 → 拒绝 */
     float yn = north - s_n.p, yw = west - s_w.p;
-    float d2 = yn*yn / (s_n.p00 + R) + yw*yw / (s_w.p00 + R);
-    if (d2 > KF_CHI2_99) return;
+
+    /* 启动期: 无条件接受前几帧, 快速收敛 */
+    if (s_startup > 0) {
+        s_startup--;
+    } else {
+        /* χ² 野值门控: 2D Mahalanobis > 9.21 → 拒绝 */
+        float d2 = yn*yn / (s_n.p00 + R) + yw*yw / (s_w.p00 + R);
+        if (d2 > KF_CHI2_99) return;
+    }
 
     kf3_update_pos(&s_n, yn, R);
     kf3_update_pos(&s_w, yw, R);
