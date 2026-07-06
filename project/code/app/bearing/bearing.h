@@ -7,7 +7,9 @@ void bearing_init(void);
 /* 每帧调用: 从 car + perception 计算航向观测, 输入 yaw_est */
 void bearing_update(void);
 
-/* 本帧直接观测值 (视觉原始, 未经 KF, 弧度/厘米) */
+/* 本帧直接观测值 (视觉原始, 未经 KF, rad/cm) */
+float bearing_vc_fwd(void);      /* V 中心 ground fwd (cm) */
+float bearing_vc_left(void);     /* V 中心 ground left (cm) */
 float bearing_yaw_obs(void);     /* V 航向观测 (rad) */
 float bearing_v_alpha(void);     /* V 在 ground 系中的角度 (rad) */
 float bearing_v_dir_fwd(void);   /* V 方向 fwd 分量 (ground, 归一化) */

@@ -36,7 +36,7 @@ static float wrap_pi(float a) {
 static const float V_YAW_OFF = V_YAW_OFFSET_DEG * (PI_F / 180.0f);
 
 /* 本帧直接观测值 */
-static float s_yaw_obs, s_alpha, s_dir_fwd, s_dir_left, s_pos_n, s_pos_w;
+static float s_yaw_obs, s_alpha, s_dir_fwd, s_dir_left, s_vc_fwd, s_vc_left, s_pos_n, s_pos_w;
 static uint8 s_has_v;
 
 void bearing_init(void) {
@@ -108,6 +108,7 @@ void bearing_update(void) {
     s_has_v = 0;
     if (has_v) {
         s_has_v = 1;
+        s_vc_fwd = vc_fwd; s_vc_left = vc_left;
         s_dir_fwd = dir_fwd; s_dir_left = dir_left;
 
         /* ── 航向观测 ── */
@@ -145,6 +146,8 @@ void bearing_update(void) {
 }
 
 /* ── 直接观测值 getter ── */
+float bearing_vc_fwd(void)     { return s_vc_fwd; }  /* cm */
+float bearing_vc_left(void)    { return s_vc_left; } /* cm */
 float bearing_yaw_obs(void)    { return s_yaw_obs; }  /* rad */
 float bearing_v_alpha(void)    { return s_alpha; }    /* rad */
 float bearing_v_dir_fwd(void)  { return s_dir_fwd; }
