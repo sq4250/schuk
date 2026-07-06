@@ -126,9 +126,16 @@ void bearing_update(void) {
         world_est_update_position(s_pos_n, s_pos_w, pos_R);
     }
 
-    /* ── 目标点: 双路 circles → world → tracker ── */
-    const drone_world_state_t *dw = world_est_get();
-    float dn = dw->north, dw_west = dw->west;
+    /* ── 目标点: 双路 circles → world → tracker ──
+     * 有V时用当帧直接测量(无KF延迟), 无V时用KF滤波位置兜底 */
+    float dn, dw_west;
+    if (has_v) {
+        dn = s_pos_n;        /* 直接测量: car − V_world, 当帧 */
+        dw_west = s_pos_w;
+    } else {
+        const drone_world_state_t *dw = world_est_get();
+        dn = dw->north; dw_west = dw->west;
+    }
     vec2f_t wc[TRACKER_MAX_POINTS * 2];
     uint8   total = 0;
     for (uint8 ch = 0; ch < 2; ch++) {
