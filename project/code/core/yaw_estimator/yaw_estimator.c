@@ -11,6 +11,7 @@
 
 static float yaw_est_world;
 static float yaw_last_obs;
+static float s_wz;
 static float P;
 static bool  ready;
 static bool  has_obs;
@@ -37,6 +38,7 @@ void yaw_est_predict(const float q[4], const float g[3]) {
     float R22 = 1.0f - 2.0f * (q1 * q1 + q2 * q2);
 
     float wz = R20 * g[0] + R21 * g[1] + R22 * g[2];
+    s_wz = wz;
 
     if (!ready) {
         ready = true;
@@ -68,4 +70,5 @@ void yaw_est_correct(float yaw_obs) {
 
 float yaw_est_get(void)      { return yaw_est_world; }
 float yaw_est_last_obs(void) { return yaw_last_obs; }
+float yaw_est_wz(void)       { return s_wz; }
 uint8 yaw_est_has_obs(void)  { return has_obs; }

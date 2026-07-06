@@ -21,4 +21,5 @@ void  yaw_est_correct(float yaw_obs);
 
 float yaw_est_get(void);
 float yaw_est_last_obs(void);
+float yaw_est_wz(void);        /* world-Z 角速度 (rad/s) */
 uint8 yaw_est_has_obs(void);

@@ -72,8 +72,10 @@ void task_flight_control(void) {
     vert_estimator_tick();
     {
         static uint16 tick;
-        if (++tick >= 1000) {
+        static uint32 frame;
+        if (++tick >= 10) {   /* 100Hz CSV */
             tick = 0;
+            frame++;
             const cam_v_ground_t *va = perception_v_ground(IMGB_CH_A);
             const cam_v_ground_t *vb = perception_v_ground(IMGB_CH_B);
             attitude_t *att = attitude_get();
@@ -81,24 +83,23 @@ void task_flight_control(void) {
             const vision_ray_t *rb = perception_raw_ray(IMGB_CH_B);
             float yaw  = yaw_est_get() * RAD_TO_DEG_F;
             float yaw_o = yaw_est_last_obs() * RAD_TO_DEG_F;
+            float wz   = yaw_est_wz();
             float alpha = bearing_v_alpha();
             float pn = bearing_pos_n(), pw = bearing_pos_w();
             uint8 hv = bearing_has_v();
+            uint8 oa = imgb_online(IMGB_CH_A);
+            uint8 ob = imgb_online(IMGB_CH_B);
             dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                "Y%+.0f(%+.0f) a%+.0f p(%+.0f,%+.0f)%c "
-                "R%+.0f P%+.0f h=%.0f "
-                "A:%c r(%+.2f,%+.2f) g(%+.0f,%+.0f)  "
-                "B:%c r(%+.2f,%+.2f) g(%+.0f,%+.0f)\r\n",
-                (double)yaw, (double)yaw_o,
-                (double)alpha, (double)pn, (double)pw, hv ? 'V' : '.',
-                (double)att->roll, (double)att->pitch,
+                "%lu,%.2f,%.2f,%.2f,%.3f,%.1f,%.1f,%.1f,%.1f,%.1f,"
+                "%d,%.3f,%.3f,%.1f,%.1f,"
+                "%d,%.3f,%.3f,%.1f,%.1f,%d\r\n",
+                (unsigned long)frame, (double)yaw, (double)yaw_o, (double)alpha, (double)wz,
+                (double)pn, (double)pw, (double)att->roll, (double)att->pitch,
                 (double)vert_estimator_position(),
-                imgb_online(IMGB_CH_A) ? (va->valid ? 'V' : 'o') : 'X',
-                (double)ra->v_center.x, (double)ra->v_center.y,
+                oa, (double)ra->v_center.x, (double)ra->v_center.y,
                 (double)va->vc_fwd, (double)va->vc_left,
-                imgb_online(IMGB_CH_B) ? (vb->valid ? 'V' : 'o') : 'X',
-                (double)rb->v_center.x, (double)rb->v_center.y,
-                (double)vb->vc_fwd, (double)vb->vc_left) > 0;
+                ob, (double)rb->v_center.x, (double)rb->v_center.y,
+                (double)vb->vc_fwd, (double)vb->vc_left, hv) > 0;
         }
     }
 
