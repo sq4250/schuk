@@ -3,7 +3,7 @@
 #include "zf_common_typedef.h"
 
 extern volatile uint8 dbg_pending;
-extern char dbg_line[96];
+extern char dbg_line[128];
 
 void tasks_init(void);
 void task_flight_control(void);   /* 1kHz ISR: 姿态/估计/感知/控制 */

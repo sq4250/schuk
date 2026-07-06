@@ -20,3 +20,5 @@ void yaw_est_predict(const float q[4], const float g[3]);
 void  yaw_est_correct(float yaw_obs);
 
 float yaw_est_get(void);
+float yaw_est_last_obs(void);
+uint8 yaw_est_has_obs(void);

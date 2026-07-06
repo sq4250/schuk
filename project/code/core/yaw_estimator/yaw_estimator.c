@@ -10,8 +10,10 @@
 #define YAW_K_MIN   0.20f      /* K 下限: 每观测至少 20% 权重 */
 
 static float yaw_est_world;
+static float yaw_last_obs;
 static float P;
 static bool  ready;
+static bool  has_obs;
 
 static float wrap_pi(float a) {
     while (a >  PI_F) a -= 2.0f * PI_F;
@@ -59,6 +61,11 @@ void yaw_est_correct(float yaw_obs) {
     yaw_est_world = wrap_pi(yaw_est_world + K * y);
     P = (1.0f - K) * P;
     if (P < YAW_P_MIN) P = YAW_P_MIN;
+
+    yaw_last_obs = yaw_obs;
+    has_obs = true;
 }
 
-float yaw_est_get(void) { return yaw_est_world; }
+float yaw_est_get(void)      { return yaw_est_world; }
+float yaw_est_last_obs(void) { return yaw_last_obs; }
+uint8 yaw_est_has_obs(void)  { return has_obs; }

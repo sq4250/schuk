@@ -23,7 +23,7 @@
 #include <stdio.h>
 
 volatile uint8 dbg_pending;
-char dbg_line[96];
+char dbg_line[128];
 
 static bool task_test(void);   /* 前向声明 */
 
@@ -79,10 +79,13 @@ void task_flight_control(void) {
             attitude_t *att = attitude_get();
             const vision_ray_t *ra = perception_raw_ray(IMGB_CH_A);
             const vision_ray_t *rb = perception_raw_ray(IMGB_CH_B);
+            float yaw = yaw_est_get() * RAD_TO_DEG_F;
+            float yaw_o = yaw_est_last_obs() * RAD_TO_DEG_F;
             dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                "R%+.0f P%+.0f h=%.0f "
-                "A:%c r(%+.3f,%+.3f) g(%+.0f,%+.0f)  "
-                "B:%c r(%+.3f,%+.3f) g(%+.0f,%+.0f)\r\n",
+                "Y%+.0f(%+.0f) R%+.0f P%+.0f h=%.0f "
+                "A:%c r(%+.2f,%+.2f) g(%+.0f,%+.0f)  "
+                "B:%c r(%+.2f,%+.2f) g(%+.0f,%+.0f)\r\n",
+                (double)yaw, (double)yaw_o,
                 (double)att->roll, (double)att->pitch,
                 (double)vert_estimator_position(),
                 imgb_online(IMGB_CH_A) ? (va->valid ? 'V' : 'o') : 'X',
