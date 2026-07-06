@@ -23,11 +23,11 @@
  *      [0  0    1   ]         [ 0   ]
  * ═══════════════════════════════════════════════════════════════ */
 
-#define KF_Q_ACC   500.0f    /* 加速度过程噪声 (cm²/s³) */
-#define KF_Q_BIAS  1.0f      /* 偏置随机游走 (cm²/s⁴) */
-#define KF_P0_POS  100.0f    /* 初始位置方差 */
-#define KF_P0_VEL  500.0f    /* 初始速度方差 */
-#define KF_P0_BIAS 100.0f    /* 初始偏置方差 */
+#define KF_Q_ACC   100.0f    /* 加速度过程噪声 (cm²/s³), 参照vert_est */
+#define KF_Q_BIAS  0.1f      /* 偏置随机游走 (cm²/s⁴) */
+#define KF_P0_POS  40000.0f  /* 初始位置方差 (σ=200cm, 冷启动未知位置) */
+#define KF_P0_VEL  400.0f    /* 初始速度方差 (σ=20cm/s) */
+#define KF_P0_BIAS 25.0f     /* 初始偏置方差 (σ=5cm/s²) */
 #define KF_P_MIN   1e-3f     /* 协方差下限 */
 #define KF_CHI2_99  9.210f   /* χ²(2) 99% 门限, 野值剔除 */
 #define KF_ACC_SCALE (GRAVITY_MSS * 100.0f) /* g → cm/s² (979.36) */

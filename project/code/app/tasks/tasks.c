@@ -76,16 +76,20 @@ void task_flight_control(void) {
         if (++tick >= 10) {   /* 100Hz CSV */
             tick = 0;
             frame++;
+            const drone_world_state_t *dw = world_est_get();
             float D = RAD_TO_DEG_F;
             float vgf = bearing_vc_fwd(), vgl = bearing_vc_left();
             float pon = bearing_pos_n(),  pow_ = bearing_pos_w();
             float an  = world_est_acc_north(), aw = world_est_acc_west();
             uint8 hv = bearing_has_v();
             dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                "%lu,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d\r\n",
+                "%lu,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,"
+                "%.2f,%.2f,%.2f,%.2f,%d\r\n",
                 (unsigned long)frame,
                 (double)vgf, (double)vgl,
                 (double)pon, (double)pow_,
+                (double)dw->north, (double)dw->west,
+                (double)dw->vn, (double)dw->vw,
                 (double)an, (double)aw,
                 (double)(yaw_est_get() * D),
                 (double)vert_estimator_position(),
