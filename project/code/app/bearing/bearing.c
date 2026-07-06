@@ -35,6 +35,10 @@ static float wrap_pi(float a) {
 
 static const float V_YAW_OFF = V_YAW_OFFSET_DEG * (PI_F / 180.0f);
 
+/* 本帧直接观测值 */
+static float s_yaw_obs, s_alpha, s_pos_n, s_pos_w;
+static uint8 s_has_v;
+
 void bearing_init(void) {
     yaw_est_init();
     world_est_init();
@@ -101,17 +105,23 @@ void bearing_update(void) {
 
     float yaw = yaw_est_get();  /* 本帧航向, 位置观测和 circles 共用 */
 
+    s_has_v = 0;
     if (has_v) {
+        s_has_v = 1;
+
         /* ── 航向观测 ── */
+        s_alpha = atan2f(dir_left, dir_fwd);
         if (fabsf(dir_fwd) > 1e-6f || fabsf(dir_left) > 1e-6f) {
-            float alpha = atan2f(dir_left, dir_fwd);
-            yaw_est_correct(wrap_pi(car.yaw + V_YAW_OFF - alpha));
+            s_yaw_obs = wrap_pi(car.yaw + V_YAW_OFF - s_alpha);
+            yaw_est_correct(s_yaw_obs);
         }
 
         /* ── 位置观测 ── */
         float vn, vw;
         ground_to_world(&vn, &vw, vc_fwd, vc_left, yaw);
-        world_est_update_position(car.pos_x - vn, car.pos_y - vw, pos_R);
+        s_pos_n = car.pos_x - vn;
+        s_pos_w = car.pos_y - vw;
+        world_est_update_position(s_pos_n, s_pos_w, pos_R);
     }
 
     /* ── 目标点: 双路 circles → world → tracker ── */
@@ -132,3 +142,10 @@ void bearing_update(void) {
     }
     tracker_update(wc, total);
 }
+
+/* ── 直接观测值 getter ── */
+float bearing_yaw_obs(void) { return s_yaw_obs * RAD_TO_DEG_F; }
+float bearing_v_alpha(void) { return s_alpha * RAD_TO_DEG_F; }
+float bearing_pos_n(void)    { return s_pos_n; }
+float bearing_pos_w(void)    { return s_pos_w; }
+uint8 bearing_has_v(void)    { return s_has_v; }

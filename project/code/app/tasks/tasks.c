@@ -79,13 +79,18 @@ void task_flight_control(void) {
             attitude_t *att = attitude_get();
             const vision_ray_t *ra = perception_raw_ray(IMGB_CH_A);
             const vision_ray_t *rb = perception_raw_ray(IMGB_CH_B);
-            float yaw = yaw_est_get() * RAD_TO_DEG_F;
+            float yaw  = yaw_est_get() * RAD_TO_DEG_F;
             float yaw_o = yaw_est_last_obs() * RAD_TO_DEG_F;
+            float alpha = bearing_v_alpha();
+            float pn = bearing_pos_n(), pw = bearing_pos_w();
+            uint8 hv = bearing_has_v();
             dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                "Y%+.0f(%+.0f) R%+.0f P%+.0f h=%.0f "
+                "Y%+.0f(%+.0f) a%+.0f p(%+.0f,%+.0f)%c "
+                "R%+.0f P%+.0f h=%.0f "
                 "A:%c r(%+.2f,%+.2f) g(%+.0f,%+.0f)  "
                 "B:%c r(%+.2f,%+.2f) g(%+.0f,%+.0f)\r\n",
                 (double)yaw, (double)yaw_o,
+                (double)alpha, (double)pn, (double)pw, hv ? 'V' : '.',
                 (double)att->roll, (double)att->pitch,
                 (double)vert_estimator_position(),
                 imgb_online(IMGB_CH_A) ? (va->valid ? 'V' : 'o') : 'X',
