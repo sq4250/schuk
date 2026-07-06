@@ -1,4 +1,5 @@
 #include "world_estimator.h"
+#include "utils/phys_const.h"
 #include <string.h>
 
 /* ═══════════════════════════════════════════════════════════════
@@ -26,7 +27,7 @@
 #define KF_P0_BIAS 100.0f    /* 初始偏置方差 */
 #define KF_P_MIN   1e-3f     /* 协方差下限 */
 #define KF_CHI2_99  9.210f   /* χ²(2) 99% 门限, 野值剔除 */
-#define KF_ACC_SCALE 1000.0f /* IMU g → cm/s² */
+#define KF_ACC_SCALE (GRAVITY_MSS * 100.0f) /* g → cm/s² (979.36) */
 
 typedef struct {
     float p, v, b;

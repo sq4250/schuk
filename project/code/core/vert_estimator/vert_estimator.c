@@ -17,8 +17,8 @@
 #define KF_P0_POS    100.0f    /* 初始位置方差 */
 #define KF_P0_VEL    100.0f    /* 初始速度方差 */
 #define KF_P0_BIAS   100.0f    /* 初始偏置方差 (σ=10cm/s², 覆盖~0.01g 偏置) */
-#define KF_ACCEL_SCALE  1000.0f
-#define KF_GRAVITY      (1.0f * KF_ACCEL_SCALE)
+#define KF_ACCEL_SCALE  (GRAVITY_MSS * 100.0f)   /* g → cm/s² */
+#define KF_GRAVITY      (GRAVITY_MSS * 100.0f)
 #define KF_CHI2_99   6.635f
 
 typedef struct {
