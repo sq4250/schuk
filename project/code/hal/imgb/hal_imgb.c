@@ -15,6 +15,7 @@ typedef struct {
     vision_ray_t det;
     uint32 seq;
     bool   fresh, online;
+    bool   pong_recv;      /* 上次查询后是否收到过 PONG */
 } imgb_ch_t;
 
 static imgb_ch_t s_ch[2];
@@ -85,7 +86,10 @@ static void feed(imgb_ch_t *c, uint8 byte) {
             if (x == c->rx[c->need - 1]) {
                 uint8 cmd = c->rx[2], len = c->rx[3], *pay = &c->rx[4];
                 switch (cmd) {
-                case IMG_CMD_PONG: c->online = true; break;
+                case IMG_CMD_PONG:
+                    c->online    = true;
+                    c->pong_recv = true;
+                    break;
                 case IMG_CMD_RESULT: {
                     vision_ray_t d;
                     if (decode_result(pay, len, &d)) {
@@ -140,7 +144,13 @@ bool imgb_poll(uint8 ch, vision_ray_t *out) {
     return true;
 }
 
-bool imgb_online(uint8 ch) { return (ch <= 1) && s_ch[ch].online; }
+bool imgb_online(uint8 ch) {
+    if (ch > 1) return false;
+    send_frame(s_ch[ch].uart_ch, IMG_CMD_PING, NULL, 0);
+    bool ok = s_ch[ch].pong_recv;
+    s_ch[ch].pong_recv = false;
+    return ok;
+}
 
 void imgb_start(uint8 ch) { if (ch <= 1) send_frame(s_ch[ch].uart_ch, IMG_CMD_START, NULL, 0); }
 void imgb_stop(uint8 ch)  { if (ch <= 1) send_frame(s_ch[ch].uart_ch, IMG_CMD_STOP,  NULL, 0); }

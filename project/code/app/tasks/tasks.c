@@ -71,14 +71,13 @@ void task_flight_control(void) {
 
     vert_estimator_tick();
     {
-        static uint8 div;
-        if (++div >= 20) {
-            div = 0;
-            attitude_t *att = attitude_get();
+        static uint16 tick;
+        if (++tick >= 1000) {
+            tick = 0;
             dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                                   "kp=%.3f ki=%.3f kd=%.3f po=%+.2f ro=%+.2f\r\n",
-                                   (double)gcs_param[PID_BAL_GYRO_KP], (double)gcs_param[PID_BAL_GYRO_KI], (double)gcs_param[PID_BAL_GYRO_KD],
-                                   (double)bal_pitch(), (double)bal_roll()) > 0;
+                                   "cam A:%s B:%s\r\n",
+                                   imgb_online(IMGB_CH_A) ? "online " : "offline",
+                                   imgb_online(IMGB_CH_B) ? "online " : "offline") > 0;
         }
     }
 
