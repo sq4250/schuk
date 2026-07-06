@@ -108,7 +108,7 @@ void task_flight_control(void) {
         yaw_est_predict(att->q, gyro);
         {
             float acc[3] = { imu.accel_x, imu.accel_y, imu.accel_z };
-            world_est_predict(LOOP_DT_1KHZ, att->q, acc);
+            world_est_predict(LOOP_DT_1KHZ, att->q, acc, yaw_est_get());
         }
         perception_update(att->q, vert_estimator_position());
     }

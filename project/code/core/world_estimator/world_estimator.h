@@ -14,9 +14,9 @@
 
 void world_est_init(void);
 
-/* 预测步 (1kHz): q[4]=姿态四元数, acc[3]=机体加速度 (g 单位)
- *   自动计算 world 系水平分量, 减 bias, 积分 pos/vel */
-void world_est_predict(float dt, const float q[4], const float acc[3]);
+/* 预测步 (1kHz): q[4]=姿态(仅取roll/pitch), acc[3]=机体加速度 (g),
+ *   yaw=航向估计(rad).  先leveling去roll/pitch, 再yaw转world, 减bias积分 */
+void world_est_predict(float dt, const float q[4], const float acc[3], float yaw);
 
 /* 位置修正: 视觉观测 (north, west, cm), R=量测噪声方差 (cm²) */
 void world_est_update_position(float north, float west, float R);

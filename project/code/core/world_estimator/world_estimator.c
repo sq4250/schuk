@@ -1,5 +1,8 @@
 #include "world_estimator.h"
 #include "utils/phys_const.h"
+#include "core/linalg/linalg.h"
+#include "core/image/projection.h"
+#include <math.h>
 #include <string.h>
 
 /* ═══════════════════════════════════════════════════════════════
@@ -102,18 +105,19 @@ static void kf3_update_pos(kf3_t *k, float y, float R) {
     if (k->p11 < KF_P_MIN) k->p11 = KF_P_MIN;
 }
 
-void world_est_predict(float dt, const float q[4], const float acc[3]) {
-    /* IMU body acc → world 水平分量 (NWU, g 单位) */
-    float q0 = q[0], q1 = q[1], q2 = q[2], q3 = q[3];
-    float R00 = 1.0f - 2.0f * (q2*q2 + q3*q3);
-    float R01 = 2.0f * (q1*q2 - q0*q3);
-    float R02 = 2.0f * (q1*q3 + q0*q2);
-    float R10 = 2.0f * (q1*q2 + q0*q3);
-    float R11 = 1.0f - 2.0f * (q1*q1 + q3*q3);
-    float R12 = 2.0f * (q2*q3 - q0*q1);
+void world_est_predict(float dt, const float q[4], const float acc[3], float yaw) {
+    /* 先 leveling (去 roll/pitch, M 不依赖yaw) 再 yaw_est 转 world
+     * 避免 att->q 的漂移 yaw 污染水平加速度方向 */
+    quat_t qq = { q[0], q[1], q[2], q[3] };
+    float M[9];
+    leveling_matrix_from_quat(M, &qq);          /* body → level */
 
-    float a_north = (R00*acc[0] + R01*acc[1] + R02*acc[2]) * KF_ACC_SCALE;
-    float a_west  = (R10*acc[0] + R11*acc[1] + R12*acc[2]) * KF_ACC_SCALE;
+    float a_lev[3];
+    linalg_rot_apply(M, acc, a_lev);            /* acc 在 level 系 (g) */
+
+    float c = cosf(yaw), s = sinf(yaw);
+    float a_north = (c * a_lev[0] - s * a_lev[1]) * KF_ACC_SCALE;   /* cm/s² */
+    float a_west  = (s * a_lev[0] + c * a_lev[1]) * KF_ACC_SCALE;
 
     kf3_predict(&s_n, a_north, dt);
     kf3_predict(&s_w, a_west,  dt);
