@@ -84,8 +84,8 @@ void task_flight_control(void) {
             float pon = bearing_pos_n(),  pow_ = bearing_pos_w();
             uint8 hv = bearing_has_v();
             dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                "%lu,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,"
-                "%.1f,%.1f,%.2f,%.2f,%.1f,%.1f,%.1f,%d\r\n",
+                "%lu,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,"
+                "%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d\r\n",
                 (unsigned long)frame,
                 (double)vgf, (double)vgl,
                 (double)pon, (double)pow_,
