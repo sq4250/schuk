@@ -145,8 +145,8 @@ void bearing_update(void) {
 }
 
 /* ── 直接观测值 getter ── */
-float bearing_yaw_obs(void)    { return s_yaw_obs * RAD_TO_DEG_F; }
-float bearing_v_alpha(void)    { return s_alpha * RAD_TO_DEG_F; }
+float bearing_yaw_obs(void)    { return s_yaw_obs; }  /* rad */
+float bearing_v_alpha(void)    { return s_alpha; }    /* rad */
 float bearing_v_dir_fwd(void)  { return s_dir_fwd; }
 float bearing_v_dir_left(void) { return s_dir_left; }
 float bearing_pos_n(void)       { return s_pos_n; }

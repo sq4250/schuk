@@ -77,14 +77,16 @@ void task_flight_control(void) {
             tick = 0;
             frame++;
             attitude_t *att = attitude_get();
-            float yaw  = yaw_est_get() * RAD_TO_DEG_F;
-            float yaw_o = yaw_est_last_obs() * RAD_TO_DEG_F;
-            float alpha = bearing_v_alpha();
-            float df = bearing_v_dir_fwd(), dl = bearing_v_dir_left();
-            float wz = yaw_est_wz();
+            float D = RAD_TO_DEG_F;   /* rad→° 统一在此 */
+            float yaw  = yaw_est_get()      * D;
+            float yaw_o = yaw_est_last_obs() * D;
+            float alpha = bearing_v_alpha()  * D;
+            float wz   = yaw_est_wz()        * D;   /* rad/s → °/s */
+            float df = bearing_v_dir_fwd();
+            float dl = bearing_v_dir_left();
             uint8 hv = bearing_has_v();
             dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                "%lu,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f,%.1f,%.1f,%d\r\n",
+                "%lu,%.2f,%.2f,%.2f,%.3f,%.3f,%.1f,%.1f,%.1f,%d\r\n",
                 (unsigned long)frame,
                 (double)yaw, (double)yaw_o, (double)alpha,
                 (double)df, (double)dl, (double)wz,
