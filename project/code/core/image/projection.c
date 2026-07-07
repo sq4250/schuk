@@ -1,82 +1,88 @@
 #include "projection.h"
-#include "core/linalg/linalg.h"
-#include "utils/phys_const.h"
-#include "config.h"
 #include <math.h>
 
 /* ================================================================
- *  坐标系约定 (全项目统一 NWU)
- *
- *  图像:   pixel_x 列(→), pixel_y 行(↓)
- *  机体:   X 前, Y 左, Z 上
- *  ground: X 前(forward), Y 左(left), cm
- *  世界:   X 北(north), Y 西(west), cm
- *
- *  相机理想安装: 镜头沿 -Z 俯拍, 图像上=机体前(+X), 图像右=机体左(+Y)
- *  实际安装角在 config.h 中 CAM_MOUNT_PITCH/ROLL/YAW_DEG 可调
+ *  水平化矩阵: 消 roll/pitch, 保留 yaw
  * ================================================================ */
 
 void leveling_matrix_from_quat(float M[9], const quat_t *q) {
-    float w = q->w, x = -q->x, y = -q->y, z = -q->z;
-    float A = w * y - z * x;
-    float B = w * x + z * y;
-    float C = x * x + y * y;
-    float denom = w * w + z * z;
+    /* q = body→world (NWU), M: body→level
+     * level 系: Z = world_Z, X = body前向在水平面的投影, Y = Z×X
+     * 几何: M = R_level→world^T · R_body→world */
+    float w = q->w, x = q->x, y = q->y, z = q->z;
 
-    if (denom < 1e-6f) {
-        M[0] = 1.0f; M[1] = 0.0f; M[2] = 0.0f;
-        M[3] = 0.0f; M[4] = 1.0f; M[5] = 0.0f;
-        M[6] = 0.0f; M[7] = 0.0f; M[8] = 1.0f;
-        return;
-    }
-    float inv_d = 1.0f / denom;
+    /* R_body→world (NWU standard) */
+    float R00 = 1.0f - 2.0f*(y*y + z*z);
+    float R01 = 2.0f*(x*y - w*z);
+    float R02 = 2.0f*(x*z + w*y);
+    float R10 = 2.0f*(x*y + w*z);
+    float R11 = 1.0f - 2.0f*(x*x + z*z);
+    float R12 = 2.0f*(y*z - w*x);
+    float R20 = 2.0f*(x*z - w*y);
+    float R21 = 2.0f*(y*z + w*x);
+    float R22 = 1.0f - 2.0f*(x*x + y*y);
 
-    M[0] = 1.0f - 2.0f * A * A * inv_d;
-    M[1] = 2.0f * B * A * inv_d;
-    M[2] = 2.0f * A;
-    M[3] = M[1];
-    M[4] = 1.0f - 2.0f * B * B * inv_d;
-    M[5] = -2.0f * B;
-    M[6] = -2.0f * A;
-    M[7] = 2.0f * B;
-    M[8] = 1.0f - 2.0f * C;
+    /* body前向水平投影归一化 → level X */
+    float fx = R00, fy = R10;
+    float fn = sqrtf(fx*fx + fy*fy);
+    if (fn < 1e-6f) { fx = 1.0f; fy = 0.0f; }
+    else            { fx /= fn; fy /= fn; }
+
+    /* M = [lx, ly, 0; -ly, lx, 0; 0, 0, 1] · R_body→world  (列主序) */
+    float lx = fx, ly = fy;
+    M[0] = lx*R00 + ly*R10;   M[3] = lx*R01 + ly*R11;   M[6] = lx*R02 + ly*R12;
+    M[1] =-ly*R00 + lx*R10;   M[4] =-ly*R01 + lx*R11;   M[7] =-ly*R02 + lx*R12;
+    M[2] = R20;                M[5] = R21;                M[8] = R22;
 }
 
-void pixel_to_ground(float out_cm[2], const float M[9], float px, float py, float h) {
-    /* 图像→相机理想系: 右=左(+Y), 上=前(+X) */
-    float img_right =  px;
-    float img_up    = -py;
+/* ================================================================
+ *  3×3 列主序 MV: out = M · v
+ * ================================================================ */
 
-    float r = sqrtf(img_right * img_right + img_up * img_up);
-
-    float rx_cam, ry_cam, rz_cam;
-    if (r < 1e-6f) {
-        rx_cam = 0.0f; ry_cam = 0.0f; rz_cam = 1.0f;
-    } else {
-        float rad     = CAM_K_DEG_PER_PIX * r * DEG_TO_RAD_F;
-        float sin_ang = sinf(rad);
-        float inv_r   = 1.0f / r;
-        rx_cam = -sin_ang * img_up    * inv_r;   /* 图像上→前 */
-        ry_cam =  sin_ang * img_right * inv_r;   /* 图像右→左 */
-        rz_cam = -cosf(rad);                      /* 朝下 */
+static void mat3_mv(const float M[9], const float v[3], float out[3]) {
+    for (int i = 0; i < 3; i++) {
+        out[i] = M[i] * v[0] + M[3+i] * v[1] + M[6+i] * v[2];
     }
-
-    /* 相机→机体 (安装角) */
-    float Rc[9];
-    linalg_rot_from_euler(Rc,
-        CAM_MOUNT_ROLL_DEG  * DEG_TO_RAD_F,
-        CAM_MOUNT_PITCH_DEG * DEG_TO_RAD_F,
-        CAM_MOUNT_YAW_DEG   * DEG_TO_RAD_F);
-    float ray_cam[3] = { rx_cam, ry_cam, rz_cam };
-    float ray_body[3], ray_lvl[3];
-    linalg_rot_apply(Rc, ray_cam, ray_body);
-    linalg_rot_apply(M, ray_body, ray_lvl);
-    float rx = ray_lvl[0], ry = ray_lvl[1], rz = ray_lvl[2];
-
-    float scale = h / (-rz + 1e-6f);
-    out_cm[0] = rx * scale;   /* forward, cm */
-    out_cm[1] = ry * scale;   /* left,    cm */
 }
+
+/* ================================================================
+ *  cam系视线 → ground
+ *
+ *  L = M · R_c2b        (相机→水平旋转, 每帧1次)
+ *  p_lvl = M · p_cam    (相机在水平系中的位置, cm)
+ *
+ *  射线: P(t) = p_lvl + t · (L · r_cam),  t ≥ 0
+ *  地面: Z = -h_cm
+ *
+ *  t = (-h_cm - p_lvl.z) / r_lvl.z
+ *  g_xy = p_lvl.xy + t · r_lvl.xy
+ *
+ *  cam +Z = 光轴指向场景, r_cam.z > 0 始终
+ * ================================================================ */
+
+void ray_to_ground(float out_cm[2],
+                   const float L[9], const float p_lvl[3],
+                   float rx, float ry, float rz, float h_cm) {
+    float r_cam[3] = { rx, ry, rz };
+    float r_lvl[3];
+    mat3_mv(L, r_cam, r_lvl);
+
+    float t = (-h_cm - p_lvl[2]) / (r_lvl[2] + 1e-6f);
+    out_cm[0] = p_lvl[0] + t * r_lvl[0];   /* forward, cm */
+    out_cm[1] = p_lvl[1] + t * r_lvl[1];   /* left,    cm */
+}
+
+void ray2_to_ground(float out_cm[2],
+                    const float L[9], const float p_lvl[3],
+                    float rx, float ry, float h_cm) {
+    float r2 = rx * rx + ry * ry;
+    float rz = (r2 < 1.0f) ? sqrtf(1.0f - r2) : 0.0f;
+    ray_to_ground(out_cm, L, p_lvl, rx, ry, rz, h_cm);
+}
+
+/* ================================================================
+ *  ground(前,左) → world NWU(北,西)
+ * ================================================================ */
 
 void ground_to_world(float *north_cm, float *west_cm,
                      float forward_cm, float left_cm, float yaw_rad) {

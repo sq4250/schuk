@@ -1,6 +1,6 @@
 #include "hal_uart.h"
 
-#define MAX_CH  2
+#define MAX_CH  4   /* GCS + CAR + IMG_A + IMG_B */
 #define MAX_CB  4
 
 typedef struct {

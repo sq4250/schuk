@@ -4,8 +4,8 @@
 #include "hal/imu/hal_imu.h"
 
 typedef struct {
-    float roll, pitch, yaw;
-    float q[4];
+    float roll, pitch, yaw;  /* rad */
+    float q[4];              /* w,x,y,z, body→world */
 } attitude_t;
 
 #ifdef __cplusplus

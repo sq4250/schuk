@@ -2,14 +2,14 @@
 #include "hal/uart/hal_uart.h"
 #include <string.h>
 
-/* 车机帧: AA 55 | cmd(0x20) | len(16) | pos_x pos_y ax ay (4×f32) | xor */
+/* 车机帧: AA 55 | cmd(0x20) | len(20) | pos_x pos_y ax ay yaw (5×f32) | xor */
 #define FRM_HDR0  0xAA
 #define FRM_HDR1  0x55
 #define FRM_CMD   0x20
-#define FRM_LEN   16
-#define FRM_SIZE  21
+#define FRM_LEN   20
+#define FRM_SIZE  25
 
-static car_state_t s_car;
+static volatile car_state_t s_car;   /* ISR ⇄ 主循环共享 */
 
 static uint8  s_buf[FRM_SIZE];
 static uint8  s_len;
@@ -34,15 +34,16 @@ void car_feed(uint8 byte) {
 
     /* 解析: 四个 memcpy 之间不会被同优先级 ISR 打断,
        seq++ 在最后保证消费者读到完整帧                         */
-    memcpy(&s_car.pos_x, &s_buf[4],  4);
-    memcpy(&s_car.pos_y, &s_buf[8],  4);
-    memcpy(&s_car.ax,    &s_buf[12], 4);
-    memcpy(&s_car.ay,    &s_buf[16], 4);
+    memcpy((void *)&s_car.pos_x, &s_buf[4],  4);
+    memcpy((void *)&s_car.pos_y, &s_buf[8],  4);
+    memcpy((void *)&s_car.ax,    &s_buf[12], 4);
+    memcpy((void *)&s_car.ay,    &s_buf[16], 4);
+    memcpy((void *)&s_car.yaw,   &s_buf[20], 4);
     s_car.seq++;
 }
 
 void car_init(void) {
-    memset(&s_car, 0, sizeof(s_car));
+    memset((void *)&s_car, 0, sizeof(s_car));
     s_len = 0;
     uart_cb_add(UART_CH_CAR, car_feed);
 }

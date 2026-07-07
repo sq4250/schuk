@@ -1483,20 +1483,11 @@
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\filter\filter.c</name>
                 </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\filter\td.c</name>
-                </file>
             </group>
             <group>
                 <name>image</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\image.c</name>
-                </file>
-                <file>
                     <name>$PROJ_DIR$\..\..\code\core\image\projection.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\tracker.c</name>
                 </file>
             </group>
             <group>
@@ -1566,12 +1557,6 @@
                 </file>
             </group>
             <group>
-                <name>pmw3901</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\hal\pmw3901\hal_flow.c</name>
-                </file>
-            </group>
-            <group>
                 <name>tof</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\hal\tof\hal_tof.c</name>
@@ -1583,12 +1568,6 @@
                     <name>$PROJ_DIR$\..\..\code\hal\uart\hal_uart.c</name>
                 </file>
             </group>
-        </group>
-        <group>
-            <name>mid</name>
-            <file>
-                <name>$PROJ_DIR$\..\..\code\mid\ipc.c</name>
-            </file>
         </group>
     </group>
     <group>

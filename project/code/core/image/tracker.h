@@ -2,8 +2,22 @@
 
 #include "types.h"
 
+/* ═══════════════════════════════════════════════════════════════
+ *  目标点管理器 (2D 固定点 + 微漂 KF + GNN 匹配)
+ *
+ *  输入: world 系 circle 位置 (cm), 每帧一批
+ *  内部: 每个目标独立 KF [north, west], birth/death 管理
+ *  输出: 槽号=ID (0~7), O(1) 查询
+ * ═══════════════════════════════════════════════════════════════ */
+
 void tracker_init(void);
-void tracker_update(const vec2f_t *detections, uint8 n);
-bool tracker_get_cur(vec2f_t *out, float ref_x, float ref_y);
-bool tracker_get_nxt(vec2f_t *out, float ref_x, float ref_y);
-bool tracker_has_target(void);
+
+/* 喂入一帧 world 系 detections */
+void tracker_update(const vec2f_t *det, uint8 n);
+
+/* O(1) 按 ID 查询, 返回是否活跃 */
+bool  tracker_get(uint8 id, vec2f_t *pos);
+
+/* 遍历所有活跃目标; idx=0..count()-1 */
+uint8 tracker_count(void);
+bool  tracker_nth(uint8 idx, vec2f_t *pos, uint8 *id);

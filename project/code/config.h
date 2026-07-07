@@ -28,6 +28,18 @@
 #define HW_TOF_CONF_MIN     1      /* 未使用, 保留兼容 */
 #define HW_TOF_DIST_SCALE   0.1f   /* mm → cm */
 
+/* ── 图像板 A UART (cam1, P13_0-1) ── */
+#define HW_IMGA_UART  UART_3
+#define HW_IMGA_BAUD  115200
+#define HW_IMGA_TX    UART3_TX_P13_1
+#define HW_IMGA_RX    UART3_RX_P13_0
+
+/* ── 图像板 B UART (cam2, P02_0-1) ── */
+#define HW_IMGB_UART  UART_5
+#define HW_IMGB_BAUD  115200
+#define HW_IMGB_TX    UART5_TX_P02_1
+#define HW_IMGB_RX    UART5_RX_P02_0
+
 /* ── 电机 PWM ── */
 #define HW_MOTOR_PWM_FREQ   50
 #define HW_MOTOR_PULSE_IDLE 500
@@ -46,50 +58,46 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 /* ================================================================
- *  视觉 & 图像参数
+ *  相机安装 (DH 参数, 机体系 NWU/FLU)
+ *
+ *  body → J1 → J2 → camera sensor
+ *
+ *  J1: θ₁=绕bodyZ旋转(水平方位), d₁=沿bodyZ偏移(垂足高度)
+ *  J2: α=绕X扭转(光轴离bodyZ角度), a=沿X平移(Z轴到光轴距离)
+ *      θ₂=绕光轴旋转(sensor), d₂=沿光轴平移(垂足到sensor)
+ *
+ *  nose cam: 安装在机头, 光轴前下方45°
+ *  tail cam: 安装在机尾, 光轴后下方45° (前后对称)
  * ================================================================ */
-/* ── 相机内参 ── */
-#define CAM_K_DEG_PER_PIX         0.7933f
-#define CAM_CX                    94.0f
-#define CAM_CY                    60.0f
-#define V_DIR_PX_STEP             15
 
-/* ── 相机安装角 (相机系→机体 NWU, °) ──
- *   pitch: 镜头俯角, 0=正下, +前倾
- *   roll:  镜头侧倾, +右倾
- *   yaw:   传感器旋转, +CCW (俯视)                             */
-#define CAM_MOUNT_PITCH_DEG       0.0f
-#define CAM_MOUNT_ROLL_DEG        0.0f
-#define CAM_MOUNT_YAW_DEG         0.0f
+#define CAM_A_THETA1_DEG   0.0f     /* 方位角: 0=前方 */
+#define CAM_A_D1_CM        0.0f     /* TODO: bodyZ上垂足高度 (cm) */
+#define CAM_A_ALPHA_DEG  135.0f     /* bodyZ→光轴角度 (°), 135=前倾45° */
+#define CAM_A_A_CM         0.0f     /* bodyZ→光轴距离 (cm), 中轴线=0 */
+#define CAM_A_THETA2_DEG   0.0f     /* sensor 绕光轴旋转 (°) */
+#define CAM_A_D2_CM        0.0f     /* TODO: 垂足→sensor 沿光轴 (cm) */
+
+#define CAM_B_THETA1_DEG 180.0f     /* 方位角: 180=后方 */
+#define CAM_B_D1_CM        0.0f     /* TODO: bodyZ上垂足高度 (cm) */
+#define CAM_B_ALPHA_DEG  135.0f     /* bodyZ→光轴角度 (°), 135=后倾45° */
+#define CAM_B_A_CM         0.0f     /* bodyZ→光轴距离 (cm), 中轴线=0 */
+#define CAM_B_THETA2_DEG   0.0f     /* sensor 绕光轴旋转 (°) */
+#define CAM_B_D2_CM        0.0f     /* TODO: 垂足→sensor 沿光轴 (cm) */
 
 /* ── IMU 安装校准 (传感器系→机体 NWU, °) ── */
 #define IMU_MOUNT_ROLL_DEG        0.0f
 #define IMU_MOUNT_PITCH_DEG       0.0f
 #define IMU_MOUNT_YAW_DEG         0.0f
 
+/* ── V 形标记在小车系中的朝向偏移 ──
+ *   0° = V 开口朝后 (车头), 180° = V 开口朝前 (车尾) */
+#define V_YAW_OFFSET_DEG          0.0f
 
-/* ================================================================
- *  目标跟踪
- * ================================================================ */
-#define TRACKER_MAX_POINTS         8
-#define TRACKER_MATCH_DIST         50.0f
-#define TRACKER_KEEP_ALIVE_LONG    50
-#define TRACKER_KEEP_ALIVE_FAST     5
-#define TRACKER_REACH_DIST         10.0f
 
-/* ================================================================
- *  航向估计 (Yaw Estimator)
- * ================================================================ */
-#define YAW_P                      0.5f
-#define BEARING_FILT_ALPHA         0.02f
-
-/* ================================================================
- *  视觉位置滤波 (World Estimator)
- * ================================================================ */
-#define VISION_DT                  20.0f
-#define VISION_BW2_FC              5.0f
-#define VISION_AB_ALPHA            0.7f
-#define VISION_AB_BETA             0.05f
+/* ═══════════════════════════════════════════════════════════════
+ *  circle 缓冲区
+ * ═══════════════════════════════════════════════════════════════ */
+#define TRACKER_MAX_POINTS         8     /* 每路最大 circle 数, 供 perception 缓冲区 */
 
 /* ================================================================
  *  平衡控制器 — 按环分组
@@ -160,4 +168,11 @@
  *  目标
  * ================================================================ */
 #define TARGET_HEIGHT             100.0f
+
+/* ================================================================
+ *  世界位置估计 — 视觉+IMU Kalman
+ * ================================================================ */
+#define WORLD_EST_ACC_BW2_FC     10.0f     /* 水平比力低通截止 (Hz) */
+#define WORLD_EST_R_DUAL          1.0f     /* 双路融合量测噪声 σ≈1cm */
+#define WORLD_EST_R_SINGLE        2.0f     /* 单路量测噪声 σ≈1.4cm */
 

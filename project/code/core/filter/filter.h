@@ -24,32 +24,6 @@ void filter_lp1_init(volatile filter_lp1_t *filter, float alpha);
  */
 float filter_lp1_calc(volatile filter_lp1_t *filter, float input);
 
-typedef struct {
-    float alpha;
-    float last_out;
-} filter_cf1_t;
-
-/******************************************************************************
- * 一阶互补滤波器 (First-Order Complementary Filter)
- * 用于融合“预测值”和“测量值”，常见于 IMU 积分量与外部传感器校正量的融合
- ******************************************************************************/
-/**
- * @brief 初始化一阶互补滤波器
- * @param filter 滤波器对象
- * @param alpha  预测分支权重 (0~1)，越接近1越信任预测值
- */
-void filter_cf1_init(volatile filter_cf1_t *filter, float alpha);
-
-/**
- * @brief 一阶互补滤波计算
- * @param filter        滤波器对象
- * @param predict_input 预测值，通常来自积分或模型
- * @param measure_input 测量值，通常来自低频但稳定的传感器
- * @return 融合后的输出值
- */
-float filter_cf1_calc(volatile filter_cf1_t *filter, float predict_input, float measure_input);
-
-
 /******************************************************************************
  * 巴特沃斯低通滤波器 (Butterworth Low Pass Filter - 2阶)
  * 具有最平坦的通带频率响应，相比一阶衰减更陡峭
@@ -107,28 +81,6 @@ void filter_ab_init(volatile filter_ab_t *filter, float alpha, float beta, float
  */
 float filter_ab_calc(volatile filter_ab_t *filter, float input);
 float filter_ab_get_vel(volatile filter_ab_t *filter);
-
-/******************************************************************************
- * 中值滤波器 (Median Filter)
- * 适用于去除偶发的尖峰噪声，非线性滤波器，不会引入相位延迟
- ******************************************************************************/
-typedef struct {
-    float buffer[8];    // 内置缓冲区，最大支持 8 个点（足够处理绝大多数跳动）
-    uint8 size;         // 实际使用的窗口大小
-    uint8 index;        // 当前写入位置
-    uint8 count;        // 已写入样本数量（用于启动阶段）
-} filter_median_t;
-
-/**
- * @brief 初始化中值滤波器
- * @param size 实际窗口大小 (建议取 3, 5, 7)
- */
-void filter_median_init(volatile filter_median_t *filter, uint8 size);
-
-/**
- * @brief 中值滤波计算
- */
-float filter_median_calc(volatile filter_median_t *filter, float input);
 
 /* ── 简写 ── */
 #define bw2_t    filter_bw2_t

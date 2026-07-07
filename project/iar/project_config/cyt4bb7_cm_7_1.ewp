@@ -1196,6 +1196,15 @@
                 </file>
             </group>
             <group>
+                <name>bearing</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\bearing\bearing.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\bearing\bearing.h</name>
+                </file>
+            </group>
+            <group>
                 <name>gcs_comm</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\app\gcs_comm\gcs_comm.c</name>
@@ -1248,21 +1257,9 @@
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\filter\filter.h</name>
                 </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\filter\td.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\filter\td.h</name>
-                </file>
             </group>
             <group>
                 <name>image</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\image.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\image.h</name>
-                </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\image\projection.c</name>
                 </file>
@@ -1373,15 +1370,6 @@
                 </file>
             </group>
             <group>
-                <name>pmw3901</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\hal\pmw3901\hal_flow.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\hal\pmw3901\hal_flow.h</name>
-                </file>
-            </group>
-            <group>
                 <name>tof</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\hal\tof\hal_tof.c</name>
@@ -1411,15 +1399,15 @@
                     <name>$PROJ_DIR$\..\..\code\hal\uart\hal_uart.h</name>
                 </file>
             </group>
-        </group>
-        <group>
-            <name>mid</name>
-            <file>
-                <name>$PROJ_DIR$\..\..\code\mid\ipc.c</name>
-            </file>
-            <file>
-                <name>$PROJ_DIR$\..\..\code\mid\ipc.h</name>
-            </file>
+            <group>
+                <name>imgb</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\imgb\hal_imgb.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\imgb\hal_imgb.h</name>
+                </file>
+            </group>
         </group>
         <group>
             <name>utils</name>
