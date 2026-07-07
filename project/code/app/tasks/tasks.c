@@ -20,6 +20,7 @@
 #include "app/controller/height/height.h"
 #include "app/test/test.h"
 #include "app/bearing/bearing.h"
+#include "utils/phys_const.h"
 #include <stdio.h>
 
 volatile uint8 dbg_pending;
@@ -114,14 +115,17 @@ void task_perception(void) {
  * ═══════════════════════════════════════════════════════ */
 
 void task_aux(void) {
-    /* ── 调试: pitch(°), roll(°), |y|(°), gate ── */
+    /* ── 调试: pitch, roll, 世界速度, 世界加速度 ── */
     {
         attitude_t *att = attitude_get();
-        printf("%.1f,%.1f,%.2f,%d\r\n",
+        const drone_world_state_t *ws = world_est_get();
+        printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\r\n",
                att->pitch * 57.29578f,
                att->roll  * 57.29578f,
-               attitude_innov_norm() * 57.29578f,
-               attitude_gate_trig());
+               ws->vn * 0.01f,                          /* cm/s → m/s */
+               ws->vw * 0.01f,
+               world_est_acc_north() * 0.01f,            /* cm/s² → m/s² */
+               world_est_acc_west()  * 0.01f);
     }
 
     gcs_cmd_t cmd = gcs_get_cmd();

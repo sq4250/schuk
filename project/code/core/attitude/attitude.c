@@ -52,11 +52,18 @@ void attitude_init(void)
         s_att.q[2] = cr*sp; s_att.q[3] = -sr*sp;
     }
 
-    ekf_init(&s_ekf, 0.001f, 5.0f, 20.0f, 100.0f, 0.087f);
+    /* q_noise:   极小 → 姿态几乎纯靠陀螺积分, 加速度计只做缓慢修正 */
+    /* a_noise:   极大 → 加速度残差几乎全部被 a_ext 吸收 */
+    /* a_beta:    衰减率, 越大 a_ext 归零越快 */
+    ekf_init(&s_ekf, 0.001f,    /* dt */
+            0.5f, 20.0f,        /* q_noise, bias_noise */
+            100.0f,              /* acc_r: 量测噪声 (m/s²)² */
+            10000.0f,            /* a_noise: 外部加速度过程噪声 (极限) */
+            10.0f);              /* a_beta: 衰减率, τ=100ms */
+
     memcpy(s_ekf.q, s_att.q, sizeof(s_att.q));
-    for (int i = 0; i < 4; i++) s_ekf.P[i*6+i] = 1.0f;
     if (n > 0) {
-        s_ekf.bias[0] = sum_gx / (float)n;  /* hal_imu_read 已输出 rad/s */
+        s_ekf.bias[0] = sum_gx / (float)n;
         s_ekf.bias[1] = sum_gy / (float)n;
         s_ekf.bias[2] = sum_gz / (float)n;
     }
@@ -83,12 +90,8 @@ void attitude_update(const imu_data_t *imu)
     q2e(s_att.q, &s_att.roll, &s_att.pitch, &s_att.yaw);
 }
 
-uint8 attitude_gate_trig(void)
+void attitude_a_ext(float *ax, float *ay)
 {
-    return s_ekf.gate_trig;
-}
-
-float attitude_innov_norm(void)
-{
-    return s_ekf.innov_norm;
+    *ax = s_ekf.a_ext[0];
+    *ay = s_ekf.a_ext[1];
 }
