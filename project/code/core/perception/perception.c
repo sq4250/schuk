@@ -137,7 +137,10 @@ void perception_update(const float q[4], float height) {
 
     quat_t qq = {q[0], q[1], q[2], q[3]};
     float M[9];
-    leveling_matrix_from_quat(M, &qq);
+    /* TODO: 调试期, bypass leveling 排除姿态影响 */
+    M[0]=1;M[1]=0;M[2]=0; M[3]=0;M[4]=1;M[5]=0; M[6]=0;M[7]=0;M[8]=1;
+    // leveling_matrix_from_quat(M, &qq);
+    (void)qq;
 
     if (ha) { s_raw[0] = ra; project_one_ch(0, &ra, M, h); }
     else    { s_v[0].valid = false; s_cir_n[0] = 0; }

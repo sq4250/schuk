@@ -122,7 +122,10 @@ void world_est_predict(float dt, const float q[4], const float acc[3], float yaw
      * 避免 att->q 的漂移 yaw 污染水平加速度方向 */
     quat_t qq = { q[0], q[1], q[2], q[3] };
     float M[9];
-    leveling_matrix_from_quat(M, &qq);          /* body → level */
+    /* TODO: 调试期, bypass leveling 排除姿态影响 */
+    M[0]=1;M[1]=0;M[2]=0; M[3]=0;M[4]=1;M[5]=0; M[6]=0;M[7]=0;M[8]=1;
+    // leveling_matrix_from_quat(M, &qq);
+    (void)qq;
 
     float a_lev[3];
     linalg_rot_apply(M, acc, a_lev);            /* acc 在 level 系 (g) */

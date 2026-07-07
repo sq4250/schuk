@@ -12,9 +12,9 @@
  * 每 zone 对预测做 χ² 新息检验剔除野值.
  */
 
-#define KF_Q_ACCEL   100.0f    /* 加速度过程噪声 (cm²/s³) */
-#define KF_Q_BIAS    0.1f      /* 偏置随机游走 (cm²/s⁴) */
-#define KF_R_TOF     4.0f      /* 单区 TOF 测量噪声 (cm²) */
+#define KF_Q_ACCEL   500.0f    /* 加速度过程噪声 (cm²/s³) */
+#define KF_Q_BIAS    1.0f      /* 偏置随机游走 (cm²/s⁴) */
+#define KF_R_TOF     2.0f      /* 单区 TOF 测量噪声 (cm²) */
 #define KF_CHI2_99   6.635f
 #define KF_P0_POS    100.0f    /* 初始位置方差 */
 #define KF_P0_VEL    100.0f    /* 初始速度方差 */
