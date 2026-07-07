@@ -122,9 +122,9 @@ void task_aux(void) {
         printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\r\n",
                att->pitch * 57.29578f,
                att->roll  * 57.29578f,
-               ws->vn * 0.01f,                          /* cm/s → m/s */
-               ws->vw * 0.01f,
-               world_est_acc_north() * 0.01f,            /* cm/s² → m/s² */
+               ws->vn,
+               ws->vw,
+               world_est_acc_north() * 0.01f,
                world_est_acc_west()  * 0.01f);
     }
 

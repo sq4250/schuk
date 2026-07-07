@@ -1,14 +1,15 @@
 #include "attitude.h"
 #include "zf_driver_delay.h"
-#include "core/attitude/ekf.h"
+#include "core/attitude/so3_ekf.h"
 #include "utils/phys_const.h"
 #include <math.h>
 #include <string.h>
 
 static attitude_t s_att;
-static ekf_t      s_ekf;
+static so3_ekf_t  s_ekf;
 static uint8      s_hw_quat;
 
+/* 四元数 → 欧拉角 */
 static void q2e(const float *q, float *r, float *p, float *y)
 {
     float q0 = q[0], q1 = q[1], q2 = q[2], q3 = q[3];
@@ -16,8 +17,27 @@ static void q2e(const float *q, float *r, float *p, float *y)
     float sp = 2.0f * (q0*q2 - q1*q3);
     if (sp >  1.0f) sp =  1.0f;
     if (sp < -1.0f) sp = -1.0f;
-    *p = asinf(sp);   /* NWU: nose up = + */
+    *p = asinf(sp);
     *y = atan2f(q1*q2 + q0*q3, 0.5f - q2*q2 - q3*q3);
+}
+
+/* 四元数 → 旋转矩阵 (body→world) */
+static void quat_to_rot(const float q[4], float R[9])
+{
+    float w = q[0], x = q[1], y = q[2], z = q[3];
+    float xx = x*x, yy = y*y, zz = z*z;
+    float wx = w*x, wy = w*y, wz = w*z;
+    float xy = x*y, xz = x*z, yz = y*z;
+
+    R[0] = 1.0f - 2.0f*(yy + zz);
+    R[1] = 2.0f*(xy - wz);
+    R[2] = 2.0f*(xz + wy);
+    R[3] = 2.0f*(xy + wz);
+    R[4] = 1.0f - 2.0f*(xx + zz);
+    R[5] = 2.0f*(yz - wx);
+    R[6] = 2.0f*(xz - wy);
+    R[7] = 2.0f*(yz + wx);
+    R[8] = 1.0f - 2.0f*(xx + yy);
 }
 
 attitude_t *attitude_get(void)
@@ -52,20 +72,49 @@ void attitude_init(void)
         s_att.q[2] = cr*sp; s_att.q[3] = -sr*sp;
     }
 
-    /* q_noise:   极小 → 姿态几乎纯靠陀螺积分, 加速度计只做缓慢修正 */
-    /* a_noise:   极大 → 加速度残差几乎全部被 a_ext 吸收 */
-    /* a_beta:    衰减率, 越大 a_ext 归零越快 */
-    ekf_init(&s_ekf, 0.001f,    /* dt */
-            0.5f, 20.0f,        /* q_noise, bias_noise */
-            100.0f,              /* acc_r: 量测噪声 (m/s²)² */
-            10000.0f,            /* a_noise: 外部加速度过程噪声 (极限) */
-            10.0f);              /* a_beta: 衰减率, τ=100ms */
+    so3_ekf_init(&s_ekf, 0.001f,    /* dt */
+                 1.0f, 20.0f,        /* q_noise, bias_noise */
+                 100.0f);            /* acc_r */
 
-    memcpy(s_ekf.q, s_att.q, sizeof(s_att.q));
+    /* 初始旋转矩阵 */
+    quat_to_rot(s_att.q, s_ekf.R);
+
     if (n > 0) {
         s_ekf.bias[0] = sum_gx / (float)n;
         s_ekf.bias[1] = sum_gy / (float)n;
         s_ekf.bias[2] = sum_gz / (float)n;
+    }
+}
+
+/* R → 四元数 (与 so3_ekf.c 中保持一致) */
+static void rot_to_quat(const float R[9], float q[4])
+{
+    float t = R[0] + R[4] + R[8];
+
+    if (t > 0.0f) {
+        float s = sqrtf(t + 1.0f) * 2.0f;
+        q[0] = 0.25f * s;
+        q[1] = (R[7] - R[5]) / s;
+        q[2] = (R[2] - R[6]) / s;
+        q[3] = (R[3] - R[1]) / s;
+    } else if (R[0] > R[4] && R[0] > R[8]) {
+        float s = sqrtf(1.0f + R[0] - R[4] - R[8]) * 2.0f;
+        q[0] = (R[7] - R[5]) / s;
+        q[1] = 0.25f * s;
+        q[2] = (R[1] + R[3]) / s;
+        q[3] = (R[2] + R[6]) / s;
+    } else if (R[4] > R[8]) {
+        float s = sqrtf(1.0f + R[4] - R[0] - R[8]) * 2.0f;
+        q[0] = (R[2] - R[6]) / s;
+        q[1] = (R[1] + R[3]) / s;
+        q[2] = 0.25f * s;
+        q[3] = (R[5] + R[7]) / s;
+    } else {
+        float s = sqrtf(1.0f + R[8] - R[0] - R[4]) * 2.0f;
+        q[0] = (R[3] - R[1]) / s;
+        q[1] = (R[2] + R[6]) / s;
+        q[2] = (R[5] + R[7]) / s;
+        q[3] = 0.25f * s;
     }
 }
 
@@ -78,20 +127,15 @@ void attitude_update(const imu_data_t *imu)
             s_att.q[2] = q.y; s_att.q[3] = q.z;
         }
     } else if (imu && imu->ok) {
-        ekf_update(&s_ekf,
-                   imu->gyro_x, imu->gyro_y, imu->gyro_z,   /* rad/s */
-                   imu->accel_x * GRAVITY_MSS,
-                   imu->accel_y * GRAVITY_MSS,
-                   imu->accel_z * GRAVITY_MSS);
-        s_att.q[0] = s_ekf.q[0]; s_att.q[1] = s_ekf.q[1];
-        s_att.q[2] = s_ekf.q[2]; s_att.q[3] = s_ekf.q[3];
+        so3_ekf_update(&s_ekf,
+                       imu->gyro_x, imu->gyro_y, imu->gyro_z,
+                       imu->accel_x * GRAVITY_MSS,
+                       imu->accel_y * GRAVITY_MSS,
+                       imu->accel_z * GRAVITY_MSS);
+
+        /* R → 四元数 (保持对外接口不变) */
+        rot_to_quat(s_ekf.R, s_att.q);
     }
 
     q2e(s_att.q, &s_att.roll, &s_att.pitch, &s_att.yaw);
-}
-
-void attitude_a_ext(float *ax, float *ay)
-{
-    *ax = s_ekf.a_ext[0];
-    *ay = s_ekf.a_ext[1];
 }
