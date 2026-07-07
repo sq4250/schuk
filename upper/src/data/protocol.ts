@@ -137,11 +137,24 @@ export function parseAttTelem(hex: string): AttTelem | null {
   };
 }
 
+const CMD_IMGB_TELEM = 0x43;
+
+export interface ImgbTelem { online_a: number; online_b: number; }
+
+export function parseImgbTelem(hex: string): ImgbTelem | null {
+  const bytes = hex.trim().split(/\s+/).map((s) => parseInt(s, 16));
+  if (bytes[0] !== H0 || bytes[1] !== H1 || bytes[2] !== CMD_IMGB_TELEM || bytes[3] !== 2) return null;
+  if (bytes.length < 7) return null;
+  return { online_a: bytes[4], online_b: bytes[5] };
+}
+
 /** 统一遥测解析: 返回 { fields } 或 null */
 export function parseTestTelem(hex: string): Record<string, number> | null {
   const tf = parseTofTelem(hex);
   if (tf) return { tof_cm: tf.tof_cm, vel: tf.vel, pos: tf.pos, fz: tf.fz };
   const at = parseAttTelem(hex);
-  return at ? at.data : null;
+  if (at) return at.data;
+  const im = parseImgbTelem(hex);
+  return im ? { online_a: im.online_a, online_b: im.online_b } : null;
 }
 

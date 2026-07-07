@@ -8,15 +8,18 @@
 #include "hal/motor/hal_motor.h"
 #include "hal/tof/hal_tof.h"
 #include "hal/uart/hal_uart.h"
+#include "hal/imgb/hal_imgb.h"
 #include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
 #include "core/perception/perception.h"
 #include "core/yaw_estimator/yaw_estimator.h"
+#include "core/world_estimator/world_estimator.h"
 #include "app/controller/mixer.h"
 #include "app/controller/balance/balance.h"
 #include "app/controller/turn/turn.h"
 #include "app/controller/height/height.h"
 #include "app/test/test.h"
+#include "app/bearing/bearing.h"
 #include <stdio.h>
 
 volatile uint8 dbg_pending;
@@ -39,7 +42,15 @@ void tasks_init(void) {
 
     attitude_init();
     vert_estimator_init(100.0f, 0.01f, 4.0f);
+
+    /* 双摄: 图像板 UART */
+    imgb_init(IMGB_CH_A, HW_IMGA_UART, HW_IMGA_BAUD, HW_IMGA_TX, HW_IMGA_RX);
+    imgb_init(IMGB_CH_B, HW_IMGB_UART, HW_IMGB_BAUD, HW_IMGB_TX, HW_IMGB_RX);
+    imgb_start(IMGB_CH_A);
+    imgb_start(IMGB_CH_B);
+    
     perception_init();
+    bearing_init();
     car_init();
     gcs_init();
     mix_init();
@@ -48,9 +59,10 @@ void tasks_init(void) {
     state_set_flag(0);
     gcs_param_dirty = 1;
 
-    pit_ms_init(PIT_CH0, 1);   /* 1kHz: 姿态 */
+    pit_ms_init(PIT_CH0, 1);   /* 1kHz: 姿态 + predict */
     pit_ms_init(PIT_CH1, 1);   /* 1kHz: 垂直估计 */
     pit_ms_init(PIT_CH2, 1);   /* 1kHz: 控制 */
+    pit_ms_init(PIT_CH3, 1);   /* 1kHz: 双摄感知 */
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -60,6 +72,15 @@ void tasks_init(void) {
 void task_attitude(void) {
     g_imu = hal_imu_read();
     attitude_update(&g_imu);
+
+    /* ── 视觉管线 predict: 航向 + 世界位置积分 (1kHz) ── */
+
+    attitude_t *att = attitude_get();
+    float gyro[3] = {g_imu.gyro_x, g_imu.gyro_y, g_imu.gyro_z};
+    yaw_est_predict(att->q, gyro);
+    float acc[3] = {g_imu.accel_x, g_imu.accel_y, g_imu.accel_z};
+    world_est_predict(LOOP_DT_1KHZ, att->q, acc, yaw_est_get());
+
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -77,6 +98,15 @@ void task_vert(void) {
 void task_control(void) {
     if (test_active()) return;
     mix_loop(&g_imu);
+}
+
+/* ═══════════════════════════════════════════════════════
+ *  PIT_CH3 1kHz — 双摄 poll + 观测融合
+ * ═══════════════════════════════════════════════════════ */
+
+void task_perception(void) {
+    perception_update(attitude_get()->q, vert_estimator_position());
+    bearing_update();
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -114,14 +144,6 @@ void task_aux(void) {
         bal_set(cmd.pitch, cmd.roll);
         trn_set(cmd.yaw_rate);
         hgt_set(gcs_param[PID_TARGET_HEIGHT]);
-
-        /* ── 感知 ── */
-        nav_state_t ns = {
-            .q      = *(quat_t *)attitude_get()->q,
-            .height = vert_estimator_position(),
-        };
-        yaw_est_update(&ns);
-        perception_update(&ns);
     }
 
     /* ── TOF 轮询 (无论解锁与否) ── */

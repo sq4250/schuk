@@ -1,6 +1,7 @@
 #include "test.h"
 #include "hal/motor/hal_motor.h"
 #include "hal/imu/hal_imu.h"
+#include "hal/imgb/hal_imgb.h"
 #include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
 #include "app/gcs_comm/gcs_comm.h"
@@ -65,12 +66,19 @@ static void att_test_tick(void) {
                  imu.gyro_x,  imu.gyro_y,  imu.gyro_z);
 }
 
+static void imgb_test_tick(void) {
+    if (s_timer++ < 20) return;   /* 20ms 发一次, 别刷屏 */
+    s_timer = 0;
+    gcs_send_imgb(imgb_online(IMGB_CH_A), imgb_online(IMGB_CH_B));
+}
+
 void test_tick(void) {
     switch (s_type) {
     case TEST_MOTOR_SEQ: motor_tick(0); break;
     case TEST_MOTOR_ALL: motor_tick(1); break;
     case TEST_TOF:       tof_test_tick(); break;
     case TEST_ATT:       att_test_tick(); break;
+    case TEST_IMGB:      imgb_test_tick(); break;
     default: break;
     }
 }

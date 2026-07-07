@@ -270,3 +270,23 @@ void gcs_send_att(float roll, float pitch, float yaw, float ax, float ay, float 
 
     uart_write(UART_CH_GCS, buf, 43);
 }
+
+/* ── 发送图像板在线状态 (CMD 0x43, 2×u8) ── */
+void gcs_send_imgb(uint8 online_a, uint8 online_b) {
+    uint8 buf[9];
+    buf[0] = FRM_HDR0;
+    buf[1] = FRM_HDR1;
+    buf[2] = 0x43;
+    buf[3] = 2;
+
+    buf[4] = online_a;
+    buf[5] = online_b;
+
+    uint8 x = 0;
+    for (int j = 0; j < 4; j++) x ^= buf[2 + j];
+    buf[6] = x;
+    buf[7] = 0x0D;
+    buf[8] = 0x0A;
+
+    uart_write(UART_CH_GCS, buf, 9);
+}

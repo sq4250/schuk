@@ -13,6 +13,7 @@ export const TESTS: TestDef[] = [
   { id: "motor-all", label: "电机齐转", desc: "四颗电机同时转",     icon: "⚡" },
   { id: "att",       label: "姿态回传", desc: "回传 IMU 原始数据",  icon: "✈" },
   { id: "tof",       label: "TOF 测试", desc: "回传 TOF + KF 状态", icon: "📡" },
+  { id: "imgb",      label: "图像板测试", desc: "检测双路图像板在线", icon: "📷" },
 ];
 
 /* ── 数据字段: 测试类型 → 显示字段 ── */
@@ -30,6 +31,10 @@ export const DATA_FIELDS: Record<string, { key: string; label: string; unit: str
     { key: "pos",    label: "KF 高度",  unit: "cm",   digits: 1 },
     { key: "vel",    label: "KF 速度",  unit: "cm/s", digits: 1 },
     { key: "fz",     label: "比力 Z",   unit: "g",    digits: 3 },
+  ],
+  imgb: [
+    { key: "online_a", label: "图像板 A", unit: "", digits: 0 },
+    { key: "online_b", label: "图像板 B", unit: "", digits: 0 },
   ],
 };
 
