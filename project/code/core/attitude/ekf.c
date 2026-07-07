@@ -27,13 +27,15 @@ static void set_eye(mat_t *m) {
  * ================================================================ */
 
 void ekf_init(ekf_t *f, float dt,
-              float q_noise, float bias_noise, float acc_r)
+              float q_noise, float bias_noise, float acc_r,
+              float acc_dir_thresh)
 {
     memset(f, 0, sizeof(*f));
-    f->dt         = dt;
-    f->q_noise    = q_noise;
-    f->bias_noise = bias_noise;
-    f->acc_r      = acc_r;
+    f->dt              = dt;
+    f->q_noise         = q_noise;
+    f->bias_noise      = bias_noise;
+    f->acc_r           = acc_r;
+    f->acc_dir_thresh  = acc_dir_thresh;
 
     f->q[0] = 1.0f;  /* w=1 → 初始姿态为恒等四元数 */
     f->q[1] = 0.0f;  f->q[2] = 0.0f;  f->q[3] = 0.0f;
@@ -119,6 +121,8 @@ void ekf_update(ekf_t *f,
 
     /* ── 5. 加速度计修正 ── */
     {
+        f->gate_trig = 0;  /* 本周期复位 */
+
         float an = rsqrt(ax*ax + ay*ay + az*az);
         /* 自由落体/传感器错误保护 */
         if (an < 0.01f || an > 100.0f) goto skip_acc;  /* |a| ≈ 0 或超大 */
@@ -156,6 +160,25 @@ void ekf_update(ekf_t *f,
 
         /* 新息 z = acc - h(q) */
         float y0 = anx - h0, y1 = any - h1, y2 = anz - h2;
+
+        /* ── 方向门控: |y| > 阈值 → 水平加速度污染, 跳过修正 ── */
+        /*         计时恢复: 连续触发 > 500ms 强制放行, 防四元数死锁  */
+        {
+            float rk = y0*y0 + y1*y1 + y2*y2;
+            f->innov_norm = sqrtf(rk);
+
+            if (rk > f->acc_dir_thresh * f->acc_dir_thresh) {
+                f->gate_cnt++;
+                if (f->gate_cnt <= 500) {
+                    f->gate_trig = 1;
+                    goto skip_acc;
+                }
+                /* 500~600ms: 强制放行, gate_trig 仍报 1(可观测) 但允许修正 */
+                if (f->gate_cnt >= 600) f->gate_cnt = 0;
+            } else {
+                f->gate_cnt = 0;
+            }
+        }
 
         /* S = H·P·H' + R·r_scale */
         mat_t HT;  mat_init(&HT,  6, 3, f->tmp6x3);

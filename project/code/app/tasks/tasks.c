@@ -62,7 +62,7 @@ void tasks_init(void) {
     pit_ms_init(PIT_CH0, 1);   /* 1kHz: 姿态 + predict */
     pit_ms_init(PIT_CH1, 1);   /* 1kHz: 垂直估计 */
     pit_ms_init(PIT_CH2, 1);   /* 1kHz: 控制 */
-    pit_ms_init(PIT_CH3, 1);   /* 1kHz: 双摄感知 */
+    pit_ms_init(PIT_CH11, 1);  /* 1kHz: 双摄感知 */
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -114,6 +114,16 @@ void task_perception(void) {
  * ═══════════════════════════════════════════════════════ */
 
 void task_aux(void) {
+    /* ── 调试: pitch(°), roll(°), |y|(°), gate ── */
+    {
+        attitude_t *att = attitude_get();
+        printf("%.1f,%.1f,%.2f,%d\r\n",
+               att->pitch * 57.29578f,
+               att->roll  * 57.29578f,
+               attitude_innov_norm() * 57.29578f,
+               attitude_gate_trig());
+    }
+
     gcs_cmd_t cmd = gcs_get_cmd();
     uint8 armed = state_get_flag();
 
@@ -149,15 +159,6 @@ void task_aux(void) {
     /* ── TOF 轮询 (无论解锁与否) ── */
     tof_poll_req = 1;
 
-    /* ── 调试输出 (无论解锁与否) ── */
-    dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                           "%.1f,%.1f,%.3f,%.3f,%.1f,%.3f\r\n",
-                           (double)vert_estimator_velocity(),
-                           (double)vert_estimator_position(),
-                           (double)vert_estimator_f_z_g(),
-                           (double)vert_estimator_bias(),
-                           (double)vert_estimator_tof_raw_cm(),
-                           (double)g_imu.accel_z) > 0;
 }
 
 /* ═══════════════════════════════════════════════════════

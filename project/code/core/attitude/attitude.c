@@ -52,7 +52,7 @@ void attitude_init(void)
         s_att.q[2] = cr*sp; s_att.q[3] = -sr*sp;
     }
 
-    ekf_init(&s_ekf, 0.001f, 5.0f, 20.0f, 100.0f);
+    ekf_init(&s_ekf, 0.001f, 5.0f, 20.0f, 100.0f, 0.087f);
     memcpy(s_ekf.q, s_att.q, sizeof(s_att.q));
     for (int i = 0; i < 4; i++) s_ekf.P[i*6+i] = 1.0f;
     if (n > 0) {
@@ -81,4 +81,14 @@ void attitude_update(const imu_data_t *imu)
     }
 
     q2e(s_att.q, &s_att.roll, &s_att.pitch, &s_att.yaw);
+}
+
+uint8 attitude_gate_trig(void)
+{
+    return s_ekf.gate_trig;
+}
+
+float attitude_innov_norm(void)
+{
+    return s_ekf.innov_norm;
 }
