@@ -24,7 +24,7 @@
 
 volatile uint8 dbg_pending;
 volatile uint8 aux_pending;
-char dbg_line[64];
+char dbg_line[128];
 
 static imu_data_t g_imu;
 
@@ -149,15 +149,29 @@ void task_aux(void) {
     /* ── TOF 轮询 (无论解锁与否) ── */
     tof_poll_req = 1;
 
-    /* ── 调试输出 (无论解锁与否) ── */
-    dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-                           "%.1f,%.1f,%.3f,%.3f,%.1f,%.3f\r\n",
-                           (double)vert_estimator_velocity(),
-                           (double)vert_estimator_position(),
-                           (double)vert_estimator_f_z_g(),
-                           (double)vert_estimator_bias(),
-                           (double)vert_estimator_tof_raw_cm(),
-                           (double)g_imu.accel_z) > 0;
+    /* ── 视觉位置观测 CSV (50Hz) ── */
+    {
+        static uint32 frame;
+        frame++;
+        const drone_world_state_t *dw = world_est_get();
+        float D = RAD_TO_DEG_F;
+        float vgf = bearing_vc_fwd(), vgl = bearing_vc_left();
+        float pon = bearing_pos_n(),  pow_ = bearing_pos_w();
+        float an  = world_est_acc_north(), aw = world_est_acc_west();
+        uint8 hv = bearing_has_v();
+        dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
+            "%lu,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,"
+            "%.2f,%.2f,%.2f,%.2f,%d\r\n",
+            (unsigned long)frame,
+            (double)vgf, (double)vgl,
+            (double)pon, (double)pow_,
+            (double)dw->north, (double)dw->west,
+            (double)dw->vn, (double)dw->vw,
+            (double)an, (double)aw,
+            (double)(yaw_est_get() * D),
+            (double)vert_estimator_position(),
+            hv) > 0;
+    }
 }
 
 /* ═══════════════════════════════════════════════════════
