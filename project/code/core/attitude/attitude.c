@@ -1,12 +1,15 @@
 #include "attitude.h"
+#include "config.h"
 #include "zf_driver_delay.h"
 #include "core/attitude/ekf.h"
+#include "core/filter/filter.h"
 #include "utils/phys_const.h"
 #include <math.h>
 #include <string.h>
 
 static attitude_t s_att;
 static ekf_t      s_ekf;
+static bw2_t      s_bw2_gx, s_bw2_gy, s_bw2_gz;
 static uint8      s_hw_quat;
 
 static void q2e(const float *q, float *r, float *p, float *y)
@@ -31,16 +34,11 @@ void attitude_init(void)
     s_hw_quat = hal_imu_has_quat();
     if (s_hw_quat) return;
 
-    /* 静止采零偏 + 首帧加速度 → 初始姿态 */
+    /* 首帧加速度 → 初始姿态 (roll/pitch) */
     imu_data_t imu = {0};
-    float sum_gx = 0, sum_gy = 0, sum_gz = 0;
-    int   n = 0;
     for (int i = 0; i < 100; i++) {
         imu = hal_imu_read();
-        if (imu.ok) {
-            sum_gx += imu.gyro_x; sum_gy += imu.gyro_y; sum_gz += imu.gyro_z;
-            n++;
-        }
+        if (imu.ok) break;
         system_delay_ms(5);
     }
     if (imu.ok) {
@@ -52,14 +50,11 @@ void attitude_init(void)
         s_att.q[2] = cr*sp; s_att.q[3] = -sr*sp;
     }
 
-    ekf_init(&s_ekf, 0.001f, 5.0f, 20.0f, 100.0f);
+    ekf_init(&s_ekf, LOOP_DT_1KHZ, ATT_EKF_Q_NOISE, ATT_EKF_ACC_R);
+    bw2_init(&s_bw2_gx, 1000.0f, ATT_EKF_GYRO_BW2_FC);
+    bw2_init(&s_bw2_gy, 1000.0f, ATT_EKF_GYRO_BW2_FC);
+    bw2_init(&s_bw2_gz, 1000.0f, ATT_EKF_GYRO_BW2_FC);
     memcpy(s_ekf.q, s_att.q, sizeof(s_att.q));
-    for (int i = 0; i < 4; i++) s_ekf.P[i*6+i] = 1.0f;
-    if (n > 0) {
-        s_ekf.bias[0] = sum_gx / (float)n;  /* hal_imu_read 已输出 rad/s */
-        s_ekf.bias[1] = sum_gy / (float)n;
-        s_ekf.bias[2] = sum_gz / (float)n;
-    }
 }
 
 void attitude_update(const imu_data_t *imu)
@@ -71,11 +66,12 @@ void attitude_update(const imu_data_t *imu)
             s_att.q[2] = q.y; s_att.q[3] = q.z;
         }
     } else if (imu && imu->ok) {
+        float gx = bw2_calc(&s_bw2_gx, imu->gyro_x);
+        float gy = bw2_calc(&s_bw2_gy, imu->gyro_y);
+        float gz = bw2_calc(&s_bw2_gz, imu->gyro_z);
         ekf_update(&s_ekf,
-                   imu->gyro_x, imu->gyro_y, imu->gyro_z,   /* rad/s */
-                   imu->accel_x * GRAVITY_MSS,
-                   imu->accel_y * GRAVITY_MSS,
-                   imu->accel_z * GRAVITY_MSS);
+                   gx, gy, gz,                               /* rad/s, 滤波后 */
+                   imu->accel_x, imu->accel_y, imu->accel_z); /* g, 方向only */
         s_att.q[0] = s_ekf.q[0]; s_att.q[1] = s_ekf.q[1];
         s_att.q[2] = s_ekf.q[2]; s_att.q[3] = s_ekf.q[3];
     }
