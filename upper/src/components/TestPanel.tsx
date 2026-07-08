@@ -72,15 +72,30 @@ export default function TestPanel({ connected, active, onToggle, data }: Props) 
 
       {fields && data && (
         <div className="test-data">
-          {fields.map((f) => (
-            <div key={f.key} className="test-field">
-              <span className="test-field-label">{f.label}</span>
-              <span className="test-field-value">
-                {data[f.key]?.toFixed(f.digits ?? 1)}
-                <span className="test-field-unit">{f.unit}</span>
-              </span>
-            </div>
-          ))}
+          {fields.map((f) => {
+            const isImgb = active === "imgb";
+            if (isImgb) {
+              const online = data[f.key] === 1;
+              return (
+                <div key={f.key} className="test-field">
+                  <span className="test-field-label">{f.label}</span>
+                  <span className={`imgb-status ${online ? "online" : "offline"}`}>
+                    <span className="imgb-dot" />
+                    {online ? "在线" : "离线"}
+                  </span>
+                </div>
+              );
+            }
+            return (
+              <div key={f.key} className="test-field">
+                <span className="test-field-label">{f.label}</span>
+                <span className="test-field-value">
+                  {data[f.key]?.toFixed(f.digits ?? 1)}
+                  <span className="test-field-unit">{f.unit}</span>
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

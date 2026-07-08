@@ -76,6 +76,6 @@ void trn_loop(const imu_data_t *imu) {
 }
 
 float trn_out(void) { return t.out; }
-void  trn_set(float yaw_rate) { t.ref_rate = yaw_rate; }
+void  trn_set(float yaw_rate_dps) { t.ref_rate = yaw_rate_dps; }  /* deg/s */
 void  trn_freeze(void) { pid_freeze(&t.ang); pid_freeze(&t.rate); }
 void  trn_thaw(void)  { pid_thaw(&t.ang);  pid_thaw(&t.rate); }

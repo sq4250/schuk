@@ -141,16 +141,16 @@ void task_aux(void) {
     /* ── TOF 轮询 (无论解锁与否) ── */
     tof_poll_req = 1;
 
-    /* ── 调试 CSV (50Hz): pitch, roll, vn, vw ── */
+    /* ── 调试 (50Hz): LOOP | PID参数 | 角速度反馈+输出 ── */
     {
-        attitude_t *att = attitude_get();
-        const drone_world_state_t *dw = world_est_get();
+        bal_dbg_t bd;
+        bal_get_dbg(&bd);
         dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-            "%.2f,%.2f,%.2f,%.2f\r\n",
-            (double)(att->pitch * 57.29578f),
-            (double)(att->roll  * 57.29578f),
-            (double)(dw->vn),
-            (double)(dw->vw)) > 0;
+            "LOOP:%02X | KP:%.4f KI:%.4f KD:%.4f | G_P:%.3f G_R:%.3f | OUT_P:%.4f OUT_R:%.4f\r\n",
+            gcs_loop_enable,
+            (double)bd.rate_kp, (double)bd.rate_ki, (double)bd.rate_kd,
+            (double)bd.gyro_p, (double)bd.gyro_r,
+            (double)bd.out_p, (double)bd.out_r) > 0;
     }
 }
 

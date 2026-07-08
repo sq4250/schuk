@@ -42,3 +42,30 @@
 .test-field-label { color: var(--text-muted); }
 .test-field-value { color: var(--text-primary); }
 .test-field-unit  { color: var(--text-muted); font-size: 10px; margin-left: 4px; }
+
+/* ── 图像板状态指示灯 ── */
+.imgb-status {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; font-family: "SF Mono", "Consolas", monospace;
+  font-weight: 600;
+}
+.imgb-status.online  { color: #22c55e; }
+.imgb-status.offline { color: #ef4444; }
+
+.imgb-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.imgb-status.online  .imgb-dot {
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e88;
+  animation: imgb-pulse 2s ease-in-out infinite;
+}
+.imgb-status.offline .imgb-dot {
+  background: #ef4444;
+  box-shadow: 0 0 6px #ef444466;
+}
+
+@keyframes imgb-pulse {
+  0%, 100% { box-shadow: 0 0 4px #22c55e88; }
+  50%      { box-shadow: 0 0 10px #22c55ecc; }
+}

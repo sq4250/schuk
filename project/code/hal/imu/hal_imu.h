@@ -3,7 +3,7 @@
 #include "imu_driver.h"
 
 typedef struct {
-    float gyro_x, gyro_y, gyro_z;    /* rad/s */
+    float gyro_x, gyro_y, gyro_z;    /* deg/s */
     float accel_x, accel_y, accel_z; /* g */
     uint8 ok;
 } imu_data_t;

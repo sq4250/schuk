@@ -37,7 +37,8 @@ void yaw_est_predict(const float q[4], const float g[3]) {
     float R21 = 2.0f * (q2 * q3 + q0 * q1);
     float R22 = 1.0f - 2.0f * (q1 * q1 + q2 * q2);
 
-    float wz = R20 * g[0] + R21 * g[1] + R22 * g[2];
+    /* g[] 是 deg/s, 转为 rad/s */
+    float wz = (R20 * g[0] + R21 * g[1] + R22 * g[2]) * DEG_TO_RAD_F;
     s_wz = wz;
 
     if (!ready) {

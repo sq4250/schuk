@@ -157,9 +157,9 @@ void bal_sync_params(void) {
             bw2_init(&b.bw2[i][j], f[j], fc[j]);
 }
 
-void bal_set(float pitch_angle, float roll_angle) {
-    b.ref[0][P_ANG] = pitch_angle;
-    b.ref[1][P_ANG] = roll_angle;
+void bal_set(float pitch_deg, float roll_deg) {
+    b.ref[0][P_ANG] = pitch_deg;
+    b.ref[1][P_ANG] = roll_deg;
 }
 
 void bal_freeze(void) {
@@ -171,4 +171,14 @@ void bal_thaw(void) {
     for (int i = 0; i < 2; i++)
         for (int j = 0; j < N_LOOP; j++)
             pid_thaw(&b.pid[i][j]);
+}
+
+void bal_get_dbg(bal_dbg_t *d) {
+    d->rate_kp = b.pid[0][P_RATE].param.kp;
+    d->rate_ki = b.pid[0][P_RATE].param.ki;
+    d->rate_kd = b.pid[0][P_RATE].param.kd;
+    d->gyro_p  = b.fb[0][P_RATE];
+    d->gyro_r  = b.fb[1][P_RATE];
+    d->out_p   = b.out[0];
+    d->out_r   = b.out[1];
 }
