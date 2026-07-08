@@ -110,7 +110,7 @@ void vert_estimator_tick(const imu_data_t *imu) {
     attitude_t *att = attitude_get();
     float q0 = att->q[0], q1 = att->q[1], q2 = att->q[2], q3 = att->q[3];
 
-    float R20 = 2.0f * (q0 * q2 - q1 * q3);
+    float R20 = 2.0f * (q1 * q3 - q0 * q2);   /* NWU: R_body→world[2][0] */
     float R21 = 2.0f * (q2 * q3 + q0 * q1);
     float R22 = 1.0f - 2.0f * (q1 * q1 + q2 * q2);
 

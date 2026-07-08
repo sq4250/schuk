@@ -25,7 +25,7 @@
 
 volatile uint8 dbg_pending;
 volatile uint8 aux_pending;
-char dbg_line[64];
+char dbg_line[128];
 
 static imu_data_t g_imu;
 
@@ -115,17 +115,30 @@ void task_perception(void) {
  * ═══════════════════════════════════════════════════════ */
 
 void task_aux(void) {
-    /* ── 调试: pitch, roll, 世界速度, 世界加速度 ── */
+    /* ── 视觉位置观测 CSV (50Hz) ── */
     {
+        static uint32 frame;
+        frame++;
+        const drone_world_state_t *dw = world_est_get();
         attitude_t *att = attitude_get();
-        const drone_world_state_t *ws = world_est_get();
-        printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\r\n",
-               att->pitch * 57.29578f,
-               att->roll  * 57.29578f,
-               ws->vn,
-               ws->vw,
-               world_est_acc_north() * 0.01f,
-               world_est_acc_west()  * 0.01f);
+        float D = RAD_TO_DEG_F;
+        float vgf = bearing_vc_fwd(), vgl = bearing_vc_left();
+        float pon = bearing_pos_n(),  pow_ = bearing_pos_w();
+        float an  = world_est_acc_north(), aw = world_est_acc_west();
+        uint8 hv = bearing_has_v();
+        dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
+            "%lu,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,"
+            "%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d\r\n",
+            (unsigned long)frame,
+            (double)vgf, (double)vgl,
+            (double)pon, (double)pow_,
+            (double)dw->north, (double)dw->west,
+            (double)dw->vn, (double)dw->vw,
+            (double)an, (double)aw,
+            (double)(yaw_est_get() * D),
+            (double)vert_estimator_position(),
+            (double)(att->roll * D), (double)(att->pitch * D),
+            hv) > 0;
     }
 
     gcs_cmd_t cmd = gcs_get_cmd();
