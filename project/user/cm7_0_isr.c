@@ -14,7 +14,7 @@ void pit0_ch1_isr(void)  {
 }
 void pit0_ch2_isr(void)  { pit_isr_flag_clear(PIT_CH2);  task_control(); }
 void pit0_ch10_isr(void) { pit_isr_flag_clear(PIT_CH10); }
-void pit0_ch11_isr(void) { pit_isr_flag_clear(PIT_CH11); task_perception(); }
+void pit0_ch11_isr(void) { pit_isr_flag_clear(PIT_CH11); }
 void pit0_ch12_isr(void) { pit_isr_flag_clear(PIT_CH12); }
 void pit0_ch13_isr(void) { pit_isr_flag_clear(PIT_CH13); }
 void pit0_ch14_isr(void) { pit_isr_flag_clear(PIT_CH14); }

@@ -76,30 +76,25 @@ void bearing_update(void) {
             vc_left = wa * va->vc_left + wb * vb->vc_left;
             dir_fwd  = wa * va->dir_fwd  + wb * vb->dir_fwd;
             dir_left = wa * va->dir_left + wb * vb->dir_left;
-            /* 融合后等效置信度 → R 反比 */
-            float cf = (ca + cb) * 0.5f;
-            pos_R = WORLD_EST_R_DUAL / cf;
+            pos_R = WORLD_EST_R_DUAL;
             has_v = true;
         } else {
             /* 不同位置 → 取置信度高的, 低的当误检 */
             const cam_v_ground_t *pick = va->confidence >= vb->confidence ? va : vb;
             vc_fwd  = pick->vc_fwd;  vc_left = pick->vc_left;
             dir_fwd  = pick->dir_fwd; dir_left = pick->dir_left;
-            float cf = pick->confidence > 0.1f ? pick->confidence : 0.1f;
-            pos_R = WORLD_EST_R_SINGLE / cf;
+            pos_R = WORLD_EST_R_SINGLE;
             has_v = true;
         }
     } else if (ha) {
         vc_fwd  = va->vc_fwd;  vc_left = va->vc_left;
         dir_fwd  = va->dir_fwd; dir_left = va->dir_left;
-        float cf = va->confidence > 0.1f ? va->confidence : 0.1f;
-        pos_R = WORLD_EST_R_SINGLE / cf;
+        pos_R = WORLD_EST_R_SINGLE;
         has_v = true;
     } else if (hb) {
         vc_fwd  = vb->vc_fwd;  vc_left = vb->vc_left;
         dir_fwd  = vb->dir_fwd; dir_left = vb->dir_left;
-        float cf = vb->confidence > 0.1f ? vb->confidence : 0.1f;
-        pos_R = WORLD_EST_R_SINGLE / cf;
+        pos_R = WORLD_EST_R_SINGLE;
         has_v = true;
     }
 

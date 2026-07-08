@@ -20,12 +20,11 @@
 #include "app/controller/height/height.h"
 #include "app/test/test.h"
 #include "app/bearing/bearing.h"
-#include "utils/phys_const.h"
 #include <stdio.h>
 
 volatile uint8 dbg_pending;
 volatile uint8 aux_pending;
-char dbg_line[64];
+char dbg_line[128];
 
 static imu_data_t g_imu;
 
@@ -63,7 +62,6 @@ void tasks_init(void) {
     pit_ms_init(PIT_CH0, 1);   /* 1kHz: 姿态 + predict */
     pit_ms_init(PIT_CH1, 1);   /* 1kHz: 垂直估计 */
     pit_ms_init(PIT_CH2, 1);   /* 1kHz: 控制 */
-    pit_ms_init(PIT_CH11, 1);  /* 1kHz: 双摄感知 */
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -75,13 +73,15 @@ void task_attitude(void) {
     attitude_update(&g_imu);
 
     /* ── 视觉管线 predict: 航向 + 世界位置积分 (1kHz) ── */
-
     attitude_t *att = attitude_get();
     float gyro[3] = {g_imu.gyro_x, g_imu.gyro_y, g_imu.gyro_z};
     yaw_est_predict(att->q, gyro);
     float acc[3] = {g_imu.accel_x, g_imu.accel_y, g_imu.accel_z};
     world_est_predict(LOOP_DT_1KHZ, att->q, acc, yaw_est_get());
 
+    /* ── 双摄观测: ray→ground + V融合 + circles→tracker (1kHz) ── */
+    perception_update(att->q, vert_estimator_position());
+    bearing_update();
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -102,32 +102,10 @@ void task_control(void) {
 }
 
 /* ═══════════════════════════════════════════════════════
- *  PIT_CH3 1kHz — 双摄 poll + 观测融合
- * ═══════════════════════════════════════════════════════ */
-
-void task_perception(void) {
-    perception_update(attitude_get()->q, vert_estimator_position());
-    bearing_update();
-}
-
-/* ═══════════════════════════════════════════════════════
- *  PIT_CH10 50Hz — GCS / 调参 / 感知 / 调试
+ *  PIT_CH10 50Hz — GCS / 调参 / 调试
  * ═══════════════════════════════════════════════════════ */
 
 void task_aux(void) {
-    /* ── 调试: pitch, roll, 世界速度, 世界加速度 ── */
-    {
-        attitude_t *att = attitude_get();
-        const drone_world_state_t *ws = world_est_get();
-        printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\r\n",
-               att->pitch * 57.29578f,
-               att->roll  * 57.29578f,
-               ws->vn,
-               ws->vw,
-               world_est_acc_north() * 0.01f,
-               world_est_acc_west()  * 0.01f);
-    }
-
     gcs_cmd_t cmd = gcs_get_cmd();
     uint8 armed = state_get_flag();
 
@@ -163,6 +141,31 @@ void task_aux(void) {
     /* ── TOF 轮询 (无论解锁与否) ── */
     tof_poll_req = 1;
 
+    /* ── 视觉位置观测 CSV (50Hz) ── */
+    {
+        static uint32 frame;
+        frame++;
+        const drone_world_state_t *dw = world_est_get();
+        float D = RAD_TO_DEG_F;
+        float vgf = bearing_vc_fwd(), vgl = bearing_vc_left();
+        float pon = bearing_pos_n(),  pow_ = bearing_pos_w();
+        float an  = world_est_acc_north(), aw = world_est_acc_west();
+        uint8 hv = bearing_has_v();
+        attitude_t *att = attitude_get();
+        dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
+            "%lu,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,"
+            "%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d\r\n",
+            (unsigned long)frame,
+            (double)vgf, (double)vgl,
+            (double)pon, (double)pow_,
+            (double)dw->north, (double)dw->west,
+            (double)dw->vn, (double)dw->vw,
+            (double)an, (double)aw,
+            (double)(yaw_est_get() * D),
+            (double)vert_estimator_position(),
+            (double)(att->roll * D), (double)(att->pitch * D),
+            hv) > 0;
+    }
 }
 
 /* ═══════════════════════════════════════════════════════
