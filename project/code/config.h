@@ -89,11 +89,10 @@
 #define IMU_MOUNT_PITCH_DEG       0.0f
 #define IMU_MOUNT_YAW_DEG         0.0f
 
-/* ── 姿态 EKF (4态纯四元数) ── */
-#define ATT_EKF_GYRO_BW2_FC     200.0f   /* 角速度低通截止 (Hz) */
-#define ATT_EKF_P0_Q            1e5f     /* 初始四元数方差 (完全无先验) */
-#define ATT_EKF_Q_NOISE        0.001f   /* 四元数过程噪声 (rad²/s), 低值配合χ²自适应 */
-#define ATT_EKF_ACC_R          0.0001f  /* 加速度计量测噪声 (g²), σ≈0.01g */
+/* ── 姿态 Mahony 互补滤波 ── */
+#define ATT_KP    0.5f    /* P 增益, 加速度计修正强度 */
+#define ATT_KI    0.01f   /* I 增益, 陀螺零偏在线追踪 */
+#define ATT_ACC_FC 20.0f  /* 加速度计低通截止 (Hz) */
 
 /* ── V 形标记在小车系中的朝向偏移 ──
  *   0° = V 开口朝后 (车头), 180° = V 开口朝前 (车尾) */

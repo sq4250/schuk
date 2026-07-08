@@ -174,11 +174,16 @@ void bal_thaw(void) {
 }
 
 void bal_get_dbg(bal_dbg_t *d) {
-    d->rate_kp = b.pid[0][P_RATE].param.kp;
-    d->rate_ki = b.pid[0][P_RATE].param.ki;
-    d->rate_kd = b.pid[0][P_RATE].param.kd;
+    d->rate_kp  = b.pid[0][P_RATE].param.kp;
+    d->rate_ki  = b.pid[0][P_RATE].param.ki;
+    d->rate_kd  = b.pid[0][P_RATE].param.kd;
+    d->angle_kp = b.pid[0][P_ANG].param.kp;
+    d->angle_ref = b.ref[0][P_ANG];
+    d->angle_fb  = b.fb[0][P_ANG];
+    d->rate_ref  = b.ref[0][P_RATE];
     d->gyro_p  = b.fb[0][P_RATE];
     d->gyro_r  = b.fb[1][P_RATE];
     d->out_p   = b.out[0];
     d->out_r   = b.out[1];
+    d->rate_out = b.out[0];
 }

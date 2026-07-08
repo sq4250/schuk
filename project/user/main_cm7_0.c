@@ -17,6 +17,5 @@ int main(void) {
             aux_pending = 0;
             task_aux();
         }
-        if (dbg_pending) { dbg_pending = 0; printf("%s", dbg_line); }
     }
 }

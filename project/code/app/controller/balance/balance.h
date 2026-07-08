@@ -6,8 +6,11 @@
 
 typedef struct {
     float rate_kp, rate_ki, rate_kd;
-    float gyro_p, gyro_r;     /* 角速度反馈 rad/s */
-    float out_p, out_r;       /* PID 输出 */
+    float angle_kp;
+    float angle_ref, angle_fb, rate_ref;
+    float gyro_p, gyro_r;     /* deg/s */
+    float out_p, out_r;       /* duty */
+    float rate_out;
 } bal_dbg_t;
 
 void  bal_init(void);

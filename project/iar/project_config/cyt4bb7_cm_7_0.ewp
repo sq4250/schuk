@@ -1253,16 +1253,10 @@
                     <name>$PROJ_DIR$\..\..\code\core\attitude\attitude.h</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\ekf.c</name>
+                    <name>$PROJ_DIR$\..\..\code\core\attitude\mahony.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\ekf.h</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\so3_ekf.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\so3_ekf.h</name>
+                    <name>$PROJ_DIR$\..\..\code\core\attitude\mahony.h</name>
                 </file>
             </group>
             <group>

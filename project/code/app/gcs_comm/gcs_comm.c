@@ -2,6 +2,7 @@
 #include "hal/uart/hal_uart.h"
 #include "app/test/test.h"
 #include <string.h>
+#include <math.h>
 
 /* ── 帧: AA 55 | cmd | len | payload[len] | xor ── */
 #define FRM_HDR0  0xAA
@@ -19,6 +20,7 @@
 #define CMD_TEST_STOP    0x3B   /* 停止测试 */
 #define CMD_LOOP_ENABLE  0x3C   /* 环使能: pay[0]=bitmask */
 #define CMD_TELEM        0x40
+#define CMD_TELEM_VEL    0x44
 
 #define RX_BUF_SIZE  32
 
@@ -289,4 +291,26 @@ void gcs_send_imgb(uint8 online_a, uint8 online_b) {
     buf[8] = 0x0A;
 
     uart_write(UART_CH_GCS, buf, 9);
+}
+
+/* ── 发送水平速度 (CMD 0x44): vn vw speed (cm/s, f32×3) ── */
+void gcs_send_vel(float vn, float vw) {
+    float spd = sqrtf(vn*vn + vw*vw);
+    uint8 buf[19];
+    buf[0] = FRM_HDR0;
+    buf[1] = FRM_HDR1;
+    buf[2] = 0x44;
+    buf[3] = 12;
+
+    memcpy(&buf[4],  &vn,  4);
+    memcpy(&buf[8],  &vw,  4);
+    memcpy(&buf[12], &spd,  4);
+
+    uint8 x = 0;
+    for (int j = 0; j < 14; j++) x ^= buf[2 + j];
+    buf[16] = x;
+    buf[17] = 0x0D;
+    buf[18] = 0x0A;
+
+    uart_write(UART_CH_GCS, buf, 19);
 }

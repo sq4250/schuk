@@ -22,9 +22,7 @@
 #include "app/bearing/bearing.h"
 #include <stdio.h>
 
-volatile uint8 dbg_pending;
 volatile uint8 aux_pending;
-char dbg_line[128];
 
 static imu_data_t g_imu;
 
@@ -141,16 +139,14 @@ void task_aux(void) {
     /* ── TOF 轮询 (无论解锁与否) ── */
     tof_poll_req = 1;
 
-    /* ── 调试 (50Hz): LOOP | PID参数 | 角速度反馈+输出 ── */
+    /* ── 遥测 (50Hz) ── */
     {
-        bal_dbg_t bd;
-        bal_get_dbg(&bd);
-        dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-            "LOOP:%02X | KP:%.4f KI:%.4f KD:%.4f | G_P:%.3f G_R:%.3f | OUT_P:%.4f OUT_R:%.4f\r\n",
-            gcs_loop_enable,
-            (double)bd.rate_kp, (double)bd.rate_ki, (double)bd.rate_kd,
-            (double)bd.gyro_p, (double)bd.gyro_r,
-            (double)bd.out_p, (double)bd.out_r) > 0;
+        attitude_t *att = attitude_get();
+        const drone_world_state_t *dw = world_est_get();
+        // gcs_send(att->roll, att->pitch, att->yaw, vert_estimator_position());
+        printf("%.2f,%.2f,%.2f,%.2f\r\n",
+            (double)att->pitch, (double)att->roll,
+            (double)dw->vn, (double)dw->vw);
     }
 }
 

@@ -2,9 +2,7 @@
 
 #include "zf_common_typedef.h"
 
-extern volatile uint8 dbg_pending;
 extern volatile uint8 aux_pending;
-extern char dbg_line[128];
 
 void tasks_init(void);
 void task_attitude(void);    /* PIT_CH0 1kHz — IMU + 姿态 + 视觉管线 */
