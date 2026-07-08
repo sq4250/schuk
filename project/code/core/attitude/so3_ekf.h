@@ -50,6 +50,7 @@ typedef struct {
     float q_noise;
     float bias_noise;
     float acc_r;
+    float a_ext[2];           /* UMV 估计的外部加速度 (X/Y, m/s²) */
 
     uint16 startup_cnt;
     uint8  ok;

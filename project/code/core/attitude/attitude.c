@@ -139,3 +139,9 @@ void attitude_update(const imu_data_t *imu)
 
     q2e(s_att.q, &s_att.roll, &s_att.pitch, &s_att.yaw);
 }
+
+void attitude_get_acc(float *ax, float *ay)
+{
+    *ax = s_ekf.a_ext[0];
+    *ay = s_ekf.a_ext[1];
+}

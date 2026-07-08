@@ -324,6 +324,8 @@ void so3_ekf_update(so3_ekf_t *f,
         float a_ext_est[2];
         a_ext_est[0] = M[0]*y[0] + M[1]*y[1] + M[2]*y[2];
         a_ext_est[1] = M[3]*y[0] + M[4]*y[1] + M[5]*y[2];
+        f->a_ext[0] = a_ext_est[0];
+        f->a_ext[1] = a_ext_est[1];
 
         /* 3j. y_clean = y - D·â  (移除未知输入后参与状态修正) */
         float y_clean[3];

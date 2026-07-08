@@ -141,30 +141,16 @@ void task_aux(void) {
     /* ── TOF 轮询 (无论解锁与否) ── */
     tof_poll_req = 1;
 
-    /* ── 视觉位置观测 CSV (50Hz) ── */
+    /* ── 调试 CSV (50Hz): pitch, roll, vn, vw ── */
     {
-        static uint32 frame;
-        frame++;
-        const drone_world_state_t *dw = world_est_get();
-        float D = RAD_TO_DEG_F;
-        float vgf = bearing_vc_fwd(), vgl = bearing_vc_left();
-        float pon = bearing_pos_n(),  pow_ = bearing_pos_w();
-        float an  = world_est_acc_north(), aw = world_est_acc_west();
-        uint8 hv = bearing_has_v();
         attitude_t *att = attitude_get();
+        const drone_world_state_t *dw = world_est_get();
         dbg_pending = snprintf(dbg_line, sizeof(dbg_line),
-            "%lu,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,"
-            "%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d\r\n",
-            (unsigned long)frame,
-            (double)vgf, (double)vgl,
-            (double)pon, (double)pow_,
-            (double)dw->north, (double)dw->west,
-            (double)dw->vn, (double)dw->vw,
-            (double)an, (double)aw,
-            (double)(yaw_est_get() * D),
-            (double)vert_estimator_position(),
-            (double)(att->roll * D), (double)(att->pitch * D),
-            hv) > 0;
+            "%.2f,%.2f,%.2f,%.2f\r\n",
+            (double)(att->pitch * 57.29578f),
+            (double)(att->roll  * 57.29578f),
+            (double)(dw->vn),
+            (double)(dw->vw)) > 0;
     }
 }
 
