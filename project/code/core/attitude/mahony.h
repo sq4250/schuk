@@ -2,10 +2,10 @@
 #include "zf_common_typedef.h"
 
 typedef struct {
-    float q[4];         /* 四元数 body→world */
+    float q[4];         /* 四元数 body→world (全3D旋转) */
     float bias[3];      /* 陀螺零偏 deg/s */
-    float bias_int[3];  /* Mahony 积分项 */
-    float roll, pitch, yaw;  /* deg */
+    float bias_int[3];  /* Mahony 积分项 (仅 roll/pitch 轴) */
+    float roll, pitch;  /* deg, yaw 由外部 yaw_estimator 提供 */
     float a_ext[2];     /* 估计外部加速度 m/s² */
     uint8  ok;
 } mahony_t;

@@ -97,11 +97,10 @@ void attitude_update(const imu_data_t *imu)
 
     mahony_update(&s_mahony, gx, gy, gz, ax, ay, az, 0.001f);
 
-    /* 同步回 attitude_t */
+    /* 同步回 attitude_t, yaw 由 task_attitude 填入 yaw_est_get() */
     memcpy(s_att.q, s_mahony.q, sizeof(s_att.q));
     s_att.roll  = s_mahony.roll;
     s_att.pitch = s_mahony.pitch;
-    s_att.yaw   = s_mahony.yaw;
 }
 
 void attitude_get_acc(float *ax, float *ay)

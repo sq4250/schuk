@@ -129,7 +129,7 @@ void bearing_update(void) {
         dw_west = s_pos_w;
     } else {
         const drone_world_state_t *dw = world_est_get();
-        dn = dw->north; dw_west = dw->west;
+        dn = dw->world_n; dw_west = dw->world_w;
     }
     vec2f_t wc[TRACKER_MAX_POINTS * 2];
     uint8   total = 0;

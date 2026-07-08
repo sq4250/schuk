@@ -20,6 +20,7 @@
 #include "app/controller/height/height.h"
 #include "app/test/test.h"
 #include "app/bearing/bearing.h"
+#include "utils/phys_const.h"
 #include <stdio.h>
 
 volatile uint8 aux_pending;
@@ -74,6 +75,7 @@ void task_attitude(void) {
     attitude_t *att = attitude_get();
     float gyro[3] = {g_imu.gyro_x, g_imu.gyro_y, g_imu.gyro_z};
     yaw_est_predict(att->q, gyro);
+    att->yaw = yaw_est_get() * RAD_TO_DEG_F;  /* rad→deg, 视觉修正 */
     float acc[3] = {g_imu.accel_x, g_imu.accel_y, g_imu.accel_z};
     world_est_predict(LOOP_DT_1KHZ, att->q, acc, yaw_est_get());
 
@@ -144,9 +146,10 @@ void task_aux(void) {
         attitude_t *att = attitude_get();
         const drone_world_state_t *dw = world_est_get();
         // gcs_send(att->roll, att->pitch, att->yaw, vert_estimator_position());
-        printf("%.2f,%.2f,%.2f,%.2f\r\n",
-            (double)att->pitch, (double)att->roll,
-            (double)dw->vn, (double)dw->vw);
+        printf("%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\r\n",
+            (double)att->pitch, (double)att->roll, (double)att->yaw,
+            (double)dw->body_vf, (double)dw->body_vl,
+            (double)dw->world_vn, (double)dw->world_vw);
     }
 }
 

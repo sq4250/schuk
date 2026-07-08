@@ -42,7 +42,9 @@ typedef struct {
 static kf3_t s_n, s_w;
 static drone_world_state_t s_car;
 static float s_a_north, s_a_west;     /* 滤波后世界水平加速度 (cm/s²) */
-static bw2_t s_bw2_north, s_bw2_west; /* 二阶巴特沃斯低通 */
+static float s_a_fwd, s_a_left;       /* 机体系水平加速度 (cm/s²) */
+static bw2_t s_bw2_north, s_bw2_west;
+static float s_yaw;                   /* 最近帧 yaw (rad) */
 static uint8 s_startup;
 static bool s_car_ok;
 
@@ -118,8 +120,6 @@ static void kf3_update_pos(kf3_t *k, float y, float R) {
 }
 
 void world_est_predict(float dt, const float q[4], const float acc[3], float yaw) {
-    /* 先 leveling (去 roll/pitch, M 不依赖yaw) 再 yaw_est 转 world
-     * 避免 att->q 的漂移 yaw 污染水平加速度方向 */
     quat_t qq = { q[0], q[1], q[2], q[3] };
     float M[9];
     leveling_matrix_from_quat(M, &qq);          /* body → level */
@@ -127,11 +127,16 @@ void world_est_predict(float dt, const float q[4], const float acc[3], float yaw
     float a_lev[3];
     linalg_rot_apply(M, acc, a_lev);            /* acc 在 level 系 (g) */
 
+    s_a_fwd  = a_lev[0] * KF_ACC_SCALE;  /* 机体系前向加速度 */
+    s_a_left = a_lev[1] * KF_ACC_SCALE;  /* 机体系左向加速度 */
+
     float c = cosf(yaw), s = sinf(yaw);
     s_a_north = bw2_calc(&s_bw2_north,
         (c * a_lev[0] - s * a_lev[1]) * KF_ACC_SCALE);
     s_a_west  = bw2_calc(&s_bw2_west,
         (s * a_lev[0] + c * a_lev[1]) * KF_ACC_SCALE);
+
+    s_yaw = yaw;
 
     kf3_predict(&s_n, s_a_north, dt);
     kf3_predict(&s_w, s_a_west,  dt);
@@ -149,8 +154,8 @@ void world_est_update_position(float north, float west, float R) {
 
 /* ── 小车状态 ── */
 void world_est_set_car(float wx, float wy, float ax, float ay) {
-    s_car.north = wx; s_car.west = wy;
-    s_car.an = ax; s_car.aw = ay;
+    s_car.world_n = wx; s_car.world_w = wy;
+    s_car.world_an = ax; s_car.world_aw = ay;
     s_car_ok = true;
 }
 
@@ -161,11 +166,21 @@ const drone_world_state_t *world_est_get_car(void) {
 /* ── 飞机状态 ── */
 const drone_world_state_t *world_est_get(void) {
     static drone_world_state_t d;
-    d.north = s_n.p; d.west = s_w.p;
-    d.vn    = s_n.v; d.vw    = s_w.v;
-    d.an    = s_n.b; d.aw    = s_w.b;
+    d.world_n  = s_n.p; d.world_w  = s_w.p;
+    d.world_vn = s_n.v; d.world_vw = s_w.v;
+    d.world_an = s_n.b; d.world_aw = s_w.b;
+
+    /* 世界 → 机身旋转 */
+    float c = cosf(s_yaw), s_y = sinf(s_yaw);
+    d.body_fwd  =  c * d.world_n + s_y * d.world_w;
+    d.body_left = -s_y * d.world_n + c * d.world_w;
+    d.body_vf   =  c * d.world_vn + s_y * d.world_vw;
+    d.body_vl   = -s_y * d.world_vn + c * d.world_vw;
+
     return &d;
 }
 
 float world_est_acc_north(void) { return s_a_north; }
 float world_est_acc_west(void)  { return s_a_west;  }
+float world_est_acc_fwd(void)   { return s_a_fwd;   }
+float world_est_acc_left(void)  { return s_a_left;  }

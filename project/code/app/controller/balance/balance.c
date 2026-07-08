@@ -51,16 +51,16 @@ void bal_reset(void) {
         }
 }
 
-static inline const float *dw_v(void) { /* vn, vw */
+static inline const float *dw_v(void) {
     static float v[2];
     const drone_world_state_t *w = world_est_get();
-    v[0] = w->vn; v[1] = w->vw;
+    v[0] = w->body_vf; v[1] = w->body_vl;
     return v;
 }
 static inline const float *dw_p(void) {
     static float p[2];
     const drone_world_state_t *w = world_est_get();
-    p[0] = w->north; p[1] = w->west;
+    p[0] = w->body_fwd; p[1] = w->body_left;
     return p;
 }
 
@@ -87,7 +87,7 @@ void bal_loop(const imu_data_t *imu) {
             tick[i][P_SPD] = 0;
             if (gcs_loop_enable & LOOP_BAL_SPD) {
             b.fb[i][P_SPD] = bw2_calc(&b.bw2[i][3], dw_v()[i]);
-            float err = b.ref[i][P_SPD] - b.fb[i][P_SPD];
+            float err = b.fb[i][P_SPD] - b.ref[i][P_SPD];  /* fb-ref: 前移→仰头刹车 */
             float raw = err - b.pid[i][P_SPD].last_error;
             b.ref[i][P_ANG] = pid_run(&b.pid[i][P_SPD], err,
                                       bw2_calc(&b.bw2[i][4], raw));

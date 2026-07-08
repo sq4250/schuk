@@ -28,6 +28,7 @@ const drone_world_state_t *world_est_get_car(void);
 /* 飞机滤波状态 */
 const drone_world_state_t *world_est_get(void);
 
-/* 最近 world 水平加速度 (cm/s²), 调试用 */
 float world_est_acc_north(void);
 float world_est_acc_west(void);
+float world_est_acc_fwd(void);
+float world_est_acc_left(void);
