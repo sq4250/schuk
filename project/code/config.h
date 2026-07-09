@@ -30,13 +30,13 @@
 
 /* ── 图像板 A UART (cam1, P13_0-1) ── */
 #define HW_IMGA_UART  UART_3
-#define HW_IMGA_BAUD  115200
+#define HW_IMGA_BAUD  230400
 #define HW_IMGA_TX    UART3_TX_P13_1
 #define HW_IMGA_RX    UART3_RX_P13_0
 
 /* ── 图像板 B UART (cam2, P02_0-1) ── */
 #define HW_IMGB_UART  UART_5
-#define HW_IMGB_BAUD  115200
+#define HW_IMGB_BAUD  230400
 #define HW_IMGB_TX    UART5_TX_P02_1
 #define HW_IMGB_RX    UART5_RX_P02_0
 

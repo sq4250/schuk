@@ -101,6 +101,7 @@ void bearing_update(void) {
     float yaw = yaw_est_get();  /* 本帧航向, 位置观测和 circles 共用 */
 
     s_has_v = 0;
+    s_pos_n = 0.0f; s_pos_w = 0.0f;   /* 无V时清零, 避免CSV显示旧值 */
     if (has_v) {
         s_has_v = 1;
         s_vc_fwd = vc_fwd; s_vc_left = vc_left;
