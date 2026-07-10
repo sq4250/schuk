@@ -1,5 +1,6 @@
 #include "perception.h"
 #include "config.h"
+#include "app/gcs_comm/gcs_comm.h"
 #include "core/linalg/linalg.h"
 #include "core/image/projection.h"
 #include <math.h>
@@ -39,11 +40,15 @@ static void precompute_one(float th1_deg, float d1, float al_deg, float a,
 }
 
 static void precompute_all(void) {
-    precompute_one(CAM_A_THETA1_DEG, CAM_A_D1_CM, CAM_A_ALPHA_DEG,
+    float alpha_a = gcs_param[PID_CAM_A_ALPHA];
+    float alpha_b = gcs_param[PID_CAM_B_ALPHA];
+    precompute_one(CAM_A_THETA1_DEG, CAM_A_D1_CM, alpha_a,
                    CAM_A_A_CM, CAM_A_THETA2_DEG, CAM_A_D2_CM, R_c2b[0], p_cam[0]);
-    precompute_one(CAM_B_THETA1_DEG, CAM_B_D1_CM, CAM_B_ALPHA_DEG,
+    precompute_one(CAM_B_THETA1_DEG, CAM_B_D1_CM, alpha_b,
                    CAM_B_A_CM, CAM_B_THETA2_DEG, CAM_B_D2_CM, R_c2b[1], p_cam[1]);
 }
+
+void perception_sync(void) { precompute_all(); }
 
 /* ═══════════════════════════════════════════════════════════════
  *  每帧状态 (ground 系结果, 相对飞机投影)
@@ -53,6 +58,10 @@ static cam_v_ground_t  s_v[2];      /* 两路 V ground */
 static vision_ray_t    s_raw[2];    /* 最后接收的原始视线数据 */
 static vec2f_t         s_circles[2][TRACKER_MAX_POINTS];
 static uint8           s_cir_n[2];
+static uint16          s_age[2];    /* 距上次新数据的 ticks, 超时失效 */
+static uint16          s_tick[2], s_interval[2];
+static float           s_dbg_rx[2], s_dbg_ry[2], s_dbg_h;
+static volatile uint8  s_dbg_new;
 
 void perception_init(void) {
     precompute_all();
@@ -139,11 +148,20 @@ void perception_update(const float q[4], float height) {
     float M[9];
     leveling_matrix_from_quat(M, &qq);
 
-    if (ha) { s_raw[0] = ra; project_one_ch(0, &ra, M, h); }
-    else    { s_v[0].valid = false; s_cir_n[0] = 0; }
+    if (ha) { s_interval[0] = s_tick[0]; s_tick[0] = 0; s_age[0] = 0; s_raw[0] = ra; project_one_ch(0, &ra, M, h); }
+    else    { s_tick[0]++; if (++s_age[0] > 200) { s_v[0].valid = false; s_cir_n[0] = 0; } }
 
-    if (hb) { s_raw[1] = rb; project_one_ch(1, &rb, M, h); }
-    else    { s_v[1].valid = false; s_cir_n[1] = 0; }
+    if (hb) { s_interval[1] = s_tick[1]; s_tick[1] = 0; s_age[1] = 0; s_raw[1] = rb; project_one_ch(1, &rb, M, h); }
+    else    { s_tick[1]++; if (++s_age[1] > 200) { s_v[1].valid = false; s_cir_n[1] = 0; } }
+
+    if (ha) {
+        s_dbg_rx[0] = s_raw[0].v_center.x; s_dbg_ry[0] = s_raw[0].v_center.y;
+        s_dbg_h = h; s_dbg_new = 1;
+    }
+    if (hb) {
+        s_dbg_rx[1] = s_raw[1].v_center.x; s_dbg_ry[1] = s_raw[1].v_center.y;
+        s_dbg_h = h; s_dbg_new = 1;
+    }
 }
 
 /* ================================================================
@@ -160,3 +178,19 @@ uint8 perception_circles_ground(uint8 ch, vec2f_t *out, uint8 max_n) {
 }
 
 const vision_ray_t *perception_raw_ray(uint8 ch) { return &s_raw[ch]; }
+
+uint8 perception_dbg_poll(float *ax, float *ay, float *bx, float *by, float *h) {
+    if (!s_dbg_new) return 0;
+    *ax = s_dbg_rx[0]; *ay = s_dbg_ry[0];
+    *bx = s_dbg_rx[1]; *by = s_dbg_ry[1];
+    *h  = s_dbg_h;
+    s_dbg_new = 0;
+    return 1;
+}
+
+uint16 perception_frame_interval(void) {
+    uint16 a = s_interval[0], b = s_interval[1];
+    if (a == 0) return b;
+    if (b == 0) return a;
+    return a < b ? a : b;
+}

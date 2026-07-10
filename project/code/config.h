@@ -30,13 +30,13 @@
 
 /* ── 图像板 A UART (cam1, P13_0-1) ── */
 #define HW_IMGA_UART  UART_3
-#define HW_IMGA_BAUD  115200
+#define HW_IMGA_BAUD  230400
 #define HW_IMGA_TX    UART3_TX_P13_1
 #define HW_IMGA_RX    UART3_RX_P13_0
 
 /* ── 图像板 B UART (cam2, P02_0-1) ── */
 #define HW_IMGB_UART  UART_5
-#define HW_IMGB_BAUD  115200
+#define HW_IMGB_BAUD  230400
 #define HW_IMGB_TX    UART5_TX_P02_1
 #define HW_IMGB_RX    UART5_RX_P02_0
 
@@ -71,18 +71,18 @@
  * ================================================================ */
 
 #define CAM_A_THETA1_DEG   0.0f     /* 方位角: 0=前方 */
-#define CAM_A_D1_CM        0.0f     /* TODO: bodyZ上垂足高度 (cm) */
-#define CAM_A_ALPHA_DEG  135.0f     /* bodyZ→光轴角度 (°), 135=前倾45° */
+#define CAM_A_D1_CM        7.0f     /* TODO: bodyZ上垂足高度 (cm) */
+#define CAM_A_ALPHA_DEG    155.2f     /* bodyZ→光轴角度 (°), 135=前倾45° */
 #define CAM_A_A_CM         0.0f     /* bodyZ→光轴距离 (cm), 中轴线=0 */
-#define CAM_A_THETA2_DEG   0.0f     /* sensor 绕光轴旋转 (°) */
-#define CAM_A_D2_CM        0.0f     /* TODO: 垂足→sensor 沿光轴 (cm) */
+#define CAM_A_THETA2_DEG   180.0f     /* sensor 绕光轴旋转 (°) */
+#define CAM_A_D2_CM        12.0f     /* TODO: 垂足→sensor 沿光轴 (cm) */
 
-#define CAM_B_THETA1_DEG 180.0f     /* 方位角: 180=后方 */
-#define CAM_B_D1_CM        0.0f     /* TODO: bodyZ上垂足高度 (cm) */
-#define CAM_B_ALPHA_DEG  135.0f     /* bodyZ→光轴角度 (°), 135=后倾45° */
+#define CAM_B_THETA1_DEG   180.0f     /* 方位角: 180=后方 */
+#define CAM_B_D1_CM        7.0f     /* TODO: bodyZ上垂足高度 (cm) */
+#define CAM_B_ALPHA_DEG    155.2f     /* bodyZ→光轴角度 (°), 135=后倾45° */
 #define CAM_B_A_CM         0.0f     /* bodyZ→光轴距离 (cm), 中轴线=0 */
-#define CAM_B_THETA2_DEG   0.0f     /* sensor 绕光轴旋转 (°) */
-#define CAM_B_D2_CM        0.0f     /* TODO: 垂足→sensor 沿光轴 (cm) */
+#define CAM_B_THETA2_DEG   180.0f     /* sensor 绕光轴旋转 (°) */
+#define CAM_B_D2_CM        12.0f     /* TODO: 垂足→sensor 沿光轴 (cm) */
 
 /* ── IMU 安装校准 (传感器系→机体 NWU, °) ── */
 #define IMU_MOUNT_ROLL_DEG        0.0f
@@ -172,10 +172,17 @@
 /* ================================================================
  *  目标
  * ================================================================ */
-#define TARGET_HEIGHT             100.0f
+#define TARGET_HEIGHT             30.0f
 
 /* ================================================================
- *  世界位置估计 — 视觉+IMU Kalman
+ *  α-β 水平速度估计 — 视觉位置观测 → 速度
+ * ================================================================ */
+#define AB_BW2_FC   20.0f   /* bw2 截止频率 Hz */
+#define AB_ALPHA    0.5f    /* 位置修正增益 */
+#define AB_BETA     0.1f   /* 速度修正增益 */
+
+/* ================================================================
+ *  世界位置估计 — 视觉+IMU Kalman (已禁用)
  * ================================================================ */
 #define WORLD_EST_ACC_BW2_FC     10.0f     /* 水平比力低通截止 (Hz) */
 #define WORLD_EST_R_DUAL          1.0f     /* 双路融合量测噪声 σ≈1cm */

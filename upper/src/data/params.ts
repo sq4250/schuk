@@ -93,14 +93,17 @@ export const paramGroups: ParamGroup[] = [
     { id:49, key:"YAW_P",                 label:"Yaw P 增益",       value:0.5,   unit:"rad/s/rad", desc:"航向误差到角速率 P" },
     { id:50, key:"BEARING_FILT_ALPHA",    label:"偏置 EMA 系数",    value:0.02,  unit:"",          desc:"摄像头 yaw 观测 EMA" },
   ]},
-  { id: "vision", icon: "👁️", title: "视觉位置滤波", subtitle: "Bw2 低通 + α-β", params: [
-    { id:51, key:"VISION_DT",             label:"时间步长",         value:20.0,  unit:"ms",  desc:"视觉更新周期", step:5 },
-    { id:52, key:"VISION_BW2_FC",         label:"Bw2 截止频率",     value:5.0,   unit:"Hz",  desc:"巴特沃斯低通 fc", step:1 },
-    { id:53, key:"VISION_AB_ALPHA",       label:"α-β 位置增益",    value:0.7,   unit:"",    desc:"越大越信测量", step:0.05 },
-    { id:54, key:"VISION_AB_BETA",        label:"α-β 速度增益",    value:0.05,  unit:"",    desc:"β≈α²/(2-α) 临界阻尼", step:0.01 },
-  ]},
   { id: "target", icon: "📐", title: "目标高度", subtitle: "高度环设定值", params: [
-    { id:55, key:"TARGET_HEIGHT", label:"目标高度", value:100, unit:"cm", desc:"高度环目标值", step:5 },
+    { id:51, key:"TARGET_HEIGHT", label:"目标高度", value:100, unit:"cm", desc:"高度环目标值", step:5 },
+  ]},
+  { id: "ab-vel", icon: "📡", title: "α-β 水平速度", subtitle: "视觉位置→速度估计", params: [
+    { id:52, key:"AB_BW2_FC", label:"Bw2 截止频率", value:15.0, unit:"Hz", desc:"输入低通 fc", step:1 },
+    { id:53, key:"AB_ALPHA",  label:"Alpha",         value:0.5,  unit:"",   desc:"位置修正增益 (0~1)", step:0.05 },
+    { id:54, key:"AB_BETA",   label:"Beta",          value:0.1,  unit:"",   desc:"速度修正增益 (0~1)", step:0.02 },
+  ]},
+  { id: "cam-mount", icon: "📷", title: "相机安装", subtitle: "光轴角度校准", params: [
+    { id:55, key:"CAM_A_ALPHA", label:"Cam A α角", value:135, unit:"°", desc:"bodyZ→光轴角度", step:1 },
+    { id:56, key:"CAM_B_ALPHA", label:"Cam B α角", value:135, unit:"°", desc:"bodyZ→光轴角度", step:1 },
   ]},
 ];
 

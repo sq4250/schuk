@@ -6,15 +6,10 @@
 
 /* ── PIT ── */
 void pit0_ch0_isr(void)  { pit_isr_flag_clear(PIT_CH0);  task_attitude(); }
-void pit0_ch1_isr(void)  {
-    pit_isr_flag_clear(PIT_CH1);
-    task_vert();
-    static uint8 div;
-    if (++div >= 20) { div = 0; aux_pending = 1; }
-}
+void pit0_ch1_isr(void)  { pit_isr_flag_clear(PIT_CH1);  task_vert(); }
 void pit0_ch2_isr(void)  { pit_isr_flag_clear(PIT_CH2);  task_control(); }
-void pit0_ch10_isr(void) { pit_isr_flag_clear(PIT_CH10); }
-void pit0_ch11_isr(void) { pit_isr_flag_clear(PIT_CH11); }
+void pit0_ch10_isr(void) { pit_isr_flag_clear(PIT_CH10); task_ab_vel(); }
+void pit0_ch11_isr(void) { pit_isr_flag_clear(PIT_CH11); task_aux(); }
 void pit0_ch12_isr(void) { pit_isr_flag_clear(PIT_CH12); }
 void pit0_ch13_isr(void) { pit_isr_flag_clear(PIT_CH13); }
 void pit0_ch14_isr(void) { pit_isr_flag_clear(PIT_CH14); }

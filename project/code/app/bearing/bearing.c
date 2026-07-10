@@ -35,8 +35,14 @@ static float wrap_pi(float a) {
 
 static const float V_YAW_OFF = V_YAW_OFFSET_DEG * (PI_F / 180.0f);
 
+/* offset 标定: A - B, 在线估计, 统一输出到 A 系 */
+#define OFFSET_ALPHA 0.01f
+static float s_offset_fwd, s_offset_left;
+
 /* 本帧直接观测值 */
 static float s_yaw_obs, s_alpha, s_dir_fwd, s_dir_left, s_vc_fwd, s_vc_left, s_pos_n, s_pos_w;
+static float s_world_a_n, s_world_a_w, s_world_b_n, s_world_b_w;
+static float s_gnd_a_fwd, s_gnd_a_left, s_gnd_b_fwd, s_gnd_b_left;
 static uint8 s_has_v;
 
 void bearing_init(void) {
@@ -55,44 +61,32 @@ void bearing_update(void) {
     const cam_v_ground_t *vb = perception_v_ground(IMGB_CH_B);
     bool ha = va->valid, hb = vb->valid;
 
-    /* 融合后的 ground 系 V 结果 */
     float vc_fwd = 0, vc_left = 0, dir_fwd = 0, dir_left = 0;
     bool  has_v = false;
-    float pos_R = 100.0f;  /* 量测噪声, 融合后可能降低 */
+    float pos_R = 100.0f;
 
     if (ha && hb) {
-        /* 两路都有: ground 系直接判断是否为同一 V
-         * (ground 系已统一: 前/左 cm, 相对距离在旋转下不变, 无需 yaw 转 world) */
-        float dx = va->vc_fwd - vb->vc_fwd;
-        float dy = va->vc_left - vb->vc_left;
-        float dist2 = dx*dx + dy*dy;
-
-        if (dist2 < 2500.0f) {  /* 50cm 阈值 → 同一 V, 置信度加权 */
-            float ca = va->confidence > 0.1f ? va->confidence : 0.1f;
-            float cb = vb->confidence > 0.1f ? vb->confidence : 0.1f;
-            float inv = 1.0f / (ca + cb);
-            float wa = ca * inv, wb = cb * inv;
-            vc_fwd  = wa * va->vc_fwd  + wb * vb->vc_fwd;
-            vc_left = wa * va->vc_left + wb * vb->vc_left;
-            dir_fwd  = wa * va->dir_fwd  + wb * vb->dir_fwd;
-            dir_left = wa * va->dir_left + wb * vb->dir_left;
-            pos_R = WORLD_EST_R_DUAL;
-            has_v = true;
-        } else {
-            /* 不同位置 → 取置信度高的, 低的当误检 */
-            const cam_v_ground_t *pick = va->confidence >= vb->confidence ? va : vb;
-            vc_fwd  = pick->vc_fwd;  vc_left = pick->vc_left;
-            dir_fwd  = pick->dir_fwd; dir_left = pick->dir_left;
-            pos_R = WORLD_EST_R_SINGLE;
-            has_v = true;
-        }
+        /* 在线标定 offset = A - B, 统一到 A 系 */
+        s_offset_fwd  += (va->vc_fwd - vb->vc_fwd - s_offset_fwd)  * OFFSET_ALPHA;
+        s_offset_left += (va->vc_left - vb->vc_left - s_offset_left) * OFFSET_ALPHA;
+        /* B 对齐到 A 系 */
+        float b_fwd  = vb->vc_fwd  + s_offset_fwd;
+        float b_left = vb->vc_left + s_offset_left;
+        vc_fwd  = 0.5f * (va->vc_fwd  + b_fwd);
+        vc_left = 0.5f * (va->vc_left + b_left);
+        dir_fwd  = 0.5f * (va->dir_fwd  + vb->dir_fwd);
+        dir_left = 0.5f * (va->dir_left + vb->dir_left);
+        pos_R = WORLD_EST_R_DUAL;
+        has_v = true;
     } else if (ha) {
         vc_fwd  = va->vc_fwd;  vc_left = va->vc_left;
         dir_fwd  = va->dir_fwd; dir_left = va->dir_left;
         pos_R = WORLD_EST_R_SINGLE;
         has_v = true;
     } else if (hb) {
-        vc_fwd  = vb->vc_fwd;  vc_left = vb->vc_left;
+        /* B 拉到 A 系 */
+        vc_fwd  = vb->vc_fwd  + s_offset_fwd;
+        vc_left = vb->vc_left + s_offset_left;
         dir_fwd  = vb->dir_fwd; dir_left = vb->dir_left;
         pos_R = WORLD_EST_R_SINGLE;
         has_v = true;
@@ -119,6 +113,20 @@ void bearing_update(void) {
         s_pos_n = car.pos_x - vn;
         s_pos_w = car.pos_y - vw;
         world_est_update_position(s_pos_n, s_pos_w, pos_R);
+
+        /* ── 各路世界坐标缓存 ── */
+        if (ha) {
+            s_gnd_a_fwd = va->vc_fwd; s_gnd_a_left = va->vc_left;
+            float an, aw;
+            ground_to_world(&an, &aw, va->vc_fwd, va->vc_left, yaw);
+            s_world_a_n = car.pos_x - an; s_world_a_w = car.pos_y - aw;
+        }
+        if (hb) {
+            s_gnd_b_fwd = vb->vc_fwd; s_gnd_b_left = vb->vc_left;
+            float bn, bw;
+            ground_to_world(&bn, &bw, vb->vc_fwd, vb->vc_left, yaw);
+            s_world_b_n = car.pos_x - bn; s_world_b_w = car.pos_y - bw;
+        }
     }
 
     /* ── 目标点: 双路 circles → world → tracker ──
@@ -156,4 +164,13 @@ float bearing_v_dir_fwd(void)  { return s_dir_fwd; }
 float bearing_v_dir_left(void) { return s_dir_left; }
 float bearing_pos_n(void)       { return s_pos_n; }
 float bearing_pos_w(void)       { return s_pos_w; }
-uint8 bearing_has_v(void)       { return s_has_v; }
+uint8  bearing_has_v(void)      { return s_has_v; }
+float  bearing_world_a_n(void)  { return s_world_a_n; }
+float  bearing_world_a_w(void)  { return s_world_a_w; }
+float  bearing_world_b_n(void)  { return s_world_b_n; }
+float  bearing_world_b_w(void)  { return s_world_b_w; }
+float  bearing_gnd_a_fwd(void)  { return s_gnd_a_fwd; }
+float  bearing_gnd_a_left(void) { return s_gnd_a_left; }
+float  bearing_gnd_b_fwd(void)  { return s_gnd_b_fwd; }
+float  bearing_gnd_b_left(void) { return s_gnd_b_left; }
+

@@ -1,6 +1,7 @@
 #include "gcs_comm.h"
 #include "hal/uart/hal_uart.h"
 #include "app/test/test.h"
+#include "config.h"
 #include <string.h>
 #include <math.h>
 
@@ -30,75 +31,37 @@ volatile uint8 gcs_param_dirty;
 volatile uint8 gcs_loop_enable = 0xFF;   /* 默认: 全部启用 */
 
 static const float s_default[GCS_PARAM_COUNT] = {
-    /*  0-5: 平衡-角速度环 (Nyquist=500Hz) */
-    500.0f,      /*  0: BAL_GYRO_BW2_FC        */
-    500.0f,      /*  1: BAL_GYRO_D_ERR_BW2_FC  */
-    0.0f,      /*  2: BAL_GYRO_KP            */
-    0.0f,      /*  3: BAL_GYRO_KI            */
-    0.0f,      /*  4: BAL_GYRO_KD            */
-    1.0f,      /*  5: BAL_GYRO_PERIOD         */
-    /*  6-10: 平衡-角度环 (Nyquist=100Hz) */
-    100.0f,      /*  6: BAL_ANGLE_D_BW2_FC     */
-    0.0f,      /*  7: BAL_ANGLE_KP           */
-    0.0f,      /*  8: BAL_ANGLE_KI           */
-    0.0f,      /*  9: BAL_ANGLE_KD           */
-    5.0f,     /* 10: BAL_ANGLE_PERIOD          */
-    /* 11-16: 平衡-速度环 (Nyquist=25Hz) */
-    25.0f,      /* 11: BAL_SPEED_BW2_FC       */
-    25.0f,      /* 12: BAL_SPEED_D_ERR_BW2_FC */
-    0.0f,      /* 13: BAL_SPEED_KP           */
-    0.0f,      /* 14: BAL_SPEED_KI           */
-    0.0f,      /* 15: BAL_SPEED_KD           */
-    20.0f,     /* 16: BAL_SPEED_PERIOD        */
-    /* 17-21: 平衡-位置环 (Nyquist=12.5Hz) */
-    12.5f,      /* 17: BAL_POS_D_BW2_FC       */
-    0.0f,      /* 18: BAL_POS_KP             */
-    0.0f,      /* 19: BAL_POS_KI             */
-    0.0f,      /* 20: BAL_POS_KD             */
-    40.0f,     /* 21: BAL_POS_PERIOD          */
-    /* 22-27: 高度-高度环 (Nyquist≈15.2Hz) */
-    15.2f,      /* 22: HGT_HEIGHT_BW2_FC      */
-    15.2f,      /* 23: HGT_HEIGHT_D_BW2_FC    */
-    0.0f,      /* 24: HGT_HEIGHT_KP          */
-    0.0f,      /* 25: HGT_HEIGHT_KI          */
-    0.0f,      /* 26: HGT_HEIGHT_KD          */
-    33.0f,     /* 27: HGT_HEIGHT_PERIOD       */
-    /* 28-33: 高度-速度环 (Nyquist=100Hz) */
-    100.0f,      /* 28: HGT_VEL_BW2_FC         */
-    100.0f,      /* 29: HGT_VEL_D_BW2_FC       */
-    0.0f,      /* 30: HGT_VEL_KP             */
-    0.0f,      /* 31: HGT_VEL_KI             */
-    0.0f,      /* 32: HGT_VEL_KD             */
-    5.0f,      /* 33: HGT_VEL_PERIOD          */
-    /* 34-38: 转向-角度环 (Nyquist=100Hz) */
-    100.0f,      /* 34: TURN_ANGLE_D_BW2_FC    */
-    0.0f,      /* 35: TURN_ANGLE_KP          */
-    0.0f,      /* 36: TURN_ANGLE_KI          */
-    0.0f,      /* 37: TURN_ANGLE_KD          */
-    5.0f,      /* 38: TURN_ANGLE_PERIOD       */
-    /* 39-44: 转向-角速度环 (Nyquist=500Hz) */
-    500.0f,      /* 39: TURN_GYRO_BW2_FC       */
-    500.0f,      /* 40: TURN_GYRO_D_ERR_BW2_FC */
-    0.0f,      /* 41: TURN_GYRO_KP           */
-    0.0f,      /* 42: TURN_GYRO_KI           */
-    0.0f,      /* 43: TURN_GYRO_KD           */
-    1.0f,      /* 44: TURN_GYRO_PERIOD        */
-    /* 45: 悬停油门 */
-    0.15f,     /* 45: HOVER_DUTY             */
-    /* 46-48: IMU 安装 */
-    0.0f,      /* 46: IMU_MOUNT_ROLL_DEG     */
-    0.0f,      /* 47: IMU_MOUNT_PITCH_DEG    */
-    0.0f,      /* 48: IMU_MOUNT_YAW_DEG      */
-    /* 49-50: 航向估计 */
-    0.5f,      /* 49: YAW_P                  */
-    0.02f,     /* 50: BEARING_FILT_ALPHA     */
-    /* 51-54: 视觉滤波 */
-    20.0f,     /* 51: VISION_DT              */
-    5.0f,      /* 52: VISION_BW2_FC          */
-    0.7f,      /* 53: VISION_AB_ALPHA        */
-    0.05f,     /* 54: VISION_AB_BETA         */
-    /* 55: 目标 */
-    100.0f,    /* 55: TARGET_HEIGHT           */
+    /*  0-5: 平衡-角速度环 */
+    BAL_GYRO_BW2_FC, BAL_GYRO_D_ERR_BW2_FC,
+    BAL_GYRO_PID_KP, BAL_GYRO_PID_KI, BAL_GYRO_PID_KD, (float)BAL_GYRO_PERIOD,
+    /*  6-10: 平衡-角度环 */
+    BAL_ANGLE_D_BW2_FC,
+    BAL_ANGLE_PID_KP, BAL_ANGLE_PID_KI, BAL_ANGLE_PID_KD, (float)BAL_ANGLE_PERIOD,
+    /* 11-16: 平衡-速度环 */
+    BAL_SPEED_BW2_FC, BAL_SPEED_D_ERR_BW2_FC,
+    BAL_SPEED_PID_KP, BAL_SPEED_PID_KI, BAL_SPEED_PID_KD, (float)BAL_SPEED_PERIOD,
+    /* 17-21: 平衡-位置环 */
+    BAL_POS_D_BW2_FC,
+    BAL_POS_PID_KP, BAL_POS_PID_KI, BAL_POS_PID_KD, (float)BAL_POS_PERIOD,
+    /* 22-27: 高度-高度环 */
+    HGT_HEIGHT_BW2_FC, HGT_HEIGHT_D_BW2_FC,
+    HGT_HEIGHT_PID_KP, HGT_HEIGHT_PID_KI, HGT_HEIGHT_PID_KD, (float)HGT_HEIGHT_PERIOD,
+    /* 28-33: 高度-速度环 */
+    HGT_VEL_BW2_FC, HGT_VEL_D_BW2_FC,
+    HGT_VEL_PID_KP, HGT_VEL_PID_KI, HGT_VEL_PID_KD, (float)HGT_VEL_PERIOD,
+    /* 34-38: 转向-角度环 */
+    TURN_ANGLE_D_BW2_FC,
+    TURN_ANGLE_PID_KP, TURN_ANGLE_PID_KI, TURN_ANGLE_PID_KD, (float)TURN_ANGLE_PERIOD,
+    /* 39-44: 转向-角速度环 */
+    TURN_GYRO_BW2_FC, TURN_GYRO_D_ERR_BW2_FC,
+    TURN_GYRO_PID_KP, TURN_GYRO_PID_KI, TURN_GYRO_PID_KD, (float)TURN_GYRO_PERIOD,
+    /* 45 */ 0.15f,                                    /* HOVER_DUTY */
+    /* 46-48 */ 0.0f, 0.0f, 0.0f,                      /* IMU_MOUNT */
+    /* 49-50 */ 0.5f, 0.02f,                           /* YAW_P, BEARING_FILT_ALPHA */
+    /* 51 */   TARGET_HEIGHT,
+    /* 52 */   AB_BW2_FC,
+    /* 53-54 */ AB_ALPHA, AB_BETA,
+    /* 55-56 */ CAM_A_ALPHA_DEG, CAM_B_ALPHA_DEG,
 };
 
 /* ── 内部状态 ── */

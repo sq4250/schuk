@@ -20,8 +20,9 @@ enum {
     /* 悬停 1 */             PID_HOVER_DUTY=45,
     /* IMU 3 */              PID_IMU_MOUNT_ROLL_DEG,   PID_IMU_MOUNT_PITCH_DEG, PID_IMU_MOUNT_YAW_DEG,
     /* 航向 2 */             PID_YAW_P,                PID_BEARING_FILT_ALPHA,
-    /* 视觉 4 */             PID_VISION_DT,            PID_VISION_BW2_FC, PID_VISION_AB_ALPHA, PID_VISION_AB_BETA,
     /* 目标 1 */             PID_TARGET_HEIGHT,
+    /* α-β 滤波 3 */       PID_AB_BW2_FC, PID_AB_ALPHA, PID_AB_BETA,
+    /* 相机安装 2 */       PID_CAM_A_ALPHA, PID_CAM_B_ALPHA,
     GCS_PARAM_COUNT
 };
 

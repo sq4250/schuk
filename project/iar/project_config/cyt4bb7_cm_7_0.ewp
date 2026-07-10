@@ -1335,6 +1335,15 @@
                 </file>
             </group>
             <group>
+                <name>ab_vel</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\ab_vel\ab_vel.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\ab_vel\ab_vel.h</name>
+                </file>
+            </group>
+            <group>
                 <name>yaw_estimator</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\yaw_estimator\yaw_estimator.c</name>

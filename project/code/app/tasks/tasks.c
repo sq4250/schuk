@@ -1,4 +1,5 @@
 #include "tasks.h"
+#include "math.h"
 #include "config.h"
 #include "zf_driver_pit.h"
 #include "app/state/state.h"
@@ -14,6 +15,7 @@
 #include "core/perception/perception.h"
 #include "core/yaw_estimator/yaw_estimator.h"
 #include "core/world_estimator/world_estimator.h"
+#include "core/ab_vel/ab_vel.h"
 #include "app/controller/mixer.h"
 #include "app/controller/balance/balance.h"
 #include "app/controller/turn/turn.h"
@@ -23,7 +25,6 @@
 #include "utils/phys_const.h"
 #include <stdio.h>
 
-volatile uint8 aux_pending;
 
 static imu_data_t g_imu;
 
@@ -52,6 +53,7 @@ void tasks_init(void) {
     bearing_init();
     car_init();
     gcs_init();
+    ab_vel_init();
     mix_init();
     test_init();
 
@@ -61,6 +63,8 @@ void tasks_init(void) {
     pit_ms_init(PIT_CH0, 1);   /* 1kHz: 姿态 + predict */
     pit_ms_init(PIT_CH1, 1);   /* 1kHz: 垂直估计 */
     pit_ms_init(PIT_CH2, 1);   /* 1kHz: 控制 */
+    pit_ms_init(PIT_CH10, 25); /* 40Hz: α-β 水平速度 */
+    pit_ms_init(PIT_CH11, 20); /* 50Hz: GCS / 遥测 */
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -71,16 +75,14 @@ void task_attitude(void) {
     g_imu = hal_imu_read();
     attitude_update(&g_imu);
 
-    /* ── 视觉管线 predict: 航向 + 世界位置积分 (1kHz) ── */
     attitude_t *att = attitude_get();
     float gyro[3] = {g_imu.gyro_x, g_imu.gyro_y, g_imu.gyro_z};
     yaw_est_predict(att->q, gyro);
-    att->yaw = yaw_est_get() * RAD_TO_DEG_F;  /* rad→deg, 视觉修正 */
+    att->yaw = yaw_est_get() * RAD_TO_DEG_F;
     float acc[3] = {g_imu.accel_x, g_imu.accel_y, g_imu.accel_z};
     world_est_predict(LOOP_DT_1KHZ, att->q, acc, yaw_est_get());
 
-    /* ── 双摄观测: ray→ground + V融合 + circles→tracker (1kHz) ── */
-    perception_update(att->q, vert_estimator_position());
+    perception_update(att->q, gcs_param[PID_TARGET_HEIGHT]);
     bearing_update();
 }
 
@@ -102,8 +104,13 @@ void task_control(void) {
 }
 
 /* ═══════════════════════════════════════════════════════
- *  PIT_CH10 50Hz — GCS / 调参 / 调试
+ *  PIT_CH10 50Hz — α-β 水平速度
  * ═══════════════════════════════════════════════════════ */
+
+void task_ab_vel(void) {
+    ab_vel_update(bearing_vc_fwd(), bearing_vc_left(),
+                  bearing_has_v(), LOOP_DT_40HZ);
+}
 
 void task_aux(void) {
     gcs_cmd_t cmd = gcs_get_cmd();
@@ -126,6 +133,7 @@ void task_aux(void) {
         trn_sync_params();
         hgt_sync_params();
         hal_imu_sync();
+        perception_sync();
     }
 
     /* ── 测试模式 (阻断飞控) ── */
@@ -141,15 +149,15 @@ void task_aux(void) {
     /* ── TOF 轮询 (无论解锁与否) ── */
     tof_poll_req = 1;
 
-    /* ── 遥测 (50Hz) ── */
+    // {
+    //     const drone_world_state_t *ab = ab_vel_get();
+    //     printf("%.1f,%.1f,%.1f,%.1f\r\n",
+    //         (double)ab->body_vf, (double)ab->body_vl,
+    //         (double)bearing_vc_fwd(), (double)bearing_vc_left());
+    // }
     {
-        attitude_t *att = attitude_get();
-        const drone_world_state_t *dw = world_est_get();
-        // gcs_send(att->roll, att->pitch, att->yaw, vert_estimator_position());
-        printf("%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\r\n",
-            (double)att->pitch, (double)att->roll, (double)att->yaw,
-            (double)dw->body_vf, (double)dw->body_vl,
-            (double)dw->world_vn, (double)dw->world_vw);
+        printf("%.1f,%.1f\r\n",
+            (double)vert_estimator_position(), (double)vert_estimator_velocity());
     }
 }
 

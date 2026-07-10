@@ -17,6 +17,7 @@ typedef struct {
 /* ── API ── */
 
 void perception_init(void);
+void perception_sync(void);
 
 /* 运行一次视觉处理: poll 双路, 像素→地面投影, 存结果
  *   q[4] = 姿态四元数 (用于 leveling_matrix), height = 高度 cm */
@@ -30,3 +31,5 @@ uint8 perception_circles_ground(uint8 ch, vec2f_t *out, uint8 max_n);
 
 /* 调试: 读取最后接收的原始视线数据 */
 const vision_ray_t *perception_raw_ray(uint8 ch);
+uint16 perception_frame_interval(void);
+uint8  perception_dbg_poll(float *ax, float *ay, float *bx, float *by, float *h);

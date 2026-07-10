@@ -1,6 +1,7 @@
 #include "balance.h"
 #include "core/attitude/attitude.h"
-#include "core/world_estimator/world_estimator.h"
+#include "core/ab_vel/ab_vel.h"
+#include "app/bearing/bearing.h"
 #include "app/gcs_comm/gcs_comm.h"
 #include "config.h"
 #include <string.h>
@@ -51,17 +52,16 @@ void bal_reset(void) {
         }
 }
 
-static inline const float *dw_v(void) {
-    static float v[2];
-    const drone_world_state_t *w = world_est_get();
-    v[0] = w->body_vf; v[1] = w->body_vl;
-    return v;
-}
-static inline const float *dw_p(void) {
+static inline const float *get_pos(void) {
     static float p[2];
-    const drone_world_state_t *w = world_est_get();
-    p[0] = w->body_fwd; p[1] = w->body_left;
+    p[0] = bearing_vc_fwd(); p[1] = bearing_vc_left();
     return p;
+}
+static inline const float *get_vel(void) {
+    static float v[2];
+    const drone_world_state_t *ab = ab_vel_get();
+    v[0] = -ab->body_vf; v[1] = ab->body_vl;
+    return v;
 }
 
 void bal_loop(const imu_data_t *imu) {
@@ -73,7 +73,7 @@ void bal_loop(const imu_data_t *imu) {
         if (++tick[i][P_POS] >= b.pid[i][P_POS].param.period || !b.pid[i][P_POS].param.period) {
             tick[i][P_POS] = 0;
             if (gcs_loop_enable & LOOP_BAL_POS) {
-            const float *wp = dw_p(), *wv = dw_v();
+            const float *wp = get_pos(), *wv = get_vel();
             b.fb[i][P_POS] = wp[i];
             float err = b.ref[i][P_POS] - b.fb[i][P_POS];
             b.ref[i][P_SPD] = pid_run(&b.pid[i][P_POS], err,
@@ -86,8 +86,8 @@ void bal_loop(const imu_data_t *imu) {
         if (++tick[i][P_SPD] >= b.pid[i][P_SPD].param.period || !b.pid[i][P_SPD].param.period) {
             tick[i][P_SPD] = 0;
             if (gcs_loop_enable & LOOP_BAL_SPD) {
-            b.fb[i][P_SPD] = bw2_calc(&b.bw2[i][3], dw_v()[i]);
-            float err = b.fb[i][P_SPD] - b.ref[i][P_SPD];  /* fb-ref: 前移→仰头刹车 */
+            b.fb[i][P_SPD] = bw2_calc(&b.bw2[i][3], get_vel()[i]);
+            float err = b.ref[i][P_SPD] - b.fb[i][P_SPD];  /* ref-fb */
             float raw = err - b.pid[i][P_SPD].last_error;
             b.ref[i][P_ANG] = pid_run(&b.pid[i][P_SPD], err,
                                       bw2_calc(&b.bw2[i][4], raw));
