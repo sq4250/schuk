@@ -194,3 +194,6 @@ uint16 perception_frame_interval(void) {
     if (b == 0) return a;
     return a < b ? a : b;
 }
+uint16 perception_frame_interval_ch(uint8 ch) {
+    return (ch < 2) ? s_interval[ch] : 0;
+}

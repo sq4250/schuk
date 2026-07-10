@@ -108,3 +108,10 @@ void attitude_get_acc(float *ax, float *ay)
     *ax = s_mahony.a_ext[0];
     *ay = s_mahony.a_ext[1];
 }
+
+void attitude_get_gyro_bias(float *bx, float *by, float *bz)
+{
+    *bx = s_gyro_bias[0];
+    *by = s_gyro_bias[1];
+    *bz = s_gyro_bias[2];
+}

@@ -54,7 +54,7 @@ void bal_reset(void) {
 
 static inline const float *get_pos(void) {
     static float p[2];
-    p[0] = bearing_vc_fwd(); p[1] = bearing_vc_left();
+    p[0] = bearing_pos_pitch(); p[1] = bearing_pos_roll();
     return p;
 }
 static inline const float *get_vel(void) {

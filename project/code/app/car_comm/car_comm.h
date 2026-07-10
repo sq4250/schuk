@@ -2,8 +2,7 @@
 #include "types.h"
 
 typedef struct {
-    float  pos_x, pos_y, ax, ay;   /* 世界 cm, cm/s² */
-    float  yaw;                    /* 世界航向 rad (NWU, 北零顺时) */
+    float  ax, ay;       /* 车机体系加速度 cm/s² */
     uint32 seq;
 } car_state_t;
 

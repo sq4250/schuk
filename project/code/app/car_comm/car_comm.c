@@ -2,12 +2,12 @@
 #include "hal/uart/hal_uart.h"
 #include <string.h>
 
-/* 车机帧: AA 55 | cmd(0x20) | len(20) | pos_x pos_y ax ay yaw (5×f32) | xor */
+/* 车机帧: AA 55 | cmd(0x20) | len(8) | ax ay (2×f32, 机体系加速度) | xor */
 #define FRM_HDR0  0xAA
 #define FRM_HDR1  0x55
 #define FRM_CMD   0x20
-#define FRM_LEN   20
-#define FRM_SIZE  25
+#define FRM_LEN   8
+#define FRM_SIZE  13
 
 static volatile car_state_t s_car;   /* ISR ⇄ 主循环共享 */
 
@@ -32,13 +32,8 @@ void car_feed(uint8 byte) {
     for (int j = 0; j < 2 + FRM_LEN; j++) x ^= s_buf[2 + j];
     if (x != s_buf[FRM_SIZE - 1]) return;
 
-    /* 解析: 四个 memcpy 之间不会被同优先级 ISR 打断,
-       seq++ 在最后保证消费者读到完整帧                         */
-    memcpy((void *)&s_car.pos_x, &s_buf[4],  4);
-    memcpy((void *)&s_car.pos_y, &s_buf[8],  4);
-    memcpy((void *)&s_car.ax,    &s_buf[12], 4);
-    memcpy((void *)&s_car.ay,    &s_buf[16], 4);
-    memcpy((void *)&s_car.yaw,   &s_buf[20], 4);
+    memcpy((void *)&s_car.ax, &s_buf[4], 4);
+    memcpy((void *)&s_car.ay, &s_buf[8], 4);
     s_car.seq++;
 }
 

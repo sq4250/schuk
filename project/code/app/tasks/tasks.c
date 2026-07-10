@@ -14,7 +14,6 @@
 #include "core/vert_estimator/vert_estimator.h"
 #include "core/perception/perception.h"
 #include "core/yaw_estimator/yaw_estimator.h"
-#include "core/world_estimator/world_estimator.h"
 #include "core/ab_vel/ab_vel.h"
 #include "app/controller/mixer.h"
 #include "app/controller/balance/balance.h"
@@ -60,10 +59,10 @@ void tasks_init(void) {
     state_set_flag(0);
     gcs_param_dirty = 1;
 
-    pit_ms_init(PIT_CH0, 1);   /* 1kHz: 姿态 + predict */
+    pit_ms_init(PIT_CH0, 1);   /* 1kHz: 姿态 + yaw + bearing */
     pit_ms_init(PIT_CH1, 1);   /* 1kHz: 垂直估计 */
     pit_ms_init(PIT_CH2, 1);   /* 1kHz: 控制 */
-    pit_ms_init(PIT_CH10, 25); /* 40Hz: α-β 水平速度 */
+    pit_ms_init(PIT_CH10, 30); /* 40Hz: α-β 水平速度 */
     pit_ms_init(PIT_CH11, 20); /* 50Hz: GCS / 遥测 */
 }
 
@@ -76,12 +75,11 @@ void task_attitude(void) {
     attitude_update(&g_imu);
 
     attitude_t *att = attitude_get();
-    float gyro[3] = {g_imu.gyro_x, g_imu.gyro_y, g_imu.gyro_z};
+    float bx, by, bz;
+    attitude_get_gyro_bias(&bx, &by, &bz);
+    float gyro[3] = {g_imu.gyro_x - bx, g_imu.gyro_y - by, g_imu.gyro_z - bz};
     yaw_est_predict(att->q, gyro);
     att->yaw = yaw_est_get() * RAD_TO_DEG_F;
-    float acc[3] = {g_imu.accel_x, g_imu.accel_y, g_imu.accel_z};
-    world_est_predict(LOOP_DT_1KHZ, att->q, acc, yaw_est_get());
-
     perception_update(att->q, gcs_param[PID_TARGET_HEIGHT]);
     bearing_update();
 }
@@ -104,11 +102,11 @@ void task_control(void) {
 }
 
 /* ═══════════════════════════════════════════════════════
- *  PIT_CH10 50Hz — α-β 水平速度
+ *  PIT_CH10 40Hz — α-β 水平速度
  * ═══════════════════════════════════════════════════════ */
 
 void task_ab_vel(void) {
-    ab_vel_update(bearing_vc_fwd(), bearing_vc_left(),
+    ab_vel_update(bearing_pos_pitch(), bearing_pos_roll(),
                   bearing_has_v(), LOOP_DT_40HZ);
 }
 
@@ -149,15 +147,15 @@ void task_aux(void) {
     /* ── TOF 轮询 (无论解锁与否) ── */
     tof_poll_req = 1;
 
-    // {
-    //     const drone_world_state_t *ab = ab_vel_get();
-    //     printf("%.1f,%.1f,%.1f,%.1f\r\n",
-    //         (double)ab->body_vf, (double)ab->body_vl,
-    //         (double)bearing_vc_fwd(), (double)bearing_vc_left());
-    // }
     {
-        printf("%.1f,%.1f\r\n",
-            (double)vert_estimator_position(), (double)vert_estimator_velocity());
+        const cam_v_ground_t *a = perception_v_ground(IMGB_CH_A);
+        const cam_v_ground_t *b = perception_v_ground(IMGB_CH_B);
+        printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%d\r\n",
+            (double)a->vc_fwd, (double)a->vc_left,
+            (double)b->vc_fwd, (double)b->vc_left,
+            (double)bearing_pos_pitch(), (double)bearing_pos_roll(),
+            perception_frame_interval_ch(0),
+            perception_frame_interval_ch(1));
     }
 }
 

@@ -32,4 +32,5 @@ uint8 perception_circles_ground(uint8 ch, vec2f_t *out, uint8 max_n);
 /* 调试: 读取最后接收的原始视线数据 */
 const vision_ray_t *perception_raw_ray(uint8 ch);
 uint16 perception_frame_interval(void);
+uint16 perception_frame_interval_ch(uint8 ch);  /* ch=0(A) or 1(B), ms */
 uint8  perception_dbg_poll(float *ax, float *ay, float *bx, float *by, float *h);
