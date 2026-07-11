@@ -148,10 +148,10 @@ void task_aux(void) {
     tof_poll_req = 1;
 
     {
-        bal_dbg_t d;
-        bal_get_dbg(&d);
-        printf("%.1f,%.1f\r\n",
-            (double)d.spd_ref, (double)d.spd_fb);
+        const drone_world_state_t *ab = ab_vel_get();
+        printf("%.1f,%.1f,%.1f,%.1f\r\n",
+            (double)ab->body_fwd, (double)ab->body_left,
+            (double)ab->body_vf, (double)ab->body_vl);
     }
 }
 

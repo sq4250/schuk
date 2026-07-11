@@ -18,38 +18,28 @@ void ab_vel_init(void)
 
 void ab_vel_update(float body_fwd, float body_left, uint8 has_obs, float dt)
 {
-    static uint8 s_was_lost = 1;
     float alpha = 0.2f;
-    float beta  = 0.008f;
+    float beta  = 0.015f;
 
     /* 贝塞尔低通 */
     body_fwd  = be2_calc(&s_lpf_fwd,  body_fwd);
     body_left = be2_calc(&s_lpf_left, body_left);
 
     if (has_obs) {
-        if (s_was_lost) {
-            /* 重新获取: 位置跳到观测, 速度归零, 干净重启 */
-            s_pos_f = body_fwd;
-            s_pos_l = body_left;
-            s_vel_f = 0.0f;
-            s_vel_l = 0.0f;
-        } else {
-            /* 正常 α-β: predict + correct */
-            s_pos_f += s_vel_f * dt;
-            s_pos_l += s_vel_l * dt;
-            float err_f = body_fwd - s_pos_f;
-            float err_l = body_left - s_pos_l;
-            s_pos_f += alpha * err_f;
-            s_pos_l += alpha * err_l;
-            s_vel_f += beta  * err_f / dt;
-            s_vel_l += beta  * err_l / dt;
-        }
+        /* predict + correct (无论是否刚从丢失恢复, 统一走 α-β) */
+        s_pos_f += s_vel_f * dt;
+        s_pos_l += s_vel_l * dt;
+        float err_f = body_fwd - s_pos_f;
+        float err_l = body_left - s_pos_l;
+        s_pos_f += alpha * err_f;
+        s_pos_l += alpha * err_l;
+        s_vel_f += beta  * err_f / dt;
+        s_vel_l += beta  * err_l / dt;
     } else {
         /* 丢失: 只 predict, 速度冻结 */
         s_pos_f += s_vel_f * dt;
         s_pos_l += s_vel_l * dt;
     }
-    s_was_lost = !has_obs;
 }
 
 const drone_world_state_t *ab_vel_get(void)
