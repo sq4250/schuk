@@ -1,6 +1,7 @@
 #include "balance.h"
+#define ATTITUDE_IEKF_ACCESS
 #include "core/attitude/attitude.h"
-#include "core/world_estimator/world_estimator.h"
+#include "core/iekf/iekf.h"
 #include "app/gcs_comm/gcs_comm.h"
 #include "config.h"
 #include <string.h>
@@ -53,14 +54,14 @@ void bal_reset(void) {
 
 static inline const float *dw_v(void) { /* vn, vw */
     static float v[2];
-    const drone_world_state_t *w = world_est_get();
-    v[0] = w->vn; v[1] = w->vw;
+    iekf_t *f = attitude_get_iekf();
+    v[0] = f->x.v[0]; v[1] = f->x.v[1];
     return v;
 }
 static inline const float *dw_p(void) {
     static float p[2];
-    const drone_world_state_t *w = world_est_get();
-    p[0] = w->north; p[1] = w->west;
+    iekf_t *f = attitude_get_iekf();
+    p[0] = f->x.P[0]; p[1] = f->x.P[1];
     return p;
 }
 

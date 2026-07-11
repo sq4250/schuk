@@ -2,8 +2,9 @@
 #include "hal/motor/hal_motor.h"
 #include "hal/imu/hal_imu.h"
 #include "hal/imgb/hal_imgb.h"
+#define ATTITUDE_IEKF_ACCESS
 #include "core/attitude/attitude.h"
-#include "core/vert_estimator/vert_estimator.h"
+#include "core/iekf/iekf.h"
 #include "app/gcs_comm/gcs_comm.h"
 
 /* 电机序号: mixer 定义 FL=3, FR=0, BR=1, BL=2 */
@@ -51,10 +52,11 @@ static void motor_tick(uint8 all) {
 }
 
 static void tof_test_tick(void) {
-    gcs_send_tof(vert_estimator_tof_raw_cm(),
-                 vert_estimator_velocity(),
-                 vert_estimator_position(),
-                 vert_estimator_f_z_g());
+    iekf_t *f = attitude_get_iekf();
+    gcs_send_tof(iekf_tof_raw(f),
+                 iekf_vel_z(f),
+                 iekf_height(f),
+                 iekf_f_z_g(f));
 }
 
 static void att_test_tick(void) {

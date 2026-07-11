@@ -19,7 +19,6 @@
 #include "app/controller/turn/turn.h"
 #include "app/controller/height/height.h"
 #include "app/test/test.h"
-#include "app/bearing/bearing.h"
 #include "utils/phys_const.h"
 #include "utils/utils.h"
 #include <stdio.h>
@@ -124,7 +123,7 @@ void tasks_init(void)
     imgb_start(IMGB_CH_A);
     imgb_start(IMGB_CH_B);
 
-    bearing_init();        /* tracker + 航向KPI (保留tracker, 待完全替换) */
+    tracker_init();        /* 目标点管理器 */
     car_init();
     gcs_init();
     mix_init();

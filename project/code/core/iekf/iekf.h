@@ -68,7 +68,7 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 typedef struct {
-    float R[9];                           /* body→world 旋转矩阵 (列主序: R[col*3+row]) */
+    float R[9];                           /* body→world 旋转矩阵 (行主序: R[row*3+col]) */
     float v[3];                           /* 世界系速度 (cm/s) */
     float P[3];                           /* 世界系位置 (cm) */
 } iekf_nominal_t;
@@ -78,6 +78,8 @@ typedef struct {
     float dt;                             /* 预测步长 (s) */
     float gyro_noise;                     /* (rad/s)² */
     float acc_noise;                      /* (cm/s²)² */
+    float tof_raw_cm;                     /* 最新 TOF 原始平均 (cm), 调试用 */
+    float f_z_g;                          /* 世界Z比力 (cm/s²), 调试用 */
     uint32 frame;
     uint8  initialized;
 } iekf_state_t;
@@ -87,6 +89,17 @@ typedef struct {
     iekf_nominal_t x;
     iekf_state_t   s;
 } iekf_t;
+
+/* ── 状态访问器 (inline, 供控制器等消费方使用) ── */
+
+static inline float iekf_height(const iekf_t *f)  { return f->x.P[2]; }
+static inline float iekf_vel_z(const iekf_t *f)   { return f->x.v[2]; }
+static inline float iekf_vel_n(const iekf_t *f)   { return f->x.v[0]; }
+static inline float iekf_vel_w(const iekf_t *f)   { return f->x.v[1]; }
+static inline float iekf_pos_n(const iekf_t *f)   { return f->x.P[0]; }
+static inline float iekf_pos_w(const iekf_t *f)   { return f->x.P[1]; }
+static inline float iekf_tof_raw(const iekf_t *f) { return f->s.tof_raw_cm; }
+static inline float iekf_f_z_g(const iekf_t *f)   { return f->s.f_z_g; }
 
 /* 观测构造器: 传感器块逐步填充, 最后送入 ie_kf_update */
 typedef struct {
@@ -117,7 +130,7 @@ void ie_kf_predict(iekf_t *f,
 void iekf_obs_init(iekf_obs_t *obs);
 
 /* 传感器块: 逐个填充 obs */
-void iekf_tof_block(iekf_obs_t *obs, const iekf_t *f,
+void iekf_tof_block(iekf_obs_t *obs, iekf_t *f,
                     const tof_data_t *tof);
 
 void iekf_vision_block(iekf_obs_t *obs, const iekf_t *f,

@@ -465,6 +465,9 @@ void ie_kf_predict(iekf_t *f,
     memcpy(f->x.v, v_pred, sizeof(v_pred));
     memcpy(f->x.P, P_pred, sizeof(P_pred));
     memcpy(f->s.Sigma, Sigma_pred, sizeof(Sigma_pred));
+
+    /* 调试: 世界Z比力 (g 单位) */
+    f->s.f_z_g = R_pred[6] * ax + R_pred[7] * ay + R_pred[8] * az;
 }
 
 
@@ -479,7 +482,7 @@ void iekf_obs_init(iekf_obs_t *obs)
 
 
 /* ── TOF 16区块 ── */
-void iekf_tof_block(iekf_obs_t *obs, const iekf_t *f,
+void iekf_tof_block(iekf_obs_t *obs, iekf_t *f,
                     const tof_data_t *tof)
 {
     if (!tof || !tof->fresh) return;
@@ -488,6 +491,9 @@ void iekf_tof_block(iekf_obs_t *obs, const iekf_t *f,
     float R20 = f->x.R[6], R21 = f->x.R[7], R22 = f->x.R[8];
     float Pz  = f->x.P[2];
     float S_diag = f->s.Sigma[8*9+8] + IEKF_R_TOF;  /* Σ_Pzz + σ_tof² */
+
+    float raw_sum  = 0.0f;
+    int   raw_cnt  = 0;
 
     for (int k = 0; k < TOF_N_ZONES && obs->n < IEKF_OBS_MAX; k++) {
         /* 状态检查 */
@@ -531,8 +537,12 @@ void iekf_tof_block(iekf_obs_t *obs, const iekf_t *f,
         H[3] = 0.0f;  H[4] = 0.0f;  H[5] = 0.0f;           /* ∂d/∂δv = 0 */
         H[6] = 0.0f;  H[7] = 0.0f;  H[8] = -inv_proj;      /* ∂d/∂δP = [0,0,−1/proj] */
 
+        raw_sum += dist; raw_cnt++;
         obs->n++;
     }
+
+    if (raw_cnt > 0)
+        f->s.tof_raw_cm = raw_sum / (float)raw_cnt;
 }
 
 
