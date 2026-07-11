@@ -9,6 +9,7 @@ typedef struct {
     float angle_kp;
     float angle_ref, angle_fb, rate_ref;
     float gyro_p, gyro_r;     /* deg/s */
+    float spd_ref, spd_fb;    /* 速度环 参考/反馈 */
     float out_p, out_r;       /* duty */
     float rate_out;
 } bal_dbg_t;

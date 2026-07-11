@@ -52,6 +52,20 @@ void filter_bw2_init(volatile filter_bw2_t *filter, float sample_freq_hz, float 
 float filter_bw2_calc(volatile filter_bw2_t *filter, float input);
 
 /******************************************************************************
+ * 二阶贝塞尔低通滤波器 (Bessel Low Pass Filter - 2nd order)
+ * 相比巴特沃斯：群延迟最平坦，阶跃响应无过冲，适合平滑位置输入
+ ******************************************************************************/
+typedef struct {
+    float b0, b1, b2;
+    float a1, a2;
+    float x1, x2;
+    float y1, y2;
+} filter_be2_t;
+
+void filter_be2_init(volatile filter_be2_t *filter, float sample_freq_hz, float cutoff_freq_hz);
+float filter_be2_calc(volatile filter_be2_t *filter, float input);
+
+/******************************************************************************
  * Alpha-Beta 滤波器 (Alpha-Beta Filter)
  * 用于同时估计系统的状态(位置)和状态变化率(速度)，具有预测和滞后补偿能力
  ******************************************************************************/
@@ -86,4 +100,7 @@ float filter_ab_get_vel(volatile filter_ab_t *filter);
 #define bw2_t    filter_bw2_t
 #define bw2_init filter_bw2_init
 #define bw2_calc filter_bw2_calc
+#define be2_t    filter_be2_t
+#define be2_init filter_be2_init
+#define be2_calc filter_be2_calc
 

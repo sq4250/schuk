@@ -62,7 +62,7 @@ void tasks_init(void) {
     pit_ms_init(PIT_CH0, 1);   /* 1kHz: 姿态 + yaw + bearing */
     pit_ms_init(PIT_CH1, 1);   /* 1kHz: 垂直估计 */
     pit_ms_init(PIT_CH2, 1);   /* 1kHz: 控制 */
-    pit_ms_init(PIT_CH10, 30); /* 40Hz: α-β 水平速度 */
+    pit_ms_init(PIT_CH10, 10); /* 100Hz: α-β 水平速度 */
     pit_ms_init(PIT_CH11, 20); /* 50Hz: GCS / 遥测 */
 }
 
@@ -102,12 +102,12 @@ void task_control(void) {
 }
 
 /* ═══════════════════════════════════════════════════════
- *  PIT_CH10 40Hz — α-β 水平速度
+ *  PIT_CH10 100Hz — α-β 水平速度
  * ═══════════════════════════════════════════════════════ */
 
 void task_ab_vel(void) {
     ab_vel_update(bearing_pos_pitch(), bearing_pos_roll(),
-                  bearing_has_v(), LOOP_DT_40HZ);
+                  bearing_has_v(), LOOP_DT_100HZ);
 }
 
 void task_aux(void) {
@@ -148,14 +148,10 @@ void task_aux(void) {
     tof_poll_req = 1;
 
     {
-        const cam_v_ground_t *a = perception_v_ground(IMGB_CH_A);
-        const cam_v_ground_t *b = perception_v_ground(IMGB_CH_B);
-        printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%d\r\n",
-            (double)a->vc_fwd, (double)a->vc_left,
-            (double)b->vc_fwd, (double)b->vc_left,
-            (double)bearing_pos_pitch(), (double)bearing_pos_roll(),
-            perception_frame_interval_ch(0),
-            perception_frame_interval_ch(1));
+        bal_dbg_t d;
+        bal_get_dbg(&d);
+        printf("%.1f,%.1f\r\n",
+            (double)d.spd_ref, (double)d.spd_fb);
     }
 }
 

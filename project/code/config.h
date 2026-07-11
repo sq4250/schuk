@@ -128,6 +128,7 @@
 #define BAL_SPEED_PID_KD         0.0f
 #define BAL_SPEED_PERIOD         20
 /* ── 位置环 (Nyquist=12.5Hz) ── */
+#define BAL_POS_BW2_FC           12.5f
 #define BAL_POS_D_BW2_FC         12.5f
 #define BAL_POS_PID_KP           0.0f
 #define BAL_POS_PID_KI           0.0f
@@ -177,9 +178,9 @@
 /* ================================================================
  *  α-β 水平速度估计 — 视觉位置观测 → 速度
  * ================================================================ */
-#define AB_BW2_FC   20.0f   /* bw2 截止频率 Hz */
-#define AB_ALPHA    0.5f    /* 位置修正增益 */
-#define AB_BETA     0.1f   /* 速度修正增益 */
+#define AB_BW2_FC   10.0f   /* bw2 截止频率 Hz */
+#define AB_ALPHA    0.3f    /* 位置修正增益 */
+#define AB_BETA     0.05f   /* 速度修正增益 */
 
 /* ================================================================
  *  世界位置估计 — 视觉+IMU Kalman (已禁用)

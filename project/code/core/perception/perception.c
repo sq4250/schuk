@@ -148,10 +148,16 @@ void perception_update(const float q[4], float height) {
     float M[9];
     leveling_matrix_from_quat(M, &qq);
 
-    if (ha) { s_interval[0] = s_tick[0]; s_tick[0] = 0; s_age[0] = 0; s_raw[0] = ra; project_one_ch(0, &ra, M, h); }
+    if (ha) {
+        s_interval[0] = s_tick[0]; s_tick[0] = 0; s_age[0] = 0; s_raw[0] = ra;
+        project_one_ch(0, &ra, M, h);
+    }
     else    { s_tick[0]++; if (++s_age[0] > 200) { s_v[0].valid = false; s_cir_n[0] = 0; } }
 
-    if (hb) { s_interval[1] = s_tick[1]; s_tick[1] = 0; s_age[1] = 0; s_raw[1] = rb; project_one_ch(1, &rb, M, h); }
+    if (hb) {
+        s_interval[1] = s_tick[1]; s_tick[1] = 0; s_age[1] = 0; s_raw[1] = rb;
+        project_one_ch(1, &rb, M, h);
+    }
     else    { s_tick[1]++; if (++s_age[1] > 200) { s_v[1].valid = false; s_cir_n[1] = 0; } }
 
     if (ha) {

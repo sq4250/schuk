@@ -86,6 +86,56 @@ float filter_bw2_calc(volatile filter_bw2_t *filter, float input)
     return out;
 }
 
+/******************************************************************************
+ * 二阶贝塞尔低通滤波器
+ * Q = 1/√3 ≈ 0.5774, 群延迟最平坦, 阶跃响应零过冲
+ ******************************************************************************/
+void filter_be2_init(volatile filter_be2_t *filter, float sample_freq_hz, float cutoff_freq_hz)
+{
+    if (!filter) return;
+
+    filter->x1 = 0; filter->x2 = 0;
+    filter->y1 = 0; filter->y2 = 0;
+
+    if (cutoff_freq_hz >= sample_freq_hz / 2.0f) {
+        filter->b0 = 1.0f; filter->b1 = 0.0f; filter->b2 = 0.0f;
+        filter->a1 = 0.0f; filter->a2 = 0.0f;
+        return;
+    }
+
+    float omega = 2.0f * PI_F * cutoff_freq_hz / sample_freq_hz;
+    float sn = sinf(omega);
+    float cs = cosf(omega);
+
+    /* 贝塞尔 Q = 1/√3 ≈ 0.57735 (vs 巴特沃斯 1/√2 ≈ 0.707) */
+    float alpha = sn / (2.0f * 0.57735027f);
+    float a0 = 1.0f + alpha;
+
+    filter->b0 = (1.0f - cs) / 2.0f / a0;
+    filter->b1 = (1.0f - cs) / a0;
+    filter->b2 = (1.0f - cs) / 2.0f / a0;
+    filter->a1 = -2.0f * cs / a0;
+    filter->a2 = (1.0f - alpha) / a0;
+}
+
+float filter_be2_calc(volatile filter_be2_t *filter, float input)
+{
+    if (!filter) return input;
+
+    float out = filter->b0 * input
+              + filter->b1 * filter->x1
+              + filter->b2 * filter->x2
+              - filter->a1 * filter->y1
+              - filter->a2 * filter->y2;
+
+    filter->x2 = filter->x1;
+    filter->x1 = input;
+    filter->y2 = filter->y1;
+    filter->y1 = out;
+
+    return out;
+}
+
 void filter_ab_init(volatile filter_ab_t *filter, float alpha, float beta, float dt) {
     filter->alpha = alpha;
     filter->beta = beta;

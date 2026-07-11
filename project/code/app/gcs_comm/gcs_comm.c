@@ -40,28 +40,28 @@ static const float s_default[GCS_PARAM_COUNT] = {
     /* 11-16: 平衡-速度环 */
     BAL_SPEED_BW2_FC, BAL_SPEED_D_ERR_BW2_FC,
     BAL_SPEED_PID_KP, BAL_SPEED_PID_KI, BAL_SPEED_PID_KD, (float)BAL_SPEED_PERIOD,
-    /* 17-21: 平衡-位置环 */
-    BAL_POS_D_BW2_FC,
+    /* 17-22: 平衡-位置环 */
+    BAL_POS_BW2_FC, BAL_POS_D_BW2_FC,
     BAL_POS_PID_KP, BAL_POS_PID_KI, BAL_POS_PID_KD, (float)BAL_POS_PERIOD,
-    /* 22-27: 高度-高度环 */
+    /* 23-28: 高度-高度环 */
     HGT_HEIGHT_BW2_FC, HGT_HEIGHT_D_BW2_FC,
     HGT_HEIGHT_PID_KP, HGT_HEIGHT_PID_KI, HGT_HEIGHT_PID_KD, (float)HGT_HEIGHT_PERIOD,
-    /* 28-33: 高度-速度环 */
+    /* 29-34: 高度-速度环 */
     HGT_VEL_BW2_FC, HGT_VEL_D_BW2_FC,
     HGT_VEL_PID_KP, HGT_VEL_PID_KI, HGT_VEL_PID_KD, (float)HGT_VEL_PERIOD,
-    /* 34-38: 转向-角度环 */
+    /* 35-39: 转向-角度环 */
     TURN_ANGLE_D_BW2_FC,
     TURN_ANGLE_PID_KP, TURN_ANGLE_PID_KI, TURN_ANGLE_PID_KD, (float)TURN_ANGLE_PERIOD,
-    /* 39-44: 转向-角速度环 */
+    /* 40-45: 转向-角速度环 */
     TURN_GYRO_BW2_FC, TURN_GYRO_D_ERR_BW2_FC,
     TURN_GYRO_PID_KP, TURN_GYRO_PID_KI, TURN_GYRO_PID_KD, (float)TURN_GYRO_PERIOD,
-    /* 45 */ 0.15f,                                    /* HOVER_DUTY */
-    /* 46-48 */ 0.0f, 0.0f, 0.0f,                      /* IMU_MOUNT */
-    /* 49-50 */ 0.5f, 0.02f,                           /* YAW_P, BEARING_FILT_ALPHA */
-    /* 51 */   TARGET_HEIGHT,
-    /* 52 */   AB_BW2_FC,
-    /* 53-54 */ AB_ALPHA, AB_BETA,
-    /* 55-56 */ CAM_A_ALPHA_DEG, CAM_B_ALPHA_DEG,
+    /* 46 */ 0.15f,                                    /* HOVER_DUTY */
+    /* 47-49 */ 0.0f, 0.0f, 0.0f,                      /* IMU_MOUNT */
+    /* 50-51 */ 0.5f, 0.02f,                           /* YAW_P, BEARING_FILT_ALPHA */
+    /* 52 */   TARGET_HEIGHT,
+    /* 53 */   AB_BW2_FC,
+    /* 54-55 */ AB_ALPHA, AB_BETA,
+    /* 56-57 */ CAM_A_ALPHA_DEG, CAM_B_ALPHA_DEG,
 };
 
 /* ── 内部状态 ── */
