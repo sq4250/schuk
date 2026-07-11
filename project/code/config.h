@@ -52,6 +52,8 @@
  *
  * 注意: body FLU, 单位 cm.  地面 z=0 平坦假设. */
 #define TOF_MOUNT_YAW_DEG     0.0f     /* sensor X → body 前/后/左/右 的旋转偏角 */
+#define TOF_MOUNT_FLIP_X      1        /* ±1: −1 = sensor X 轴反向 (镜像) */
+#define TOF_MOUNT_FLIP_Y      1        /* ±1: −1 = sensor Y 轴反向 (镜像) */
 
 /* ── 图像板 A UART (cam1, P13_0-1) ── */
 #define HW_IMGA_UART  UART_3
