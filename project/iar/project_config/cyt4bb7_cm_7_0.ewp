@@ -387,11 +387,8 @@
                     <state>$PROJ_DIR$\..\..\code\core\filter</state>
                     <state>$PROJ_DIR$\..\..\code\core\image</state>
                     <state>$PROJ_DIR$\..\..\code\core\linalg</state>
-                    <state>$PROJ_DIR$\..\..\code\core\perception</state>
                     <state>$PROJ_DIR$\..\..\code\core\pid</state>
-                    <state>$PROJ_DIR$\..\..\code\core\vert_estimator</state>
-                    <state>$PROJ_DIR$\..\..\code\core\world_estimator</state>
-                    <state>$PROJ_DIR$\..\..\code\core\yaw_estimator</state>
+                    <state>$PROJ_DIR$\..\..\code\core\iekf</state>
                     <state>$PROJ_DIR$\..\..\code\hal\imu</state>
                     <state>$PROJ_DIR$\..\..\code\hal\motor</state>
                     <state>$PROJ_DIR$\..\..\code\hal\pmw3901</state>
@@ -1197,15 +1194,6 @@
                 </file>
             </group>
             <group>
-                <name>bearing</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\app\bearing\bearing.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\app\bearing\bearing.h</name>
-                </file>
-            </group>
-            <group>
                 <name>gcs_comm</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\app\gcs_comm\gcs_comm.c</name>
@@ -1252,17 +1240,14 @@
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\attitude\attitude.h</name>
                 </file>
+            </group>
+            <group>
+                <name>iekf</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\ekf.c</name>
+                    <name>$PROJ_DIR$\..\..\code\core\iekf\iekf.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\ekf.h</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\so3_ekf.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\so3_ekf.h</name>
+                    <name>$PROJ_DIR$\..\..\code\core\iekf\iekf.h</name>
                 </file>
             </group>
             <group>
@@ -1276,12 +1261,6 @@
             </group>
             <group>
                 <name>image</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\projection.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\projection.h</name>
-                </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\image\tracker.c</name>
                 </file>
@@ -1305,15 +1284,6 @@
                 </file>
             </group>
             <group>
-                <name>perception</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\perception\perception.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\perception\perception.h</name>
-                </file>
-            </group>
-            <group>
                 <name>pid</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\pid\pid.c</name>
@@ -1323,30 +1293,12 @@
                 </file>
             </group>
             <group>
-                <name>vert_estimator</name>
+                <name>iekf</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\vert_estimator\vert_estimator.c</name>
+                    <name>$PROJ_DIR$\..\..\code\core\iekf\iekf.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\vert_estimator\vert_estimator.h</name>
-                </file>
-            </group>
-            <group>
-                <name>world_estimator</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\world_estimator\world_estimator.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\world_estimator\world_estimator.h</name>
-                </file>
-            </group>
-            <group>
-                <name>yaw_estimator</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\yaw_estimator\yaw_estimator.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\yaw_estimator\yaw_estimator.h</name>
+                    <name>$PROJ_DIR$\..\..\code\core\iekf\iekf.h</name>
                 </file>
             </group>
         </group>
