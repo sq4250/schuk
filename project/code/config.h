@@ -28,6 +28,31 @@
 #define HW_TOF_CONF_MIN     1      /* 未使用, 保留兼容 */
 #define HW_TOF_DIST_SCALE   0.1f   /* mm → cm */
 
+/* ── TOF 安装校准 ──
+ *
+ * 传感器坐标系 (右手, VL53L8CX):
+ *   +Z = 光轴方向, 指向场景 (出射到地面)
+ *   +X = 芯片 pin1 方向 (需按封装确认)
+ *   +Y = Z×X (右手系)
+ *
+ * 安装 (朝下, 光轴沿 body−Z):
+ *   sensor +Z → body −Z  (朝下)
+ *   sensor +X → body ?   (由 TOF_MOUNT_YAW_DEG 定义, 绕 body Z)
+ *   sensor +Y → 右手系确定
+ *
+ * TOF_MOUNT_YAW_DEG: sensor X 轴在 body XY 平面内相对 body+X 的旋转角 (°)
+ *   0° = sensor X 指向前方 (body+X)
+ *  正值 = 绕 body+Z (上望下时顺时针) 旋转
+ *
+ * 4×4 zone 约定:
+ *   索引 k = i*4 + j, i=row(0..3), j=col(0..3)
+ *   row 0 = sensor Y 负方向 (对应当前安装: 右)
+ *   col 0 = sensor X 负方向 (对应当前安装: 后)
+ *   → 各区出射角: θx = (j−1.5)·FoV/4, θy = (i−1.5)·FoV/4  (传感器系)
+ *
+ * 注意: body FLU, 单位 cm.  地面 z=0 平坦假设. */
+#define TOF_MOUNT_YAW_DEG     0.0f     /* sensor X → body 前/后/左/右 的旋转偏角 */
+
 /* ── 图像板 A UART (cam1, P13_0-1) ── */
 #define HW_IMGA_UART  UART_3
 #define HW_IMGA_BAUD  230400

@@ -265,31 +265,57 @@ static void tof_precompute_directions(void)
 {
     if (s_tof_r_ready) return;
 
-    /* VL53L8CX 4×4, FoV ≈ 43°×43°
-     * zone k = i*4+j, i=row(0..3), j=col(0..3)
-     * θx = (j−1.5)·FoV/4, θy = (i−1.5)·FoV/4
+    /* ════════════════════════════════════════════════════════════
+     *  VL53L8CX 4×4, FoV ≈ 43°×43°
      *
-     * R_s2b: sensor → body
-     *   sensor Z (光轴,朝场景) → body −Z (朝下)
-     *   sensor X → body +X (前), sensor Y → body +Y (左)
-     */
-    const float step = TOF_FOV_DEG / 4.0f * (PI_F / 180.0f);
+     *  传感器右手系 (ST 约定):
+     *    +Z = 光轴, 指向场景 (出射到地面)
+     *    +X, +Y = SPAD 阵列行/列方向
+     *
+     *  zone k = i*4 + j, i=row(0..3), j=col(0..3)
+     *    row 0 ≈ sensor +Y 方向
+     *    col 0 ≈ sensor +X 方向
+     *
+     *  每区离轴角 (传感器系):
+     *    θx = (j−1.5)·FoV/4  水平 (col 方向)
+     *    θy = (i−1.5)·FoV/4  垂直 (row 方向)
+     *    r_sensor = normalize(tan(θx), tan(θy), 1)
+     *
+     *  安装变换 R_s2b:
+     *    sensor +Z (光轴朝场景) → body −Z (朝下)
+     *    sensor XY → body XY, 绕 body Z 旋转 TOF_MOUNT_YAW_DEG
+     *
+     *    R_s2b = Rz(yaw) · diag(1, 1, −1)
+     *          = [[c,−s,0],[s,c,0],[0,0,−1]]
+     *    body FLU: +X=前, +Y=左
+     * ════════════════════════════════════════════════════════════ */
+
+    const float step  = TOF_FOV_DEG / 4.0f * (PI_F / 180.0f);
+    const float yaw   = TOF_MOUNT_YAW_DEG * (PI_F / 180.0f);
+    const float cy    = cosf(yaw);
+    const float sy    = sinf(yaw);
 
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            int k = i * 4 + j;
+            int   k  = i * 4 + j;
             float tx = ((float)j - 1.5f) * step;
             float ty = ((float)i - 1.5f) * step;
 
             /* r_sensor = normalize(tan(tx), tan(ty), 1) */
             float sx = tanf(tx);
-            float sy = tanf(ty);
-            float sn = sqrtf(sx*sx + sy*sy + 1.0f);
+            float sy_ = tanf(ty);
+            float sn = sqrtf(sx*sx + sy_*sy_ + 1.0f);
 
-            /* R_s2b · r_sensor:  X→+X, Y→+Y, Z→−Z */
-            s_tof_r_body[k][0] =  sx / sn;      /* body X = sensor X */
-            s_tof_r_body[k][1] =  sy / sn;      /* body Y = sensor Y */
-            s_tof_r_body[k][2] = -1.0f / sn;    /* body Z = -sensor Z (朝下) */
+            /* R_s2b · r_sensor:
+             *   Z→−Z: body_z = −sensor_z = −1/sn
+             *   XY: 绕 body Z 旋转 TOF_MOUNT_YAW_DEG
+             *
+             *   body = [[c,−s,0],[s,c,0],[0,0,−1]] · [sx, sy, 1]ᵀ / sn */
+            float bx = sx / sn;
+            float by = sy_ / sn;
+            s_tof_r_body[k][0] = cy * bx - sy * by;   /* body X */
+            s_tof_r_body[k][1] = sy * bx + cy * by;   /* body Y */
+            s_tof_r_body[k][2] = -1.0f / sn;          /* body Z (朝下) */
         }
     }
     s_tof_r_ready = 1;
