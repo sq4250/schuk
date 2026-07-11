@@ -202,8 +202,9 @@ void task_perception(void)
     float gyro_norm = sqrtf(g_imu.gyro_x*g_imu.gyro_x
                           + g_imu.gyro_y*g_imu.gyro_y
                           + g_imu.gyro_z*g_imu.gyro_z);
+    float as = attitude_get_acc_scale();
     iekf_lateral_block(&obs, iekf,
-                       g_imu.accel_x, g_imu.accel_y, g_imu.accel_z,
+                       g_imu.accel_x * as, g_imu.accel_y * as, g_imu.accel_z * as,
                        gyro_norm);
 
     /* 3. 统一更新 */
@@ -264,8 +265,9 @@ void task_aux(void)
             (double)roll_d, (double)pitch_d, (double)yaw_d,
             (double)iekf->x.P[0], (double)iekf->x.P[1], (double)iekf->x.P[2],
             (double)iekf->x.v[0], (double)iekf->x.v[1], (double)iekf->x.v[2],
-            (double)(iekf->s.Sigma[2*9+2]),   /* yaw variance 指示器 */
+            (double)(iekf->s.Sigma[2*IEKF_N+2]),   /* yaw variance 指示器 */
             g_vis_a.v_found, g_vis_b.v_found) > 0;
+            ) > 0;
     }
 
     gcs_cmd_t cmd = gcs_get_cmd();

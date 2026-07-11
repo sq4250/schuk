@@ -20,6 +20,7 @@ extern "C" {
 void        attitude_init(void);
 void        attitude_update(const imu_data_t *imu);
 attitude_t *attitude_get(void);
+float       attitude_get_acc_scale(void);
 
 /* IEKF 指针 (供 task_perception 做观测更新) */
 #ifdef ATTITUDE_IEKF_ACCESS

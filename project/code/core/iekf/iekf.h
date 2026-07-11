@@ -17,7 +17,7 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 #define IEKF_N          9
-#define IEKF_OBS_MAX   24     /* 16 TOF + 3 u_b + 3 t_b + 2 lateral */
+#define IEKF_OBS_MAX    24     /* 16 TOF + 3 u_b + 3 t_b + 2 lateral */
 
 /* ── 预计算常量 ── */
 #define G_CMSS  (GRAVITY_MSS * 100.0f)    /* 重力 cm/s² */
@@ -74,12 +74,12 @@ typedef struct {
 } iekf_nominal_t;
 
 typedef struct {
-    float Sigma[IEKF_N * IEKF_N];         /* 9×9 协方差 (行主序: [row*9+col]) */
+    float Sigma[IEKF_N * IEKF_N];         /* 9×9 协方差 (行主序: [row*IEKF_N+col]) */
     float dt;                             /* 预测步长 (s) */
     float gyro_noise;                     /* (rad/s)² */
     float acc_noise;                      /* (cm/s²)² */
     float tof_raw_cm;                     /* 最新 TOF 原始平均 (cm), 调试用 */
-    float f_z_g;                          /* 世界Z比力 (cm/s²), 调试用 */
+    float f_z_g;                          /* 世界Z比力 (g 单位), 调试用 */
     uint32 frame;
     uint8  initialized;
 } iekf_state_t;
@@ -105,7 +105,7 @@ static inline float iekf_f_z_g(const iekf_t *f)   { return f->s.f_z_g; }
 typedef struct {
     float z[IEKF_OBS_MAX];                /* 测量值 */
     float h[IEKF_OBS_MAX];                /* 观测预测 */
-    float H[IEKF_OBS_MAX * IEKF_N];       /* 雅可比 (行主序: [row*9+col]) */
+    float H[IEKF_OBS_MAX * IEKF_N];       /* 雅可比 (行主序: [row*IEKF_N+col]) */
     float R_diag[IEKF_OBS_MAX];           /* 对角噪声 */
     uint8 n;                              /* 当前维度 */
 } iekf_obs_t;

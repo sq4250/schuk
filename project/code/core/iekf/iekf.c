@@ -27,7 +27,7 @@ static void mat33_mul(const float A[9], const float B[9], float C[9])
     }
 }
 
-/* SO(3) 指数映射: exp(φ^)  (Rodrigues), 列主序输出 (与现有 so3_exp 一致) */
+/* SO(3) 指数映射: exp(φ^)  (Rodrigues), 行主序输出 */
 static void so3_exp(const float phi[3], float R[9])
 {
     float a2 = phi[0]*phi[0] + phi[1]*phi[1] + phi[2]*phi[2];
@@ -55,7 +55,6 @@ static void so3_exp(const float phi[3], float R[9])
     hat(phi, W);
 
     /* R = I + s·W + c·W²  (行主序) */
-    /* W² = W·W */
     float W2[9];
     mat33_mul(W, W, W2);
 
@@ -105,10 +104,14 @@ void iekf_rot_to_quat(const float R[9], float q[4])
 
 
 /* ═══════════════════════════════════════════════════════════════
- *  矩阵运算 (N×N, 9×N, N×9)
+ *  通用矩阵运算 (参数化状态维度 N = IEKF_N)
+ *
+ *  与 v1 的区别: 所有函数泛化为接受 N (状态维) 和 M (观测维)
+ *  参数, 不再写死 9×9。这使将来扩展状态维度 (如偏置) 无需重写
+ *  矩阵运算。
  * ═══════════════════════════════════════════════════════════════ */
 
-/* B(N×M) = A(N×M)ᵀ  (通用, 行主序) */
+/* B(M×N) = A(N×M)ᵀ */
 static void mat_transpose(int rows, int cols, const float *A, float *B)
 {
     for (int i = 0; i < rows; i++)
@@ -116,67 +119,71 @@ static void mat_transpose(int rows, int cols, const float *A, float *B)
             B[j*rows + i] = A[i*cols + j];
 }
 
-/* C(9×9) = A(9×9) · B(9×9)  (行主序) */
-static void mat_9x9_mul(const float A[81], const float B[81], float C[81])
+/* C(N×N) = A(N×N) · B(N×N) */
+static void mat_mul_NN(int N, const float *A, const float *B, float *C)
 {
-    memset(C, 0, 81 * sizeof(float));
-    for (int i = 0; i < 9; i++)
-        for (int k = 0; k < 9; k++)
-            for (int j = 0; j < 9; j++)
-                C[i*9+j] += A[i*9+k] * B[k*9+j];
-}
-
-/* C(9×N) = A(9×9) · B(9×N)  (行主序) */
-static void mat_9x9_mul_9xN(int N, const float A[81], const float *B, float *C)
-{
-    memset(C, 0, (size_t)(9*N) * sizeof(float));
-    for (int i = 0; i < 9; i++)
-        for (int k = 0; k < 9; k++)
-            for (int j = 0; j < N; j++)
-                C[i*N+j] += A[i*9+k] * B[k*N+j];
-}
-
-/* C(N×9) = A(N×9) · B(9×9)  (行主序) */
-static void mat_Nx9_mul_9x9(int N, const float *A, const float B[81], float *C)
-{
-    memset(C, 0, (size_t)(N*9) * sizeof(float));
+    memset(C, 0, (size_t)(N*N) * sizeof(float));
     for (int i = 0; i < N; i++)
-        for (int k = 0; k < 9; k++)
-            for (int j = 0; j < 9; j++)
-                C[i*9+j] += A[i*9+k] * B[k*9+j];
-}
-
-/* D(N×N) = A(N×9) · B(9×N)  (行主序) */
-static void mat_Nx9_mul_9xN(int N, const float *A, const float *B, float *D)
-{
-    memset(D, 0, (size_t)(N*N) * sizeof(float));
-    for (int i = 0; i < N; i++)
-        for (int k = 0; k < 9; k++)
+        for (int k = 0; k < N; k++)
             for (int j = 0; j < N; j++)
-                D[i*N+j] += A[i*9+k] * B[j*9+k];    /* B(j,k) = Bᵀ(k,j) */
+                C[i*N+j] += A[i*N+k] * B[k*N+j];
 }
 
-/* y(9) = A(9×N) · x(N) */
-static void mat_9xN_mul_Nx1(int N, const float *A, const float *x, float y[9])
+/* C(N×M) = A(N×N) · B(N×M) */
+static void mat_mul_NN_NM(int N, int M, const float *A, const float *B, float *C)
 {
-    memset(y, 0, 9 * sizeof(float));
-    for (int i = 0; i < 9; i++)
-        for (int j = 0; j < N; j++)
-            y[i] += A[i*N+j] * x[j];
+    memset(C, 0, (size_t)(N*M) * sizeof(float));
+    for (int i = 0; i < N; i++)
+        for (int k = 0; k < N; k++)
+            for (int j = 0; j < M; j++)
+                C[i*M+j] += A[i*N+k] * B[k*M+j];
 }
 
-/* C(9×9) = I - A(9×N) · B(N×9) */
-static void mat_9x9_sub_9xN_mul_Nx9(int N, const float *A, const float *B, float C[81])
+/* C(M×N) = A(M×N) · B(N×N) */
+static void mat_mul_MN_NN(int M, int N, const float *A, const float *B, float *C)
+{
+    memset(C, 0, (size_t)(M*N) * sizeof(float));
+    for (int i = 0; i < M; i++)
+        for (int k = 0; k < N; k++)
+            for (int j = 0; j < N; j++)
+                C[i*N+j] += A[i*N+k] * B[k*N+j];
+}
+
+/* D(M×M) = A(M×N) · B(N×M)
+ * 用于 H · (Σ·Hᵀ): A=H(M×N), B=Σ·Hᵀ(N×M)
+ * B 按 N×M 行主序存储: B[row*M+col].
+ * D(i,j) = Σ_k A(i,k)·B(k,j)
+ */
+static void mat_mul_MN_NM(int M, int N, const float *A, const float *B, float *D)
+{
+    memset(D, 0, (size_t)(M*M) * sizeof(float));
+    for (int i = 0; i < M; i++)
+        for (int k = 0; k < N; k++)
+            for (int j = 0; j < M; j++)
+                D[i*M+j] += A[i*N+k] * B[k*M+j];
+}
+
+/* y(N) = A(N×M) · x(M) */
+static void mat_mul_NM_M1(int N, int M, const float *A, const float *x, float *y)
+{
+    memset(y, 0, (size_t)N * sizeof(float));
+    for (int i = 0; i < N; i++)
+        for (int j = 0; j < M; j++)
+            y[i] += A[i*M+j] * x[j];
+}
+
+/* C(N×N) = I_N − A(N×M) · B(M×N)   (用于 I−K·H) */
+static void mat_I_sub_AB(int N, int M, const float *A, const float *B, float *C)
 {
     /* C = I */
-    memset(C, 0, 81 * sizeof(float));
-    for (int i = 0; i < 9; i++) C[i*9+i] = 1.0f;
+    memset(C, 0, (size_t)(N*N) * sizeof(float));
+    for (int i = 0; i < N; i++) C[i*N+i] = 1.0f;
 
     /* C -= A·B */
-    for (int i = 0; i < 9; i++)
-        for (int k = 0; k < N; k++)
-            for (int j = 0; j < 9; j++)
-                C[i*9+j] -= A[i*N+k] * B[k*9+j];
+    for (int i = 0; i < N; i++)
+        for (int k = 0; k < M; k++)
+            for (int j = 0; j < N; j++)
+                C[i*N+j] -= A[i*M+k] * B[k*N+j];
 }
 
 
@@ -216,7 +223,7 @@ static void cholesky_forward(int N, const float *L, const float *b, float *y)
         float s = b[i];
         for (int j = 0; j < i; j++)
             s -= L[i*N+j] * y[j];
-        y[i] = s / L[i*N+N-1];  /* 实际上 s / L[i*N+i] */
+        y[i] = s / L[i*N+i];
     }
 }
 
@@ -237,7 +244,6 @@ static int mat_inv_cholesky(int N, const float *S, float *Sinv)
     float L[IEKF_OBS_MAX * IEKF_OBS_MAX];
     if (cholesky(N, S, L) != 0) return -1;
 
-    /* 对每一列解: S·x = e_j */
     for (int j = 0; j < N; j++) {
         float e[IEKF_OBS_MAX] = {0};
         e[j] = 1.0f;
@@ -257,7 +263,6 @@ static int mat_inv_cholesky(int N, const float *S, float *Sinv)
  *  TOF 区方向预计算
  * ═══════════════════════════════════════════════════════════════ */
 
-/* 16 区 body 系出射方向 (单位向量, 预计算一次) */
 static float s_tof_r_body[TOF_N_ZONES][3];
 static uint8 s_tof_r_ready;
 
@@ -298,37 +303,19 @@ static void tof_precompute_directions(void)
             float tx = ((float)j - 1.5f) * step;
             float ty = ((float)i - 1.5f) * step;
 
-            /* r_sensor = normalize(tan(tx), tan(ty), 1) */
             float sx = tanf(tx);
             float sy_ = tanf(ty);
             float sn = sqrtf(sx*sx + sy_*sy_ + 1.0f);
 
-            /* R_s2b · r_sensor:  Z→−Z, XY 旋转+镜像 */
             const float fy  = TOF_MOUNT_MIRROR ? -1.0f : 1.0f;
             float bx = sx / sn;
             float by = fy * sy_ / sn;
-            s_tof_r_body[k][0] = cy * bx - sy * by;   /* body X */
-            s_tof_r_body[k][1] = sy * bx + cy * by;   /* body Y */
-            s_tof_r_body[k][2] = -1.0f / sn;          /* body Z (朝下) */
+            s_tof_r_body[k][0] = cy * bx - sy * by;
+            s_tof_r_body[k][1] = sy * bx + cy * by;
+            s_tof_r_body[k][2] = -1.0f / sn;
         }
     }
     s_tof_r_ready = 1;
-}
-
-
-/* ═══════════════════════════════════════════════════════════════
- *  四元数 → 欧拉角
- * ═══════════════════════════════════════════════════════════════ */
-
-static void quat_to_euler(const float q[4], float *roll, float *pitch, float *yaw)
-{
-    float q0 = q[0], q1 = q[1], q2 = q[2], q3 = q[3];
-    *roll  = atan2f(q0*q1 + q2*q3, 0.5f - q1*q1 - q2*q2);
-    float sp = 2.0f * (q0*q2 - q1*q3);
-    if (sp >  1.0f) sp =  1.0f;
-    if (sp < -1.0f) sp = -1.0f;
-    *pitch = asinf(sp);
-    *yaw   = atan2f(q1*q2 + q0*q3, 0.5f - q2*q2 - q3*q3);
 }
 
 
@@ -352,28 +339,39 @@ void iekf_init(iekf_t *f, float dt,
     float cr = cosf(roll0),  sr = sinf(roll0);
     float cp = cosf(pitch0), sp = sinf(pitch0);
 
-    /* R_body→world = Rz(0)·Ry(pitch)·Rx(roll)  (列主序) */
+    /* R_body→world = Rz(0)·Ry(pitch)·Rx(roll)  (行主序) */
     f->x.R[0] = cp;            f->x.R[3] = sp*sr;         f->x.R[6] = sp*cr;
     f->x.R[1] = 0.0f;          f->x.R[4] = cr;            f->x.R[7] = -sr;
     f->x.R[2] = -sp;           f->x.R[5] = cp*sr;         f->x.R[8] = cp*cr;
 
-    /* 初始位置 */
+    /* 初始位置/速度 */
     f->x.v[0] = 0.0f;  f->x.v[1] = 0.0f;  f->x.v[2] = 0.0f;
     f->x.P[0] = 0.0f;  f->x.P[1] = 0.0f;  f->x.P[2] = P0_z;
 
-    /* 初始协方差 (行主序, diag) */
+    /* 初始协方差 (diag) */
     float *S = f->s.Sigma;
-    S[0*9+0] = S[1*9+1] = S[2*9+2] = IEKF_P0_ATT;
-    S[3*9+3] = S[4*9+4] = S[5*9+5] = IEKF_P0_VEL;
-    S[6*9+6] = S[7*9+7] = IEKF_P0_POS_XY;
-    S[8*9+8] = IEKF_P0_POS_Z;
+    S[0*IEKF_N+0] = S[1*IEKF_N+1] = S[2*IEKF_N+2] = IEKF_P0_ATT;
+    S[3*IEKF_N+3] = S[4*IEKF_N+4] = S[5*IEKF_N+5] = IEKF_P0_VEL;
+    S[6*IEKF_N+6] = S[7*IEKF_N+7] = IEKF_P0_POS_XY;
+    S[8*IEKF_N+8] = IEKF_P0_POS_Z;
 
     f->s.initialized = 1;
 }
 
 
 /* ═══════════════════════════════════════════════════════════════
- *  预测步
+ *  预测步 (1kHz)
+ *
+ *  名义:
+ *    R̂ ← R̂ · exp(ω·dt)
+ *    v̂ ← v̂ + (R̂·a_b + g_w)·dt
+ *    P̂ ← P̂ + v̂·dt + ½(R̂·a_b + g_w)·dt²
+ *
+ *  误差 F (9×9):
+ *          [ −ω^       0    0  ]
+ *    A =   [ (R·a)^    0    0  ]
+ *          [   0       I    0  ]
+ *    F = I + A·dt
  * ═══════════════════════════════════════════════════════════════ */
 
 void ie_kf_predict(iekf_t *f,
@@ -388,10 +386,10 @@ void ie_kf_predict(iekf_t *f,
     /* ── 1. 姿态预测: R̂_pred = R̂ · exp(ω·dt) ── */
     float phi[3] = { gx * dt, gy * dt, gz * dt };
     float dR[9];
-    so3_exp(phi, dR);                       /* dR: row-major */
+    so3_exp(phi, dR);
 
     float R_pred[9];
-    mat33_mul(f->x.R, dR, R_pred);          /* R_pred = R · dR */
+    mat33_mul(f->x.R, dR, R_pred);
 
     /* 加速度计 cm/s² */
     float axc = ax * G_CMSS;
@@ -399,7 +397,6 @@ void ie_kf_predict(iekf_t *f,
     float azc = az * G_CMSS;
 
     /* ── 2. 世界加速度: a_world = a_b.z · R_pred[:,2] (推力纯 body-Z) ── */
-    /* R_pred[:,2] = 第三列 = R_pred[6], R_pred[7], R_pred[8] (行主序) */
     float a_world[3] = {
         azc * R_pred[6],
         azc * R_pred[7],
@@ -410,7 +407,7 @@ void ie_kf_predict(iekf_t *f,
     float a_ext[3] = {
         a_world[0],
         a_world[1],
-        a_world[2] - G_CMSS     /* g_w = [0, 0, -g] */
+        a_world[2] - G_CMSS
     };
 
     /* ── 3. 速度/位置预测 ── */
@@ -429,56 +426,42 @@ void ie_kf_predict(iekf_t *f,
     };
 
     /* ── 4. 协方差传播: Σ = F·Σ·Fᵀ + Q ── */
-    /* F = I + A·Δt
-     * A = [ −ω^      0   0  ]
-     *     [ (R·a)^   0   0  ]
-     *     [   0      I   0  ]
-     *
-     * (R·a)^ 行主序: a_body_hat (即 a_b 的反对称, 只取 az 分量)
-     *   R·a = a_b.z · R[:,2] (在body系, 推力的世界投影)
-     *
-     *   但在误差状态中 (R̂·a_b)^ 是世界系中的反对称,
-     *   即 (a_world_hat) = azc * R_pred[:,2] 的反对称
-     */
-    float Wa[9];  /* (R·a)^ = (a_world)^ 因为 R·a_b = a_world */
+    float Wa[9];
     hat(a_world, Wa);
 
-    /* F = I + A·dt  (9×9 行主序) */
-    float F[81];
+    float F[IEKF_N * IEKF_N];
     memset(F, 0, sizeof(F));
 
-    /* 行 0-2: 左上 = I−ω^·dt, 右上=0, 右下=0 */
+    /* 行 0-2: 姿态误差 F[0:3, 0:3] = I − ω^·dt */
     float Wh[9];
     float wv[3] = {gx, gy, gz};
     hat(wv, Wh);
 
-    F[0*9+0] = 1.0f - Wh[0]*dt;  F[0*9+1] =      - Wh[1]*dt;  F[0*9+2] =      - Wh[2]*dt;
-    F[1*9+0] =      - Wh[3]*dt;  F[1*9+1] = 1.0f - Wh[4]*dt;  F[1*9+2] =      - Wh[5]*dt;
-    F[2*9+0] =      - Wh[6]*dt;  F[2*9+1] =      - Wh[7]*dt;  F[2*9+2] = 1.0f - Wh[8]*dt;
+    F[0*IEKF_N+0] = 1.0f - Wh[0]*dt;  F[0*IEKF_N+1] =      - Wh[1]*dt;  F[0*IEKF_N+2] =      - Wh[2]*dt;
+    F[1*IEKF_N+0] =      - Wh[3]*dt;  F[1*IEKF_N+1] = 1.0f - Wh[4]*dt;  F[1*IEKF_N+2] =      - Wh[5]*dt;
+    F[2*IEKF_N+0] =      - Wh[6]*dt;  F[2*IEKF_N+1] =      - Wh[7]*dt;  F[2*IEKF_N+2] = 1.0f - Wh[8]*dt;
 
-    /* 行 3-5: 左下 = Wa·dt, 中=I, 右=0 */
-    F[3*9+0] = Wa[0]*dt;  F[3*9+1] = Wa[1]*dt;  F[3*9+2] = Wa[2]*dt;
-    F[4*9+0] = Wa[3]*dt;  F[4*9+1] = Wa[4]*dt;  F[4*9+2] = Wa[5]*dt;
-    F[5*9+0] = Wa[6]*dt;  F[5*9+1] = Wa[7]*dt;  F[5*9+2] = Wa[8]*dt;
-    F[3*9+3] = 1.0f;  F[4*9+4] = 1.0f;  F[5*9+5] = 1.0f;
+    /* 行 3-5: 速度误差 F[3:6, 0:3] = Wa·dt, F[3:6, 3:6] = I */
+    F[3*IEKF_N+0] = Wa[0]*dt;  F[3*IEKF_N+1] = Wa[1]*dt;  F[3*IEKF_N+2] = Wa[2]*dt;
+    F[4*IEKF_N+0] = Wa[3]*dt;  F[4*IEKF_N+1] = Wa[4]*dt;  F[4*IEKF_N+2] = Wa[5]*dt;
+    F[5*IEKF_N+0] = Wa[6]*dt;  F[5*IEKF_N+1] = Wa[7]*dt;  F[5*IEKF_N+2] = Wa[8]*dt;
+    F[3*IEKF_N+3] = 1.0f;  F[4*IEKF_N+4] = 1.0f;  F[5*IEKF_N+5] = 1.0f;
 
-    /* 行 6-8: 左下=½Wa·dt², 中=½Wa·dt²... no.
-     * Actually: F[6:8, 3:5] = I·dt, F[6:8, 6:8] = I
-     */
-    F[6*9+3] = dt;   F[7*9+4] = dt;   F[8*9+5] = dt;
-    F[6*9+6] = 1.0f; F[7*9+7] = 1.0f; F[8*9+8] = 1.0f;
+    /* 行 6-8: 位置误差 F[6:9, 3:6] = I·dt, F[6:9, 6:9] = I */
+    F[6*IEKF_N+3] = dt;   F[7*IEKF_N+4] = dt;   F[8*IEKF_N+5] = dt;
+    F[6*IEKF_N+6] = 1.0f; F[7*IEKF_N+7] = 1.0f; F[8*IEKF_N+8] = 1.0f;
 
     /* Σ_pred = F·Σ·Fᵀ */
-    float F_Sigma[81], FT[81], Sigma_pred[81];
-    mat_9x9_mul(F, f->s.Sigma, F_Sigma);
-    mat_transpose(9, 9, F, FT);
-    mat_9x9_mul(F_Sigma, FT, Sigma_pred);
+    float F_Sigma[IEKF_N * IEKF_N], FT[IEKF_N * IEKF_N], Sigma_pred[IEKF_N * IEKF_N];
+    mat_mul_NN(IEKF_N, F, f->s.Sigma, F_Sigma);
+    mat_transpose(IEKF_N, IEKF_N, F, FT);
+    mat_mul_NN(IEKF_N, F_Sigma, FT, Sigma_pred);
 
-    /* + Q (离散, 对角近似) */
+    /* + Q (对角近似) */
     float qw = f->s.gyro_noise * dt;
     float qa = f->s.acc_noise  * dt;
-    Sigma_pred[0*9+0] += qw;  Sigma_pred[1*9+1] += qw;  Sigma_pred[2*9+2] += qw;
-    Sigma_pred[3*9+3] += qa;  Sigma_pred[4*9+4] += qa;  Sigma_pred[5*9+5] += qa;
+    Sigma_pred[0*IEKF_N+0] += qw;  Sigma_pred[1*IEKF_N+1] += qw;  Sigma_pred[2*IEKF_N+2] += qw;
+    Sigma_pred[3*IEKF_N+3] += qa;  Sigma_pred[4*IEKF_N+4] += qa;  Sigma_pred[5*IEKF_N+5] += qa;
 
     /* ── 5. 写回名义状态 ── */
     memcpy(f->x.R, R_pred, sizeof(R_pred));
@@ -507,29 +490,25 @@ void iekf_tof_block(iekf_obs_t *obs, iekf_t *f,
 {
     if (!tof || !tof->fresh) return;
 
-    /* R̂ 第三行 (row-major: R[2*3+0]=R[6], R[2*3+1]=R[7], R[2*3+2]=R[8]) */
     float R20 = f->x.R[6], R21 = f->x.R[7], R22 = f->x.R[8];
     float Pz  = f->x.P[2];
-    float S_diag = f->s.Sigma[8*9+8] + IEKF_R_TOF;  /* Σ_Pzz + σ_tof² */
+    float S_diag = f->s.Sigma[8*IEKF_N+8];
 
     float raw_sum  = 0.0f;
     int   raw_cnt  = 0;
 
     for (int k = 0; k < TOF_N_ZONES && obs->n < IEKF_OBS_MAX; k++) {
-        /* 状态检查 */
         if (tof->status[k] != 5U && tof->status[k] != 9U) continue;
         if (tof->dist_mm[k] <= 0) continue;
 
-        float dist = (float)tof->dist_mm[k] * 0.1f;   /* mm → cm */
+        float dist = (float)tof->dist_mm[k] * 0.1f;
         float *r   = s_tof_r_body[k];
 
-        /* proj_k = R̂₂ · r_k */
         float proj = R20*r[0] + R21*r[1] + R22*r[2];
-        if (proj < 0.01f) continue;   /* 投影异常 (传感器朝天?) */
+        if (proj < 0.01f) continue;
 
-        /* d_pred = (ground_z − P̂z) / proj,  ground_z=0 */
         float inv_proj = 1.0f / proj;
-        float d_pred   = -Pz * inv_proj;     /* =-P̂z/proj */
+        float d_pred   = -Pz * inv_proj;
 
         /* χ² 检验 */
         float yk = dist - d_pred;
@@ -537,25 +516,19 @@ void iekf_tof_block(iekf_obs_t *obs, iekf_t *f,
         float chi2 = yk * yk / (Sk + IEKF_EPS);
         if (chi2 > IEKF_CHI2_99_1DOF) continue;
 
-        /* ── 填充观测 ── */
         int n = obs->n;
         obs->z[n] = dist;
         obs->h[n] = d_pred;
         obs->R_diag[n] = IEKF_R_TOF;
 
-        /* H_tof (1×9):  ∂d/∂ξ 1×3,  ∂d/∂δv=0,  ∂d/∂δP=[0,0,−1/proj] */
         float *H = &obs->H[n * IEKF_N];
 
-        /* 雅可比对 ξ: ∂d/∂ξ = −(d_pred/proj) · rkᵀ · ∂(R̂₂rₖ)/∂ξ
-         * ∂(R̂₂)/∂ξ = [0,R22,-R21; -R22,0,R20; R21,-R20,0] 的行方向
-         * rkᵀ · ∂(R̂₂)/∂ξ = [rk·col1, rk·col2, rk·col3]
-         */
-        float sf = d_pred * inv_proj;  /* = -Pz / proj² */
-        H[0] = -sf * (0.0f*r[0] - R22*r[1] + R21*r[2]);    /* -rkᵀ · col1 */
-        H[1] = -sf * (R22*r[0] + 0.0f*r[1] - R20*r[2]);    /* -rkᵀ · col2 */
-        H[2] = -sf * (-R21*r[0] + R20*r[1] + 0.0f*r[2]);   /* -rkᵀ · col3 */
-        H[3] = 0.0f;  H[4] = 0.0f;  H[5] = 0.0f;           /* ∂d/∂δv = 0 */
-        H[6] = 0.0f;  H[7] = 0.0f;  H[8] = -inv_proj;      /* ∂d/∂δP = [0,0,−1/proj] */
+        float sf = d_pred * inv_proj;
+        H[0] = -sf * (0.0f*r[0] - R22*r[1] + R21*r[2]);
+        H[1] = -sf * (R22*r[0] + 0.0f*r[1] - R20*r[2]);
+        H[2] = -sf * (-R21*r[0] + R20*r[1] + 0.0f*r[2]);
+        H[3] = 0.0f;  H[4] = 0.0f;  H[5] = 0.0f;
+        H[6] = 0.0f;  H[7] = 0.0f;  H[8] = -inv_proj;
 
         raw_sum += dist; raw_cnt++;
         obs->n++;
@@ -566,8 +539,7 @@ void iekf_tof_block(iekf_obs_t *obs, iekf_t *f,
 }
 
 
-/* ── 视觉区块: V 视线 (u_b) + V 切向 (t_b) ── */
-/* cam系射线 → body系: out = R_cb · [rx, ry, rz] (R_cb 列主序) */
+/* ── 视觉区块: cam系射线 → body系 ── */
 static void cam_ray_to_body(const float R_cb[9], float rx, float ry, float rz,
                              float b[3])
 {
@@ -583,11 +555,10 @@ void iekf_vision_block(iekf_obs_t *obs, const iekf_t *f,
                        const float R_cam_body_b[9],
                        const car_state_t *car)
 {
-    /* ── 融合双路 V: 置信度加权 ── */
     if (!vis_a && !vis_b) return;
 
     float u_b[3], t_b[3];
-    float vc[2], vd[2];       /* center_ray, direction (合并后) */
+    float vc[2], vd[2];
     float conf = 0.0f;
     bool  ok   = false;
 
@@ -623,18 +594,16 @@ void iekf_vision_block(iekf_obs_t *obs, const iekf_t *f,
 
     if (!ok) return;
 
-    /* 选主相机 R_cb (双路→优先 A, 单路→有哪路用哪路) */
     const float *R_cb = ha ? R_cam_body_a : R_cam_body_b;
 
-    /* ── V 视线 u_b: cam系视线 → body系 ── */
+    /* V 视线 u_b */
     float r2_c = vc[0]*vc[0] + vc[1]*vc[1];
     float rz_c  = (r2_c < 1.0f) ? sqrtf(1.0f - r2_c) : 0.0f;
     if (rz_c < 0.001f) return;
 
     cam_ray_to_body(R_cb, vc[0], vc[1], rz_c, u_b);
-    /* u_b 已是单位向量 (旋转保持模长) */
 
-    /* ── V 切向 t_b: tip−center cam差分 → body系 ── */
+    /* V 切向 t_b */
     float rx_tip = vc[0] + vd[0], ry_tip = vc[1] + vd[1];
     float r2_t   = rx_tip*rx_tip + ry_tip*ry_tip;
     float rz_tip = (r2_t < 1.0f) ? sqrtf(1.0f - r2_t) : 0.0f;
@@ -646,33 +615,30 @@ void iekf_vision_block(iekf_obs_t *obs, const iekf_t *f,
     float tbx = tip_b[0] - center_b[0];
     float tby = tip_b[1] - center_b[1];
     float tn  = sqrtf(tbx*tbx + tby*tby);
-    if (tn < 0.001f) return;   /* 无切向信息 */
+    if (tn < 0.001f) return;
 
     t_b[0] = tbx / tn;
     t_b[1] = tby / tn;
-    t_b[2] = 0.0f;              /* V 在地面, 水平方向 → bodyZ分量=0 */
+    t_b[2] = 0.0f;
 
-    /* ── p_w: V 中心世界坐标 = car.pos + V_offset (此处作近似) ── */
-    /* car.pos 在 cm, 转换到 m... 不, 内部是 cm, car 也是 cm */
+    /* p_w: V 中心世界坐标 */
     float p_w[3];
     if (car) {
-        p_w[0] = car->pos_x;    /* cm */
-        p_w[1] = car->pos_y;    /* cm */ /* NWU: pos_x=北=world_X, pos_y=西=world_Y */
-        p_w[2] = 0.0f;          /* 箭头在水平地面上 */
+        p_w[0] = car->pos_x;
+        p_w[1] = car->pos_y;
+        p_w[2] = 0.0f;
     } else {
-        return;   /* 无 car 数据, 无法建立世界基准 */
+        return;
     }
 
-    /* ── t_w: V 方向世界向量 (水平) ── */
+    /* t_w: V 方向世界向量 */
     float vy = car->yaw + V_YAW_OFFSET_DEG * (PI_F / 180.0f);
     float t_w[3] = { cosf(vy), sinf(vy), 0.0f };
 
-    /* ── 观测预测 ── */
-    /* R̂ᵀ = R̂ 的转置 */
+    /* 观测预测 */
     float RT[9];
     mat33_transpose(f->x.R, RT);
 
-    /* D = ‖p_w − P̂‖ */
     float dx = p_w[0] - f->x.P[0];
     float dy = p_w[1] - f->x.P[1];
     float dz = p_w[2] - f->x.P[2];
@@ -682,22 +648,20 @@ void iekf_vision_block(iekf_obs_t *obs, const iekf_t *f,
     float inv_D = 1.0f / D;
     float u_w[3] = { dx*inv_D, dy*inv_D, dz*inv_D };
 
-    /* u_pred = R̂ᵀ · u_w */
     float u_pred[3];
     u_pred[0] = RT[0]*u_w[0] + RT[1]*u_w[1] + RT[2]*u_w[2];
     u_pred[1] = RT[3]*u_w[0] + RT[4]*u_w[1] + RT[5]*u_w[2];
     u_pred[2] = RT[6]*u_w[0] + RT[7]*u_w[1] + RT[8]*u_w[2];
 
-    /* t_pred = R̂ᵀ · t_w */
     float t_pred[3];
     t_pred[0] = RT[0]*t_w[0] + RT[1]*t_w[1] + RT[2]*t_w[2];
     t_pred[1] = RT[3]*t_w[0] + RT[4]*t_w[1] + RT[5]*t_w[2];
     t_pred[2] = RT[6]*t_w[0] + RT[7]*t_w[1] + RT[8]*t_w[2];
 
-    /* ── V 视线块 (3D 测量, 有效2D) ── */
+    /* ── V 视线块 ── */
     if (obs->n + 3 <= IEKF_OBS_MAX) {
         int n = obs->n;
-        float u_hat[9], t_hat[9];
+        float u_hat[9];
 
         for (int i = 0; i < 3; i++) {
             obs->z[n+i] = u_b[i];
@@ -705,17 +669,14 @@ void iekf_vision_block(iekf_obs_t *obs, const iekf_t *f,
             obs->R_diag[n+i] = IEKF_R_U;
         }
 
-        /* H_u:  ∂u/∂ξ = −(u_pred)^,  ∂u/∂δv=0₃,  ∂u/∂δP = −R̂ᵀ·(I−u_w·u_wᵀ)/D */
         hat(u_pred, u_hat);
 
         for (int i = 0; i < 3; i++) {
             float *H = &obs->H[(n+i) * IEKF_N];
             for (int j = 0; j < 3; j++)
-                H[j] = -u_hat[i*3+j];           /* ∂u_i/∂ξ_j */
-            H[3] = 0.0f; H[4] = 0.0f; H[5] = 0.0f;  /* ∂u/∂δv = 0 */
-            /* ∂u/∂δP = −R̂ᵀ·(I−u_w·u_wᵀ)/D */
+                H[j] = -u_hat[i*3+j];
+            H[3] = 0.0f; H[4] = 0.0f; H[5] = 0.0f;
             for (int j = 0; j < 3; j++) {
-                float idot = (i == j) ? 1.0f : 0.0f;  /* δ_ij */
                 H[6+j] = -(RT[i*3+j] - RT[i*3+0]*u_w[0]*u_w[j]
                                       - RT[i*3+1]*u_w[1]*u_w[j]
                                       - RT[i*3+2]*u_w[2]*u_w[j]) * inv_D;
@@ -724,10 +685,11 @@ void iekf_vision_block(iekf_obs_t *obs, const iekf_t *f,
         obs->n += 3;
     }
 
-    /* ── V 切向块 (3D 测量, 有效2D) ── */
+    /* ── V 切向块 ── */
     if (obs->n + 3 <= IEKF_OBS_MAX) {
         int n = obs->n;
-        hat(t_pred, t_hat);   /* reuse from above, actually we need t_hat */
+        float t_hat_[9];
+        hat(t_pred, t_hat_);   /* 计算一次, 三行共用 */
 
         for (int i = 0; i < 3; i++) {
             obs->z[n+i] = t_b[i];
@@ -735,12 +697,10 @@ void iekf_vision_block(iekf_obs_t *obs, const iekf_t *f,
             obs->R_diag[n+i] = IEKF_R_T;
         }
 
-        /* H_t:  ∂t/∂ξ = −(t_pred)^,  ∂t/∂δv=0₃,  ∂t/∂δP=0₃ */
         for (int i = 0; i < 3; i++) {
             float *H = &obs->H[(n+i) * IEKF_N];
-            hat(t_pred, t_hat); /* need per-row */
             for (int j = 0; j < 3; j++)
-                H[j] = -t_hat[i*3+j];           /* ∂t_i/∂ξ_j */
+                H[j] = -t_hat_[i*3+j];
             H[3] = 0.0f; H[4] = 0.0f; H[5] = 0.0f;
             H[6] = 0.0f; H[7] = 0.0f; H[8] = 0.0f;
         }
@@ -754,15 +714,13 @@ void iekf_lateral_block(iekf_obs_t *obs, const iekf_t *f,
                         float ax, float ay, float az,
                         float gyro_norm)
 {
-    (void)az;   /* 未使用 (预测中用) */
+    (void)az;
 
-    /* 自适应判断: 悬停时强约束, 机动时退出 */
     float a_lat = sqrtf(ax*ax + ay*ay);
 
     if (gyro_norm > LATERAL_GYRO_THRESH || a_lat > LATERAL_ACC_THRESH * 3.0f)
-        return;   /* 大机动, 侧向力不可信 */
+        return;
 
-    /* 平滑过渡权重 [0, 1] */
     float w;
     if (a_lat < LATERAL_ACC_THRESH)
         w = 1.0f;
@@ -772,32 +730,23 @@ void iekf_lateral_block(iekf_obs_t *obs, const iekf_t *f,
         w = (LATERAL_ACC_THRESH * 2.0f - a_lat) / LATERAL_ACC_THRESH;
 
     float r_val = w*IEKF_R_LAT_S + (1.0f-w)*IEKF_R_LAT_L;
-    if (r_val > 1e5f) return;   /* 完全退化 */
+    if (r_val > 1e5f) return;
 
-    /* g_w_in_body = R̂ᵀ · g_w = R̂ᵀ · [0, 0, −g]  */
-    /* R̂ᵀ = R̂ 的转置 (行主序) */
     float RT[9];
     mat33_transpose(f->x.R, RT);
 
-    /* g_w_in_body = RT · [0, 0, -G_CMSS]
-     * 即: -G_CMSS · RT[:,2] = -G_CMSS · [RT[2], RT[5], RT[8]]ᵀ
-     *    = -G_CMSS · [R[6], R[7], R[8]]ᵀ   (RT[:,2] = R[2,:]ᵀ)
-     */
     float gw_b[3] = {
-        -G_CMSS * f->x.R[6],     /* RT[0·3+2] = AT[2] = R[2·3+0] = R[6] */
+        -G_CMSS * f->x.R[6],
         -G_CMSS * f->x.R[7],
         -G_CMSS * f->x.R[8]
     };
 
-    /* ax, ay 是 cm/s² 单位 */
     float ax_cm = ax * G_CMSS;
     float ay_cm = ay * G_CMSS;
 
-    /* h_xy = a_b.xy − [R̂ᵀ·g_w]_xy */
     float hx = ax_cm - gw_b[0];
     float hy = ay_cm - gw_b[1];
 
-    /* 虚拟测量: z = [0, 0] */
     if (obs->n + 2 > IEKF_OBS_MAX) return;
     int n = obs->n;
 
@@ -808,17 +757,14 @@ void iekf_lateral_block(iekf_obs_t *obs, const iekf_t *f,
     obs->R_diag[n+0] = r_val;
     obs->R_diag[n+1] = r_val;
 
-    /* H: ∂h_x/∂ξ = e₁ᵀ·(gw_b)^,  ∂h_y/∂ξ = e₂ᵀ·(gw_b)^ */
     float gw_hat[9];
     hat(gw_b, gw_hat);
 
-    /* 行0: ∂h_x/∂ξ */
     float *H0 = &obs->H[n * IEKF_N];
     H0[0] = -gw_hat[0];  H0[1] = -gw_hat[1];  H0[2] = -gw_hat[2];
     H0[3] = 0.0f;  H0[4] = 0.0f;  H0[5] = 0.0f;
     H0[6] = 0.0f;  H0[7] = 0.0f;  H0[8] = 0.0f;
 
-    /* 行1: ∂h_y/∂ξ */
     float *H1 = &obs->H[(n+1) * IEKF_N];
     H1[0] = -gw_hat[3];  H1[1] = -gw_hat[4];  H1[2] = -gw_hat[5];
     H1[3] = 0.0f;  H1[4] = 0.0f;  H1[5] = 0.0f;
@@ -830,123 +776,116 @@ void iekf_lateral_block(iekf_obs_t *obs, const iekf_t *f,
 
 /* ═══════════════════════════════════════════════════════════════
  *  IEKF 更新步
+ *
+ *  δx = K · ỹ
+ *  R̂ ← R̂ · exp(δξ),  v̂ += δv,  P̂ += δP
+ *
+ *  Joseph 形式协方差 + 对称化 + 限幅
  * ═══════════════════════════════════════════════════════════════ */
 
 void ie_kf_update(iekf_t *f, const iekf_obs_t *obs)
 {
     if (!f->s.initialized || obs->n == 0) return;
 
-    int N = obs->n;
+    int M = obs->n;
 
     /* ── 1. Innovation ── */
     float y_tilde[IEKF_OBS_MAX];
-    for (int i = 0; i < N; i++)
+    for (int i = 0; i < M; i++)
         y_tilde[i] = obs->z[i] - obs->h[i];
 
     /* ── 2. S = H·Σ·Hᵀ + R ── */
-    /* H_Σ_Ht[N×N] = H(N×9) · Σ(9×9) · Hᵀ(9×N) */
+    float PHt[IEKF_N * IEKF_OBS_MAX];
+    float HT[IEKF_N * IEKF_OBS_MAX];
+    mat_transpose(M, IEKF_N, obs->H, HT);
+    mat_mul_NN_NM(IEKF_N, M, f->s.Sigma, HT, PHt);
+
     float HSigmaHt[IEKF_OBS_MAX * IEKF_OBS_MAX];
+    mat_mul_MN_NM(M, IEKF_N, obs->H, PHt, HSigmaHt);
 
-    /* PHt = Σ(9×9) · Hᵀ(9×N) */
-    float PHt[9 * IEKF_OBS_MAX];
-    /* Hᵀ = transpose of H (N×9 → 9×N) */
-    float HT[9 * IEKF_OBS_MAX];
-    mat_transpose(N, 9, obs->H, HT);
-    mat_9x9_mul_9xN(N, f->s.Sigma, HT, PHt);
-
-    /* H·PHt = H(N×9) · PHt(9×N) */
-    mat_Nx9_mul_9xN(N, obs->H, PHt, HSigmaHt);
-
-    /* S = HSigmaHt + R */
     float S[IEKF_OBS_MAX * IEKF_OBS_MAX];
-    memcpy(S, HSigmaHt, sizeof(float) * (size_t)(N*N));
-    for (int i = 0; i < N; i++)
-        S[i*N+i] += obs->R_diag[i];
+    memcpy(S, HSigmaHt, sizeof(float) * (size_t)(M*M));
+    for (int i = 0; i < M; i++)
+        S[i*M+i] += obs->R_diag[i];
 
     /* 条件数阻尼 */
     float trace_S = 0.0f;
-    for (int i = 0; i < N; i++) trace_S += S[i*N+i];
-    float damp = IEKF_CHOL_DAMP * trace_S / (float)N;
-    for (int i = 0; i < N; i++) S[i*N+i] += damp;
+    for (int i = 0; i < M; i++) trace_S += S[i*M+i];
+    float damp = IEKF_CHOL_DAMP * trace_S / (float)M;
+    for (int i = 0; i < M; i++) S[i*M+i] += damp;
 
     /* ── 3. S⁻¹ ── */
     float Sinv[IEKF_OBS_MAX * IEKF_OBS_MAX];
-    if (mat_inv_cholesky(N, S, Sinv) != 0) return;
+    if (mat_inv_cholesky(M, S, Sinv) != 0) return;
 
-    /* ── 4. K = PHt · S⁻¹   (9×N) ── */
-    /* K = PHt(9×N) · Sinv(N×N) */
-    float K[9 * IEKF_OBS_MAX];
-    memset(K, 0, sizeof(float) * (size_t)(9*N));
-    for (int i = 0; i < 9; i++)
-        for (int k = 0; k < N; k++)
-            for (int j = 0; j < N; j++)
-                K[i*N+j] += PHt[i*N+k] * Sinv[k*N+j];
+    /* ── 4. K = PHt · S⁻¹  (IEKF_N × M) ── */
+    float K[IEKF_N * IEKF_OBS_MAX];
+    memset(K, 0, sizeof(float) * (size_t)(IEKF_N * M));
+    for (int i = 0; i < IEKF_N; i++)
+        for (int k = 0; k < M; k++)
+            for (int j = 0; j < M; j++)
+                K[i*M+j] += PHt[i*M+k] * Sinv[k*M+j];
 
     /* ── 5. δx = K · ỹ ── */
-    float dx[9];
-    mat_9xN_mul_Nx1(N, K, y_tilde, dx);
+    float dx[IEKF_N];
+    mat_mul_NM_M1(IEKF_N, M, K, y_tilde, dx);
 
     /* ── 6. 状态注入 ── */
-    /* ξ_corr = dx[0:3] */
     float xi_corr[3] = { dx[0], dx[1], dx[2] };
     float dR_corr[9];
     so3_exp(xi_corr, dR_corr);
 
-    /* R̂ = R̂_pred · exp(ξ_corr)   (右乘) */
     float R_new[9];
     mat33_mul(f->x.R, dR_corr, R_new);
-
     memcpy(f->x.R, R_new, sizeof(R_new));
+
     f->x.v[0] += dx[3];  f->x.v[1] += dx[4];  f->x.v[2] += dx[5];
     f->x.P[0] += dx[6];  f->x.P[1] += dx[7];  f->x.P[2] += dx[8];
 
-    /* ── 7. 协方差更新 (Joseph): Σ = (I−KH)·Σ·(I−KH)ᵀ + K·R·Kᵀ ── */
-    float IKH[81];
-    mat_9x9_sub_9xN_mul_Nx9(N, K, obs->H, IKH);   /* IKH = I − K·H */
+    /* ── 7. 协方差更新 (Joseph) ── */
+    float IKH[IEKF_N * IEKF_N];
+    mat_I_sub_AB(IEKF_N, M, K, obs->H, IKH);
 
-    /* Σ_temp = IKH · Σ */
-    float Sigma_temp[81];
-    mat_9x9_mul(IKH, f->s.Sigma, Sigma_temp);
+    float Sigma_temp[IEKF_N * IEKF_N];
+    mat_mul_NN(IEKF_N, IKH, f->s.Sigma, Sigma_temp);
 
-    /* Σ = Sigma_temp · IKHᵀ */
-    float IKH_T[81];
-    mat_transpose(9, 9, IKH, IKH_T);
-    mat_9x9_mul(Sigma_temp, IKH_T, f->s.Sigma);
+    float IKH_T[IEKF_N * IEKF_N];
+    mat_transpose(IEKF_N, IEKF_N, IKH, IKH_T);
+    mat_mul_NN(IEKF_N, Sigma_temp, IKH_T, f->s.Sigma);
 
     /* + K·R·Kᵀ */
-    /* K·R:  K(9×N) · R(N×N diag) */
-    float KR[9 * IEKF_OBS_MAX];
-    for (int i = 0; i < 9; i++)
-        for (int j = 0; j < N; j++)
-            KR[i*N+j] = K[i*N+j] * obs->R_diag[j];
+    float KR[IEKF_N * IEKF_OBS_MAX];
+    for (int i = 0; i < IEKF_N; i++)
+        for (int j = 0; j < M; j++)
+            KR[i*M+j] = K[i*M+j] * obs->R_diag[j];
 
-    for (int i = 0; i < 9; i++)
-        for (int j = 0; j < 9; j++) {
+    for (int i = 0; i < IEKF_N; i++)
+        for (int j = 0; j < IEKF_N; j++) {
             float s = 0.0f;
-            for (int k = 0; k < N; k++)
-                s += KR[i*N+k] * K[j*N+k];
-            f->s.Sigma[i*9+j] += s;
+            for (int k = 0; k < M; k++)
+                s += KR[i*M+k] * K[j*M+k];
+            f->s.Sigma[i*IEKF_N+j] += s;
         }
 
     /* 对称化 */
-    for (int i = 0; i < 9; i++)
-        for (int j = i+1; j < 9; j++) {
-            float avg = (f->s.Sigma[i*9+j] + f->s.Sigma[j*9+i]) * 0.5f;
-            f->s.Sigma[i*9+j] = avg;
-            f->s.Sigma[j*9+i] = avg;
+    for (int i = 0; i < IEKF_N; i++)
+        for (int j = i+1; j < IEKF_N; j++) {
+            float avg = (f->s.Sigma[i*IEKF_N+j] + f->s.Sigma[j*IEKF_N+i]) * 0.5f;
+            f->s.Sigma[i*IEKF_N+j] = avg;
+            f->s.Sigma[j*IEKF_N+i] = avg;
         }
 
     /* ── 8. 协方差限幅 ── */
     for (int i = 0; i < 3; i++) {
-        if (f->s.Sigma[i*9+i] < IEKF_P_MIN)     f->s.Sigma[i*9+i] = IEKF_P_MIN;
-        if (f->s.Sigma[i*9+i] > IEKF_P_MAX_ATT) f->s.Sigma[i*9+i] = IEKF_P_MAX_ATT;
+        if (f->s.Sigma[i*IEKF_N+i] < IEKF_P_MIN)     f->s.Sigma[i*IEKF_N+i] = IEKF_P_MIN;
+        if (f->s.Sigma[i*IEKF_N+i] > IEKF_P_MAX_ATT) f->s.Sigma[i*IEKF_N+i] = IEKF_P_MAX_ATT;
     }
     for (int i = 3; i < 6; i++) {
-        if (f->s.Sigma[i*9+i] < IEKF_P_MIN)     f->s.Sigma[i*9+i] = IEKF_P_MIN;
-        if (f->s.Sigma[i*9+i] > IEKF_P_MAX_VEL) f->s.Sigma[i*9+i] = IEKF_P_MAX_VEL;
+        if (f->s.Sigma[i*IEKF_N+i] < IEKF_P_MIN)     f->s.Sigma[i*IEKF_N+i] = IEKF_P_MIN;
+        if (f->s.Sigma[i*IEKF_N+i] > IEKF_P_MAX_VEL) f->s.Sigma[i*IEKF_N+i] = IEKF_P_MAX_VEL;
     }
     for (int i = 6; i < 9; i++) {
-        if (f->s.Sigma[i*9+i] < IEKF_P_MIN)     f->s.Sigma[i*9+i] = IEKF_P_MIN;
-        if (f->s.Sigma[i*9+i] > IEKF_P_MAX_POS) f->s.Sigma[i*9+i] = IEKF_P_MAX_POS;
+        if (f->s.Sigma[i*IEKF_N+i] < IEKF_P_MIN)     f->s.Sigma[i*IEKF_N+i] = IEKF_P_MIN;
+        if (f->s.Sigma[i*IEKF_N+i] > IEKF_P_MAX_POS) f->s.Sigma[i*IEKF_N+i] = IEKF_P_MAX_POS;
     }
 }
