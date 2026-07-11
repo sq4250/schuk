@@ -281,11 +281,9 @@ static void tof_precompute_directions(void)
      *    θy = (i−1.5)·FoV/4  垂直 (row 方向)
      *    r_sensor = normalize(tan(θx), tan(θy), 1)
      *
-     *  安装变换 R_s2b:
-     *    sensor +Z (光轴朝场景) → body −Z (朝下)
-     *    sensor XY → body XY, 绕 body Z 旋转 TOF_MOUNT_YAW_DEG
-     *
-     *    R_s2b = Rz(yaw) · diag(flip_x, flip_y, −1)
+     *  安装变换 R_s2b (2 参数):
+     *    R_s2b = Rz(yaw) · diag(1, mirror?−1:1, −1)
+     *    旋转 TOF_MOUNT_YAW_DEG° + 可选镜像 TOF_MOUNT_MIRROR
      *    body FLU: +X=前, +Y=左
      * ════════════════════════════════════════════════════════════ */
 
@@ -305,11 +303,9 @@ static void tof_precompute_directions(void)
             float sy_ = tanf(ty);
             float sn = sqrtf(sx*sx + sy_*sy_ + 1.0f);
 
-            /* R_s2b · r_sensor:
-             *   diag(flip, −1) 翻转 + Rz(yaw) 旋转 */
-            const float fx  = (float)TOF_MOUNT_FLIP_X;
-            const float fy  = (float)TOF_MOUNT_FLIP_Y;
-            float bx = fx * sx / sn;
+            /* R_s2b · r_sensor:  Z→−Z, XY 旋转+镜像 */
+            const float fy  = TOF_MOUNT_MIRROR ? -1.0f : 1.0f;
+            float bx = sx / sn;
             float by = fy * sy_ / sn;
             s_tof_r_body[k][0] = cy * bx - sy * by;   /* body X */
             s_tof_r_body[k][1] = sy * bx + cy * by;   /* body Y */
