@@ -123,6 +123,8 @@ void iekf_tof_block(iekf_obs_t *obs, const iekf_t *f,
 void iekf_vision_block(iekf_obs_t *obs, const iekf_t *f,
                        const vision_ray_t *vis_a,
                        const vision_ray_t *vis_b,
+                       const float R_cam_body_a[9],
+                       const float R_cam_body_b[9],
                        const car_state_t *car);
 
 void iekf_lateral_block(iekf_obs_t *obs, const iekf_t *f,

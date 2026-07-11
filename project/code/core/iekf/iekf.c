@@ -537,9 +537,20 @@ void iekf_tof_block(iekf_obs_t *obs, const iekf_t *f,
 
 
 /* ── 视觉区块: V 视线 (u_b) + V 切向 (t_b) ── */
+/* cam系射线 → body系: out = R_cb · [rx, ry, rz] (R_cb 列主序) */
+static void cam_ray_to_body(const float R_cb[9], float rx, float ry, float rz,
+                             float b[3])
+{
+    b[0] = R_cb[0]*rx + R_cb[3]*ry + R_cb[6]*rz;
+    b[1] = R_cb[1]*rx + R_cb[4]*ry + R_cb[7]*rz;
+    b[2] = R_cb[2]*rx + R_cb[5]*ry + R_cb[8]*rz;
+}
+
 void iekf_vision_block(iekf_obs_t *obs, const iekf_t *f,
                        const vision_ray_t *vis_a,
                        const vision_ray_t *vis_b,
+                       const float R_cam_body_a[9],
+                       const float R_cam_body_b[9],
                        const car_state_t *car)
 {
     /* ── 融合双路 V: 置信度加权 ── */
@@ -582,36 +593,34 @@ void iekf_vision_block(iekf_obs_t *obs, const iekf_t *f,
 
     if (!ok) return;
 
-    /* cam系视线 → 重建 rz = +√(1−rx²−ry²) */
-    float r2 = vc[0]*vc[0] + vc[1]*vc[1];
-    float rz_c = (r2 < 1.0f) ? sqrtf(1.0f - r2) : 0.0f;
+    /* 选主相机 R_cb (双路→优先 A, 单路→有哪路用哪路) */
+    const float *R_cb = ha ? R_cam_body_a : R_cam_body_b;
 
-    /* u_b = R_c2b (预计算常量) 的逆...  */
-    /* 简化: u_b 在 body 系 = Rc2b_times_cam_ray */
-    /* 当前系统的 perception 是用 leveling 投影, 但这里是直接用相机安装几何:
-     * u_b = R_c2b · [rx, ry, rz]ᵀ   (cam → body)
-     * R_c2b 在 perception_init 中预计算, 存在 R_c2b[0] (cam A) 或 [1] (cam B)
-     * 但视觉块用的是双路融合的视线, 这里假设融合后的 u_b 就是已经在 body 系了
-     *
-     * 实际情况: 图像板传来的 (rx,ry) 是 cam 系, 需要 R_c2b 旋转到 body 系.
-     * 这里略去 R_c2b (假设和安装一起预计算), 直接用.
-     */
-    float un = sqrtf(vc[0]*vc[0] + vc[1]*vc[1] + rz_c*rz_c);
-    if (un < 0.001f) return;
+    /* ── V 视线 u_b: cam系视线 → body系 ── */
+    float r2_c = vc[0]*vc[0] + vc[1]*vc[1];
+    float rz_c  = (r2_c < 1.0f) ? sqrtf(1.0f - r2_c) : 0.0f;
+    if (rz_c < 0.001f) return;
 
-    u_b[0] = vc[0]/un;  u_b[1] = vc[1]/un;  u_b[2] = rz_c/un;
+    cam_ray_to_body(R_cb, vc[0], vc[1], rz_c, u_b);
+    /* u_b 已是单位向量 (旋转保持模长) */
 
-    /* V 切向: ground 差分 → body 系
-     * vd = [tip−center]_cam, 同样需 R_c2b 旋转
-     * 简化: 假设已有 body 系方向 (留待 perception R_c2b 集成)
-     */
-    float dn = sqrtf(vd[0]*vd[0] + vd[1]*vd[1]);
-    float tz_b = 0.0f;  /* 水平方向, bodyZ分量=0 (地面水平) */
-    if (dn > 0.001f) {
-        t_b[0] = vd[0]/dn;  t_b[1] = vd[1]/dn;  t_b[2] = tz_b;
-    } else {
-        return;   /* 无切向信息 */
-    }
+    /* ── V 切向 t_b: tip−center cam差分 → body系 ── */
+    float rx_tip = vc[0] + vd[0], ry_tip = vc[1] + vd[1];
+    float r2_t   = rx_tip*rx_tip + ry_tip*ry_tip;
+    float rz_tip = (r2_t < 1.0f) ? sqrtf(1.0f - r2_t) : 0.0f;
+
+    float center_b[3], tip_b[3];
+    cam_ray_to_body(R_cb, vc[0],   vc[1],   rz_c,   center_b);
+    cam_ray_to_body(R_cb, rx_tip,  ry_tip,  rz_tip, tip_b);
+
+    float tbx = tip_b[0] - center_b[0];
+    float tby = tip_b[1] - center_b[1];
+    float tn  = sqrtf(tbx*tbx + tby*tby);
+    if (tn < 0.001f) return;   /* 无切向信息 */
+
+    t_b[0] = tbx / tn;
+    t_b[1] = tby / tn;
+    t_b[2] = 0.0f;              /* V 在地面, 水平方向 → bodyZ分量=0 */
 
     /* ── p_w: V 中心世界坐标 = car.pos + V_offset (此处作近似) ── */
     /* car.pos 在 cm, 转换到 m... 不, 内部是 cm, car 也是 cm */

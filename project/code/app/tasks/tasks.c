@@ -196,6 +196,7 @@ void task_perception(void)
     iekf_vision_block(&obs, iekf,
                       g_vis_a_fresh ? &g_vis_a : NULL,
                       g_vis_b_fresh ? &g_vis_b : NULL,
+                      R_cam_body_a, R_cam_body_b,
                       &car);
 
     /* 侧向力块 */
