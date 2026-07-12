@@ -19,27 +19,27 @@ void ab_vel_init(void)
 void ab_vel_update(float body_fwd, float body_left, uint8 has_obs, float dt)
 {
     float alpha = 0.2f;
-    float beta  = 0.015f;
+    float beta  = 0.008f;  /* 速度收敛 ~1.25s */
 
     /* 贝塞尔低通 */
     body_fwd  = be2_calc(&s_lpf_fwd,  body_fwd);
     body_left = be2_calc(&s_lpf_left, body_left);
 
+    /* predict: 用当前速度递推位置 (有观测和无观测都做) */
+    s_pos_f += s_vel_f * dt;
+    s_pos_l += s_vel_l * dt;
+
     if (has_obs) {
-        /* predict + correct (无论是否刚从丢失恢复, 统一走 α-β) */
-        s_pos_f += s_vel_f * dt;
-        s_pos_l += s_vel_l * dt;
+        /* correct: α-β 更新, 平滑收敛不会跳 */
         float err_f = body_fwd - s_pos_f;
         float err_l = body_left - s_pos_l;
         s_pos_f += alpha * err_f;
         s_pos_l += alpha * err_l;
         s_vel_f += beta  * err_f / dt;
         s_vel_l += beta  * err_l / dt;
-    } else {
-        /* 丢失: 只 predict, 速度冻结 */
-        s_pos_f += s_vel_f * dt;
-        s_pos_l += s_vel_l * dt;
     }
+    /* 无观测: 纯 predict, 速度冻结. 再获取时 predict 的位
+       置可能偏离, α-β 自己平滑拉回来, 不硬跳. */
 }
 
 const drone_world_state_t *ab_vel_get(void)

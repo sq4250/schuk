@@ -7,6 +7,8 @@ int main(void) {
     debug_init();
 
     tasks_init();
+    // tft180_init();
+    // tft180_show_string(0, 0, "test");
 
     while (true) {
         if (tof_poll_req) {

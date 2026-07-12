@@ -5,13 +5,17 @@
 /* ═══════════════════════════════════════════════════════════════
  *  cam系视线 → ground → world 投影
  *
- *  CYT2 已完成 pixel → cam ray (鱼眼), 只传 (rx,ry) 两个 float.
- *  CYT4 重建 rz = +√(1-rx²-ry²) (恒正, cam +Z=光轴指向场景).
+ *  CYT2 直传原始像素坐标, CYT4 本地做 pixel → cam ray (鱼眼).
+ *  只传 (rx,ry) 两个 float, rz = +√(1-rx²-ry²) (恒正, cam +Z=光轴指向场景).
  *
  *  每帧预计算 (1次): L = M · R_c2b, p_lvl = M · p_cam
  *
  *  约定全项目 NWU/FLU
  * ═══════════════════════════════════════════════════════════════ */
+
+/* 像素坐标 → cam系视线向量 (鱼眼模型, rx/ry)
+ *   px,py = 以图像中心为原点的像素偏移 */
+void pixel_to_ray_vec(float px, float py, float *rx, float *ry);
 
 /* 姿态四元数 → 水平化矩阵 (消 roll/pitch, 保留 yaw) */
 void leveling_matrix_from_quat(float M[9], const quat_t *q);

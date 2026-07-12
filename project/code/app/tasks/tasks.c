@@ -62,7 +62,7 @@ void tasks_init(void) {
     pit_ms_init(PIT_CH0, 1);   /* 1kHz: 姿态 + yaw + bearing */
     pit_ms_init(PIT_CH1, 1);   /* 1kHz: 垂直估计 */
     pit_ms_init(PIT_CH2, 1);   /* 1kHz: 控制 */
-    pit_ms_init(PIT_CH10, 10); /* 100Hz: α-β 水平速度 */
+    pit_ms_init(PIT_CH10, 10); /* 100Hz: TD 速度估计 */
     pit_ms_init(PIT_CH11, 20); /* 50Hz: GCS / 遥测 */
 }
 
@@ -97,7 +97,8 @@ void task_vert(void) {
  * ═══════════════════════════════════════════════════════ */
 
 void task_control(void) {
-    if (test_active()) return;
+    /* 非速度阶跃测试直驱电机 → 跳过混控; 速度阶跃走正常控制链 */
+    if (test_active() && !test_is_spd_step()) return;
     mix_loop(&g_imu);
 }
 
@@ -110,13 +111,26 @@ void task_ab_vel(void) {
                   bearing_has_v(), LOOP_DT_100HZ);
 }
 
+/*
+ * task_aux — 50Hz 辅助任务
+ *
+ * 三种运行模式, 由 RC 开关 + 测试状态决定:
+ *   [正常飞行]  RC=开, 测试=无  → RC 指令经 bal_set 路由到最外层使能环
+ *   [纯角度遥控] RC=开, 测试=无  → 上位机关 POS/SPD 环, RC 直写角度参考
+ *   [速度阶跃]   RC=关, 测试=SPD → 测试注入速度参考, RC 不干扰
+ *
+ * 环使能 (gcs_loop_enable) 全程由上位机 CMD_LOOP_ENABLE 控制,
+ * 测试模块不越权修改.
+ */
 void task_aux(void) {
     gcs_cmd_t cmd = gcs_get_cmd();
     uint8 armed = state_get_flag();
 
-    /* ── 解锁/上锁 ── */
+    /* ═══════════════════════════════════════════════════
+     *  1. 解锁/上锁
+     * ═══════════════════════════════════════════════════ */
     if (cmd.armed && !armed) {
-        test_stop();
+        if (!test_is_spd_step()) test_stop();  /* 速度阶跃允许跨解锁存活 */
         vert_estimator_reset();
         state_set_flag(1);
     }
@@ -124,7 +138,9 @@ void task_aux(void) {
         state_set_flag(0);
     }
 
-    /* ── 调参同步 (无论解锁与否) ── */
+    /* ═══════════════════════════════════════════════════
+     *  2. 调参同步 (无论解锁与否)
+     * ═══════════════════════════════════════════════════ */
     if (gcs_param_dirty) {
         gcs_param_dirty = 0;
         bal_sync_params();
@@ -134,24 +150,39 @@ void task_aux(void) {
         perception_sync();
     }
 
-    /* ── 测试模式 (阻断飞控) ── */
-    if (test_active()) { test_tick(); return; }
+    /* ═══════════════════════════════════════════════════
+     *  3. 测试调度
+     *     速度阶跃测试: tick + 不阻断 (走正常控制链 + 注入参考)
+     *     其他测试: tick + 阻断 (直驱电机/只读传感器)
+     * ═══════════════════════════════════════════════════ */
+    if (test_active()) {
+        test_tick();
+        if (!test_is_spd_step()) return;
+    }
 
-    if (armed) {
-        /* ── 遥控目标 ── */
+    /* ═══════════════════════════════════════════════════
+     *  4. 遥控目标 (仅 RC 开关打开时生效)
+     *     bal_set 路由: 速度环开→写速度参考, 关→写角度参考.
+     *     位置环不受遥控影响, 自动定点悬停 (ref=0).
+     *     测试期间上位机关 RC 开关, 避免与 test→bal_set_spd 冲突.
+     * ═══════════════════════════════════════════════════ */
+    if (armed && gcs_rc_enable) {
         bal_set(cmd.pitch, cmd.roll);
         trn_set(cmd.yaw_rate);
         hgt_set(gcs_param[PID_TARGET_HEIGHT]);
     }
 
-    /* ── TOF 轮询 (无论解锁与否) ── */
+    /* ═══════════════════════════════════════════════════
+     *  5. TOF 轮询 + 调试打印
+     * ═══════════════════════════════════════════════════ */
     tof_poll_req = 1;
 
     {
-        const drone_world_state_t *ab = ab_vel_get();
-        printf("%.1f,%.1f,%.1f,%.1f\r\n",
-            (double)ab->body_fwd, (double)ab->body_left,
-            (double)ab->body_vf, (double)ab->body_vl);
+        bal_dbg_t d; bal_get_dbg(&d);
+        printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\r\n",
+               (double)d.rate_ref, (double)d.gyro_p,   /* 角速度 目标,当前 */
+               (double)d.angle_ref, (double)d.angle_fb, /* 角度 目标,当前 */
+               (double)d.spd_ref, (double)d.spd_fb);    /* 速度 目标,当前 */
     }
 }
 

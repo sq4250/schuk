@@ -64,17 +64,17 @@
 #else
 //====================================================硬件 SPI 驱动====================================================
 #define TFT180_SPI_SPEED                (30*1000*1000	)                       // 硬件 SPI 速率
-#define TFT180_SPI                      (SPI_1			)                       // 硬件 SPI 号
-#define TFT180_SCL_PIN                  (SPI1_CLK_P12_2	)                       // 硬件 SPI SCK 引脚
-#define TFT180_SDA_PIN                  (SPI1_MOSI_P12_1)                       // 硬件 SPI MOSI 引脚
+#define TFT180_SPI                      (SPI_2			)                       // 硬件 SPI 号
+#define TFT180_SCL_PIN                  (SPI2_CLK_P15_2	)                       // 硬件 SPI SCK 引脚
+#define TFT180_SDA_PIN                  (SPI2_MOSI_P15_1)                       // 硬件 SPI MOSI 引脚
 #define TFT180_SDA_PIN_IN               (SPI_MISO_NULL	)                       // 定义SPI_MISO引脚  TFT没有MISO引脚，但是这里任然需要定义，在spi的初始化时需要使用
 //====================================================硬件 SPI 驱动====================================================
 #endif
 
-#define TFT180_RES_PIN                  (P22_4)                                 // 液晶复位引脚定义
-#define TFT180_DC_PIN                   (P22_3)                                 // 液晶命令位引脚定义
-#define TFT180_CS_PIN                   (P12_3)                                 // CS 片选引脚
-#define TFT180_BL_PIN                   (P11_0)                                 // 液晶背光引脚定义
+#define TFT180_RES_PIN                  (P15_0)                                 // 液晶复位引脚定义
+#define TFT180_DC_PIN                   (P14_5)                                 // 液晶命令位引脚定义
+#define TFT180_CS_PIN                   (P15_3)                                 // CS 片选引脚
+#define TFT180_BL_PIN                   (P14_4)                                 // 液晶背光引脚定义
 
 #define TFT180_DEFAULT_DISPLAY_DIR      (TFT180_PORTAIT)                        // 默认的显示方向
 #define TFT180_DEFAULT_PENCOLOR         (RGB565_RED)                            // 默认的画笔颜色

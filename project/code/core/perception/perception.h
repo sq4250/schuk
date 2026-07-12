@@ -29,8 +29,11 @@ const cam_v_ground_t *perception_v_ground(uint8 ch);   /* ch=IMGB_CH_A/B */
 /* circle 数据 (ground系, 相对飞机投影, 最大 TRACKER_MAX_POINTS) */
 uint8 perception_circles_ground(uint8 ch, vec2f_t *out, uint8 max_n);
 
-/* 调试: 读取最后接收的原始视线数据 */
-const vision_ray_t *perception_raw_ray(uint8 ch);
+/* 调试: 读取最后接收的原始像素数据 */
+const vision_pixel_t *perception_raw_pixel(uint8 ch);
+
+/* 调试打印: task 层周期调用, 打印最新 V 像素坐标 + pitch */
+void perception_print_dbg(void);
 uint16 perception_frame_interval(void);
 uint16 perception_frame_interval_ch(uint8 ch);  /* ch=0(A) or 1(B), ms */
 uint8  perception_dbg_poll(float *ax, float *ay, float *bx, float *by, float *h);

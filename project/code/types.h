@@ -4,6 +4,7 @@
 
 typedef struct { float w, x, y, z; } quat_t;
 typedef struct { float x, y; } vec2f_t;
+typedef struct { int16 x, y; } vec2i16_t;
 
 typedef struct {
     float world_n, world_w;     /* 世界系位置 (cm) */

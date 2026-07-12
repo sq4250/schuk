@@ -1,5 +1,32 @@
 #include "projection.h"
+#include "config.h"
 #include <math.h>
+
+#ifndef M_PI_F
+#define M_PI_F 3.14159265358979323846f
+#endif
+
+/* ================================================================
+ *  像素 → cam系视线向量 (鱼眼模型)
+ *
+ *  r = √(px² + py²), θ = k·r
+ *  ray = (sinθ·(-py/r), sinθ·(px/r), cosθ)
+ *
+ *  cam系约定: +Z = 光轴指向场景, rz = cosθ > 0
+ *  传输只传 (rx, ry), 接收端重建 rz = +√(1-rx²-ry²)
+ * ================================================================ */
+
+void pixel_to_ray_vec(float px, float py, float *rx, float *ry) {
+    float r = sqrtf(px * px + py * py);
+    if (r < 1e-6f) {
+        *rx = 0.0f; *ry = 0.0f; return;
+    }
+    float rad     = CAM_K_DEG_PER_PIX * r * (M_PI_F / 180.0f);
+    float sin_ang = sinf(rad);
+    float inv_r   = 1.0f / r;
+    *rx =  sin_ang * py * inv_r;   /* 图像上→cam+X */
+    *ry = -sin_ang * px * inv_r;   /* 图像右→cam+Y */
+}
 
 /* ================================================================
  *  水平化矩阵: 消 roll/pitch, 保留 yaw

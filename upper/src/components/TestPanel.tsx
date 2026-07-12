@@ -14,6 +14,7 @@ export const TESTS: TestDef[] = [
   { id: "att",       label: "姿态回传", desc: "回传 IMU 原始数据",  icon: "✈" },
   { id: "tof",       label: "TOF 测试", desc: "回传 TOF + KF 状态", icon: "📡" },
   { id: "imgb",      label: "图像板测试", desc: "检测双路图像板在线", icon: "📷" },
+  { id: "ab-step",   label: "速度阶跃", desc: "方波速度目标 ±15cm/s", icon: "📈" },
 ];
 
 /* ── 数据字段: 测试类型 → 显示字段 ── */

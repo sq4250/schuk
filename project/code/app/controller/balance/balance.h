@@ -21,6 +21,7 @@ void  bal_reset(void);
 float bal_pitch(void);
 float bal_roll(void);
 void  bal_set(float pitch_angle, float roll_angle);
+void  bal_set_spd(float fwd_spd, float left_spd);  /* 直设速度目标 (阶跃测试) */
 void  bal_freeze(void);
 void  bal_thaw(void);
 void  bal_get_dbg(bal_dbg_t *d);

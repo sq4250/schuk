@@ -28,6 +28,14 @@
 #define HW_TOF_CONF_MIN     1      /* 未使用, 保留兼容 */
 #define HW_TOF_DIST_SCALE   0.1f   /* mm → cm */
 
+/* ── 相机内参 (图像板已不再做 pixel→ray, CYT4 本地转换) ── */
+#define CAM_IMG_W         188
+#define CAM_IMG_H         120
+// #define CAM_K_DEG_PER_PIX 0.8026f
+#define CAM_K_DEG_PER_PIX 0.753f
+#define CAM_CX            (CAM_IMG_W / 2.0f)
+#define CAM_CY            (CAM_IMG_H / 2.0f)
+
 /* ── 图像板 A UART (cam1, P13_0-1) ── */
 #define HW_IMGA_UART  UART_3
 #define HW_IMGA_BAUD  230400
@@ -72,14 +80,14 @@
 
 #define CAM_A_THETA1_DEG   0.0f     /* 方位角: 0=前方 */
 #define CAM_A_D1_CM        7.0f     /* TODO: bodyZ上垂足高度 (cm) */
-#define CAM_A_ALPHA_DEG    155.2f     /* bodyZ→光轴角度 (°), 135=前倾45° */
+#define CAM_A_ALPHA_DEG    150.0f     /* bodyZ→光轴角度 (°), 135=前倾45° */
 #define CAM_A_A_CM         0.0f     /* bodyZ→光轴距离 (cm), 中轴线=0 */
 #define CAM_A_THETA2_DEG   180.0f     /* sensor 绕光轴旋转 (°) */
 #define CAM_A_D2_CM        12.0f     /* TODO: 垂足→sensor 沿光轴 (cm) */
 
 #define CAM_B_THETA1_DEG   180.0f     /* 方位角: 180=后方 */
 #define CAM_B_D1_CM        7.0f     /* TODO: bodyZ上垂足高度 (cm) */
-#define CAM_B_ALPHA_DEG    155.2f     /* bodyZ→光轴角度 (°), 135=后倾45° */
+#define CAM_B_ALPHA_DEG    150.0f     /* bodyZ→光轴角度 (°), 135=后倾45° */
 #define CAM_B_A_CM         0.0f     /* bodyZ→光轴距离 (cm), 中轴线=0 */
 #define CAM_B_THETA2_DEG   180.0f     /* sensor 绕光轴旋转 (°) */
 #define CAM_B_D2_CM        12.0f     /* TODO: 垂足→sensor 沿光轴 (cm) */

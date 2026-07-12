@@ -20,6 +20,7 @@
 #define CMD_TEST         0x3A   /* 启动测试: pay[0]=类型(0=电机) */
 #define CMD_TEST_STOP    0x3B   /* 停止测试 */
 #define CMD_LOOP_ENABLE  0x3C   /* 环使能: pay[0]=bitmask */
+#define CMD_RC_ENABLE    0x3D   /* 遥控开关: pay[0]=0/1 */
 #define CMD_TELEM        0x40
 #define CMD_TELEM_VEL    0x44
 
@@ -29,6 +30,7 @@
 volatile float gcs_param[GCS_PARAM_COUNT];
 volatile uint8 gcs_param_dirty;
 volatile uint8 gcs_loop_enable = 0xFF;   /* 默认: 全部启用 */
+volatile uint8 gcs_rc_enable    = 0;      /* 默认: 遥控关闭 */
 
 static const float s_default[GCS_PARAM_COUNT] = {
     /*  0-5: 平衡-角速度环 */
@@ -37,31 +39,30 @@ static const float s_default[GCS_PARAM_COUNT] = {
     /*  6-10: 平衡-角度环 */
     BAL_ANGLE_D_BW2_FC,
     BAL_ANGLE_PID_KP, BAL_ANGLE_PID_KI, BAL_ANGLE_PID_KD, (float)BAL_ANGLE_PERIOD,
-    /* 11-16: 平衡-速度环 */
+    /* 11-17: 平衡-速度环 */
     BAL_SPEED_BW2_FC, BAL_SPEED_D_ERR_BW2_FC,
-    BAL_SPEED_PID_KP, BAL_SPEED_PID_KI, BAL_SPEED_PID_KD, (float)BAL_SPEED_PERIOD,
-    /* 17-22: 平衡-位置环 */
+    BAL_SPEED_PID_KP, BAL_SPEED_PID_KI, BAL_SPEED_PID_KD, (float)BAL_SPEED_PERIOD, 20.0f,
+    /* 18-23: 平衡-位置环 */
     BAL_POS_BW2_FC, BAL_POS_D_BW2_FC,
     BAL_POS_PID_KP, BAL_POS_PID_KI, BAL_POS_PID_KD, (float)BAL_POS_PERIOD,
-    /* 23-28: 高度-高度环 */
+    /* 24-29: 高度-高度环 */
     HGT_HEIGHT_BW2_FC, HGT_HEIGHT_D_BW2_FC,
     HGT_HEIGHT_PID_KP, HGT_HEIGHT_PID_KI, HGT_HEIGHT_PID_KD, (float)HGT_HEIGHT_PERIOD,
-    /* 29-34: 高度-速度环 */
+    /* 30-35: 高度-速度环 */
     HGT_VEL_BW2_FC, HGT_VEL_D_BW2_FC,
     HGT_VEL_PID_KP, HGT_VEL_PID_KI, HGT_VEL_PID_KD, (float)HGT_VEL_PERIOD,
-    /* 35-39: 转向-角度环 */
+    /* 36-40: 转向-角度环 */
     TURN_ANGLE_D_BW2_FC,
     TURN_ANGLE_PID_KP, TURN_ANGLE_PID_KI, TURN_ANGLE_PID_KD, (float)TURN_ANGLE_PERIOD,
-    /* 40-45: 转向-角速度环 */
+    /* 41-46: 转向-角速度环 */
     TURN_GYRO_BW2_FC, TURN_GYRO_D_ERR_BW2_FC,
     TURN_GYRO_PID_KP, TURN_GYRO_PID_KI, TURN_GYRO_PID_KD, (float)TURN_GYRO_PERIOD,
-    /* 46 */ 0.15f,                                    /* HOVER_DUTY */
-    /* 47-49 */ 0.0f, 0.0f, 0.0f,                      /* IMU_MOUNT */
-    /* 50-51 */ 0.5f, 0.02f,                           /* YAW_P, BEARING_FILT_ALPHA */
-    /* 52 */   TARGET_HEIGHT,
-    /* 53 */   AB_BW2_FC,
-    /* 54-55 */ AB_ALPHA, AB_BETA,
-    /* 56-57 */ CAM_A_ALPHA_DEG, CAM_B_ALPHA_DEG,
+    /* 47 */ 0.15f,                                    /* HOVER_DUTY */
+    /* 48-50 */ 0.0f, 0.0f, 0.0f,                      /* IMU_MOUNT */
+    /* 51-52 */ 0.5f, 0.02f,                           /* YAW_P, BEARING_FILT_ALPHA */
+    /* 53 */   TARGET_HEIGHT,
+    /* 54-56 */ 250.0f, 0.06f, 0.2f,                     /* TD_R, TD_H0, TD_EMA */
+    /* 57-58 */ CAM_A_ALPHA_DEG, CAM_B_ALPHA_DEG,
 };
 
 /* ── 内部状态 ── */
@@ -108,6 +109,9 @@ static void dispatch(uint8 cmd, const uint8 *pay, uint8 len) {
     case CMD_LOOP_ENABLE:   /* 0x3C: pay[0]=bitmask */
         if (len >= 1) gcs_loop_enable = pay[0];
         break;
+    case CMD_RC_ENABLE:     /* 0x3D: pay[0]=0/1 */
+        if (len >= 1) gcs_rc_enable = pay[0] ? 1 : 0;
+        break;
     default: break;
     }
 }
@@ -148,6 +152,7 @@ void gcs_init(void) {
     memset(&s_cmd, 0, sizeof(s_cmd));
     s_cmd.throttle = 100.0f;   /* 默认高度 1m */
     gcs_loop_enable = 0xFF;    /* 默认: 全部启用 */
+    gcs_rc_enable    = 0;       /* 默认: 遥控关闭 */
     s_state = 0;
     s_pos   = 0;
     uart_cb_add(UART_CH_GCS, gcs_feed);

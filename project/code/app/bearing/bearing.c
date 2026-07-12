@@ -28,12 +28,16 @@ static const float V_YAW_OFF = V_YAW_OFFSET_DEG * (PI_F / 180.0f);
 
 /* offset: A−B, 位置, 在线标定统一到 A 系 */
 static float s_offset_fwd, s_offset_left;
+static bool  s_offset_ok;    /* 至少一次双路同框才有效 */
 
 /* 本帧输出 */
 static float s_yaw_obs, s_alpha, s_vc_fwd, s_vc_left, s_pos_n, s_pos_w;
 static uint8 s_has_v;
 
 void bearing_init(void) {
+    s_offset_fwd  = 0.0f;
+    s_offset_left = 0.0f;
+    s_offset_ok   = false;
     yaw_est_init();
     tracker_init();
 }
@@ -49,24 +53,25 @@ void bearing_update(void) {
     bool  has_v = false;
 
     if (ha && hb) {
-        /* 位置 offset: A − B, 在线标定 */
+        /* 双路同框: A 直出, 同时标定 offset = A−B */
         s_offset_fwd  += (va->vc_fwd - vb->vc_fwd - s_offset_fwd)  * OFFSET_ALPHA;
         s_offset_left += (va->vc_left - vb->vc_left - s_offset_left) * OFFSET_ALPHA;
-        /* 位置融合到 A 系, 方向 50/50 平均 */
-        float b_fwd = vb->vc_fwd + s_offset_fwd;
-        float b_left = vb->vc_left + s_offset_left;
-        vc_fwd  = 0.5f * (va->vc_fwd  + b_fwd);
-        vc_left = 0.5f * (va->vc_left + b_left);
+        s_offset_ok = true;
+        vc_fwd  = va->vc_fwd;
+        vc_left = va->vc_left;
         float df = 0.5f * (va->dir_fwd + vb->dir_fwd);
         float dl = 0.5f * (va->dir_left + vb->dir_left);
         alpha = atan2f(dl, df);
         has_v = true;
+
     } else if (ha) {
+        /* 仅 A: 直出 */
         vc_fwd = va->vc_fwd; vc_left = va->vc_left;
         alpha  = atan2f(va->dir_left, va->dir_fwd);
         has_v = true;
-    } else if (hb) {
-        /* B 位置拉到 A 系 */
+
+    } else if (hb && s_offset_ok) {
+        /* 仅 B: B + offset → A 系 */
         vc_fwd = vb->vc_fwd + s_offset_fwd;
         vc_left = vb->vc_left + s_offset_left;
         alpha  = atan2f(vb->dir_left, vb->dir_fwd);

@@ -90,10 +90,16 @@ void bal_loop(const imu_data_t *imu) {
             tick[i][P_SPD] = 0;
             if (gcs_loop_enable & LOOP_BAL_SPD) {
             b.fb[i][P_SPD] = bw2_calc(&b.bw2[i][3], get_vel()[i]);
-            float err = b.ref[i][P_SPD] - b.fb[i][P_SPD]; 
+            float err = b.ref[i][P_SPD] - b.fb[i][P_SPD];
             float raw = err - b.pid[i][P_SPD].last_error;
             b.ref[i][P_ANG] = pid_run(&b.pid[i][P_SPD], err,
                                       bw2_calc(&b.bw2[i][4], raw));
+            float lim = gcs_param[PID_BAL_SPEED_LIMIT];
+            float u = b.ref[i][P_ANG];
+            if (b.ref[i][P_ANG] >  lim) b.ref[i][P_ANG] =  lim;
+            if (b.ref[i][P_ANG] < -lim) b.ref[i][P_ANG] = -lim;
+            if (b.ref[i][P_ANG] != u) pid_freeze(&b.pid[i][P_SPD]);
+            else                      pid_thaw(&b.pid[i][P_SPD]);
             if (i == 0) {
                 // printf("%.1f,%.1f,%.1f\r\n",
                 //     (double)get_pos()[0], (double)get_vel()[0],
@@ -168,8 +174,26 @@ void bal_sync_params(void) {
 }
 
 void bal_set(float pitch_deg, float roll_deg) {
-    b.ref[0][P_ANG] = pitch_deg;
-    b.ref[1][P_ANG] = roll_deg;
+    /*
+     * 遥控杆量是角度/速度指令, 绝不写位置参考.
+     * 位置环自己保持 (ref=0 即定点悬停).
+     *
+     * 路由:
+     *   速度环开 → 写速度参考 (摇杆角度 → 目标速度 cm/s)
+     *   速度环关 → 写角度参考 (摇杆角度 → 目标姿态 °)
+     */
+    if (gcs_loop_enable & LOOP_BAL_SPD) {
+        b.ref[0][P_SPD] = pitch_deg;
+        b.ref[1][P_SPD] = roll_deg;
+    } else {
+        b.ref[0][P_ANG] = pitch_deg;
+        b.ref[1][P_ANG] = roll_deg;
+    }
+}
+
+void bal_set_spd(float fwd_spd, float left_spd) {
+    b.ref[0][P_SPD] = fwd_spd;   /* pitch→fwd (注意 fwd=负pitch) */
+    b.ref[1][P_SPD] = left_spd;
 }
 
 void bal_freeze(void) {

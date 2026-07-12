@@ -82,7 +82,7 @@ function App() {
   const handleArmRef = useRef<() => void>(() => {});
   handleArmRef.current = () => {
     const arm = !armed;
-    if (arm && testActive) {
+    if (arm && testActive && testActive !== "ab-step") {
       testStop(TEST_TYPE[testActive]);
       setTestActive(null);
       setTestData(null);
@@ -149,7 +149,7 @@ function App() {
   }, [sendAll, loopMask, addLog]);
 
   /* 测试类型 → CMD_TEST payload */
-  const TEST_TYPE: Record<string, number> = { "motor-seq":0, "tof":1, "att":2, "motor-all":3, "imgb":4 };
+  const TEST_TYPE: Record<string, number> = { "motor-seq":0, "tof":1, "att":2, "motor-all":3, "imgb":4, "ab-step":5 };
   const testStop = (t: number) => sendRaw([0xAA, 0x55, 0x3B, 0x01, t, 0x3B ^ 0x01 ^ t]);
   const testStart = (t: number) => sendRaw([0xAA, 0x55, 0x3A, 0x01, t, 0x3A ^ 0x01 ^ t]);
 

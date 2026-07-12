@@ -11,17 +11,17 @@ typedef struct {
 enum {
     /* 平衡-角速度环 6 */    PID_BAL_GYRO_BW2_FC=0, PID_BAL_GYRO_D_ERR_BW2_FC, PID_BAL_GYRO_KP, PID_BAL_GYRO_KI, PID_BAL_GYRO_KD, PID_BAL_GYRO_PERIOD,
     /* 平衡-角度环 5 */      PID_BAL_ANGLE_D_BW2_FC,  PID_BAL_ANGLE_KP, PID_BAL_ANGLE_KI, PID_BAL_ANGLE_KD, PID_BAL_ANGLE_PERIOD,
-    /* 平衡-速度环 6 */      PID_BAL_SPEED_BW2_FC,    PID_BAL_SPEED_D_ERR_BW2_FC, PID_BAL_SPEED_KP, PID_BAL_SPEED_KI, PID_BAL_SPEED_KD, PID_BAL_SPEED_PERIOD,
+    /* 平衡-速度环 7 */      PID_BAL_SPEED_BW2_FC,    PID_BAL_SPEED_D_ERR_BW2_FC, PID_BAL_SPEED_KP, PID_BAL_SPEED_KI, PID_BAL_SPEED_KD, PID_BAL_SPEED_PERIOD, PID_BAL_SPEED_LIMIT,
     /* 平衡-位置环 6 */      PID_BAL_POS_BW2_FC, PID_BAL_POS_D_BW2_FC, PID_BAL_POS_KP, PID_BAL_POS_KI, PID_BAL_POS_KD, PID_BAL_POS_PERIOD,
     /* 高度-高度环 6 */      PID_HGT_HEIGHT_BW2_FC,   PID_HGT_HEIGHT_D_BW2_FC, PID_HGT_HEIGHT_KP, PID_HGT_HEIGHT_KI, PID_HGT_HEIGHT_KD, PID_HGT_HEIGHT_PERIOD,
     /* 高度-速度环 6 */      PID_HGT_VEL_BW2_FC,      PID_HGT_VEL_D_BW2_FC, PID_HGT_VEL_KP, PID_HGT_VEL_KI, PID_HGT_VEL_KD, PID_HGT_VEL_PERIOD,
     /* 转向-角度环 5 */      PID_TURN_ANGLE_D_BW2_FC, PID_TURN_ANGLE_KP, PID_TURN_ANGLE_KI, PID_TURN_ANGLE_KD, PID_TURN_ANGLE_PERIOD,
     /* 转向-角速度环 6 */    PID_TURN_GYRO_BW2_FC,    PID_TURN_GYRO_D_ERR_BW2_FC, PID_TURN_GYRO_KP, PID_TURN_GYRO_KI, PID_TURN_GYRO_KD, PID_TURN_GYRO_PERIOD,
-    /* 悬停 1 */             PID_HOVER_DUTY=46,
+    /* 悬停 1 */             PID_HOVER_DUTY,
     /* IMU 3 */              PID_IMU_MOUNT_ROLL_DEG,   PID_IMU_MOUNT_PITCH_DEG, PID_IMU_MOUNT_YAW_DEG,
     /* 航向 2 */             PID_YAW_P,                PID_BEARING_FILT_ALPHA,
     /* 目标 1 */             PID_TARGET_HEIGHT,
-    /* α-β 滤波 3 */       PID_AB_BW2_FC, PID_AB_ALPHA, PID_AB_BETA,
+    /* TD 滤波 3 */        PID_TD_R, PID_TD_H0, PID_TD_EMA,
     /* 相机安装 2 */       PID_CAM_A_ALPHA, PID_CAM_B_ALPHA,
     GCS_PARAM_COUNT
 };
@@ -49,3 +49,4 @@ void      gcs_send_vel(float vn, float vw);
 #define LOOP_TRN_RATE   0x80
 
 extern volatile uint8 gcs_loop_enable;
+extern volatile uint8 gcs_rc_enable;    /* 遥控开关: 0=关(默认), 1=开 */
