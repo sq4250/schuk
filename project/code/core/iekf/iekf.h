@@ -149,3 +149,27 @@ void ie_kf_update(iekf_t *f, const iekf_obs_t *obs);
 
 /* 工具: R(行主序) → 四元数 (w,x,y,z) */
 void iekf_rot_to_quat(const float R[9], float q[4]);
+
+/* ═══════════════════════════════════════════════════════════════
+ *  TOF 安装校准 (手动标定辅助)
+ *
+ *  原理: TOF 16 区测距 → 拟合地面平面 → 得到 body 系法向量 n_tof
+ *        与 IMU 推导的 body 系重力方向 n_imu = [R[6],R[7],R[8]]ᵀ 对比
+ *
+ *  如果 TOF_MOUNT_YAW_DEG 正确:  tof_roll ≈ iekf_roll, tof_pitch ≈ iekf_pitch
+ *  如果不一致:                  调整 TOF_MOUNT_YAW_DEG 直到两者对齐
+ *
+ *  注意: 必须有机体倾斜 (roll 或 pitch 非零), 否则 yaw 不可观测.
+ * ═══════════════════════════════════════════════════════════════ */
+typedef struct {
+    float tof_roll_deg;       /* TOF 平面拟合 roll (°) */
+    float tof_pitch_deg;      /* TOF 平面拟合 pitch (°) */
+    float iekf_roll_deg;      /* IEKF/IMU roll (°) */
+    float iekf_pitch_deg;     /* IEKF/IMU pitch (°) */
+    float yaw_err_deg;        /* XY 平面内 TOF vs IMU 角差 (°) */
+    float tilt_deg;           /* 当前机体倾斜幅度 (°), >5° 才有可观的 yaw */
+    int   n_valid;            /* 用于拟合的有效 TOF 区数 */
+    uint8 valid;              /* n_valid >= 4 且 tilt >= 3° */
+} iekf_tof_cal_t;
+
+void iekf_tof_calibrate(iekf_tof_cal_t *cal, const iekf_t *f, const tof_data_t *tof);

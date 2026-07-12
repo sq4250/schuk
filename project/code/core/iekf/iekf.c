@@ -889,3 +889,143 @@ void ie_kf_update(iekf_t *f, const iekf_obs_t *obs)
         if (f->s.Sigma[i*IEKF_N+i] > IEKF_P_MAX_POS) f->s.Sigma[i*IEKF_N+i] = IEKF_P_MAX_POS;
     }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+ *  TOF 安装校准 — 手动标定辅助
+ *
+ *  原理:
+ *    1. TOF 16 区距离 × body 系方向 → N 个 body 系 3D 点 (地面采样)
+ *    2. 最小二乘平面拟合 → n_tof (body 系向上的法向量)
+ *    3. IEKF R 矩阵 → n_imu = [R[6], R[7], R[8]] (body 系向上方向)
+ *    4. 比较两者: roll/pitch 差 → yaw 安装角有误差
+ *    5. 调整 TOF_MOUNT_YAW_DEG 直到 n_tof ≈ n_imu
+ *
+ *  需要机体有倾斜 (>=3°) 才能观测 yaw 误差.
+ *  调用频率: 1~10Hz 即可, 手动标定时使用.
+ * ═══════════════════════════════════════════════════════════════ */
+
+/* 3x3 线性系统求解 (高斯消元, 用于平面拟合) */
+static int solve_3x3(const float A[9], const float b[3], float x[3])
+{
+    float M[12];   /* 增广矩阵 [A|b], 行主序, 每行 4 列 */
+
+    for (int i = 0; i < 3; i++) {
+        M[i*4+0] = A[i*3+0];
+        M[i*4+1] = A[i*3+1];
+        M[i*4+2] = A[i*3+2];
+        M[i*4+3] = b[i];
+    }
+
+    /* 前向消元 (部分选主元) */
+    for (int col = 0; col < 3; col++) {
+        int    pivot = col;
+        float  vmax  = fabsf(M[col*4+col]);
+        for (int row = col+1; row < 3; row++) {
+            float v = fabsf(M[row*4+col]);
+            if (v > vmax) { vmax = v; pivot = row; }
+        }
+        if (vmax < 1e-12f) return -1;
+
+        if (pivot != col) {
+            for (int j = 0; j < 4; j++) {
+                float t = M[col*4+j];
+                M[col*4+j] = M[pivot*4+j];
+                M[pivot*4+j] = t;
+            }
+        }
+
+        float diag = M[col*4+col];
+        for (int row = col+1; row < 3; row++) {
+            float f = M[row*4+col] / diag;
+            for (int j = col; j < 4; j++)
+                M[row*4+j] -= f * M[col*4+j];
+        }
+    }
+
+    /* 回代 */
+    x[2] = M[2*4+3] / M[2*4+2];
+    x[1] = (M[1*4+3] - M[1*4+2]*x[2]) / M[1*4+1];
+    x[0] = (M[0*4+3] - M[0*4+2]*x[2] - M[0*4+1]*x[1]) / M[0*4+0];
+    return 0;
+}
+
+void iekf_tof_calibrate(iekf_tof_cal_t *cal, const iekf_t *f, const tof_data_t *tof)
+{
+    memset(cal, 0, sizeof(*cal));
+
+    if (!tof || !tof->fresh || !f->s.initialized) return;
+
+    /* 1. 收集有效 TOF 3D 点 (body 系) */
+    float px[TOF_N_ZONES], py[TOF_N_ZONES], pz[TOF_N_ZONES];
+    int   n = 0;
+
+    for (int k = 0; k < TOF_N_ZONES; k++) {
+        if (tof->status[k] != 5U && tof->status[k] != 9U) continue;
+        if (tof->dist_mm[k] <= 0) continue;
+
+        float d  = (float)tof->dist_mm[k] * 0.1f;    /* mm -> cm */
+        float *r = s_tof_r_body[k];
+
+        /* 跳过异常投影 */
+        float proj = f->x.R[6]*r[0] + f->x.R[7]*r[1] + f->x.R[8]*r[2];
+        if (proj < 0.01f) continue;
+
+        px[n] = r[0] * d;
+        py[n] = r[1] * d;
+        pz[n] = r[2] * d;
+        n++;
+    }
+    cal->n_valid = n;
+    if (n < 4) return;
+
+    /* 2. 最小二乘平面拟合: solve (P'P).nhat = P'.1 */
+    /*    过原点? 不: 平面 nhat.p = 1, 然后归一化法向量 */
+    float A[9] = {0};   /* P'P, 3x3 symmetric */
+    float b[3] = {0};   /* P'.[1,...,1]' = [sum_x, sum_y, sum_z] */
+
+    for (int i = 0; i < n; i++) {
+        float x = px[i], y = py[i], z = pz[i];
+        A[0] += x*x;  A[1] += x*y;  A[2] += x*z;
+        A[3] += y*x;  A[4] += y*y;  A[5] += y*z;
+        A[6] += z*x;  A[7] += z*y;  A[8] += z*z;
+        b[0] += x;  b[1] += y;  b[2] += z;
+    }
+
+    float nhat[3];
+    if (solve_3x3(A, b, nhat) != 0) return;
+
+    /* 归一化 -> body 系单位法向量 (指向上方) */
+    float nn = sqrtf(nhat[0]*nhat[0] + nhat[1]*nhat[1] + nhat[2]*nhat[2]);
+    if (nn < 1e-10f) return;
+    float n_tof[3] = { nhat[0]/nn, nhat[1]/nn, nhat[2]/nn };
+
+    /* 3. IMU 参考: body 系向上方向 = R'.(0,0,1) = [R[6],R[7],R[8]] */
+    float n_imu[3] = { f->x.R[6], f->x.R[7], f->x.R[8] };
+    float nim     = sqrtf(n_imu[0]*n_imu[0] + n_imu[1]*n_imu[1] + n_imu[2]*n_imu[2]);
+    if (nim < 1e-10f) return;
+    n_imu[0] /= nim;  n_imu[1] /= nim;  n_imu[2] /= nim;
+
+    /* 4. Roll/Pitch 对比 (FLU: roll=atan2(ny,nz), pitch=-atan2(nx, sqrt(ny^2+nz^2))) */
+    float roll_tof  = atan2f(n_tof[1], n_tof[2]);
+    float pitch_tof = -atan2f(n_tof[0], sqrtf(n_tof[1]*n_tof[1] + n_tof[2]*n_tof[2]));
+
+    float roll_imu  = atan2f(n_imu[1], n_imu[2]);
+    float pitch_imu = -atan2f(n_imu[0], sqrtf(n_imu[1]*n_imu[1] + n_imu[2]*n_imu[2]));
+
+    cal->tof_roll_deg  = roll_tof  * (180.0f / PI_F);
+    cal->tof_pitch_deg = pitch_tof * (180.0f / PI_F);
+    cal->iekf_roll_deg  = roll_imu  * (180.0f / PI_F);
+    cal->iekf_pitch_deg = pitch_imu * (180.0f / PI_F);
+
+    /* 5. Yaw 误差: XY 平面内 n_tof vs n_imu 的角差 */
+    float cross_xy = n_tof[0]*n_imu[1] - n_tof[1]*n_imu[0];
+    float dot_xy   = n_tof[0]*n_imu[0] + n_tof[1]*n_imu[1];
+    cal->yaw_err_deg = atan2f(cross_xy, dot_xy) * (180.0f / PI_F);
+
+    /* 机体倾斜幅度 (用于判断 yaw 可观性) */
+    float tilt = sqrtf(n_imu[0]*n_imu[0] + n_imu[1]*n_imu[1]);
+    cal->tilt_deg = asinf(tilt > 1.0f ? 1.0f : tilt) * (180.0f / PI_F);
+
+    cal->valid = (cal->tilt_deg >= 3.0f) ? 1 : 0;
+}

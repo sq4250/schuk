@@ -44,13 +44,32 @@
  *   0° = sensor X 指向前方 (body+X)
  *  正值 = 绕 body+Z (上望下时顺时针) 旋转
  *
+ * TOF_MOUNT_MIRROR: 0=右手系, 1=镜像 (改变传感器 XY 平面手性)
+ *
  * 4×4 zone 约定:
  *   索引 k = i*4 + j, i=row(0..3), j=col(0..3)
  *   row 0 = sensor Y 负方向 (对应当前安装: 右)
  *   col 0 = sensor X 负方向 (对应当前安装: 后)
  *   → 各区出射角: θx = (j−1.5)·FoV/4, θy = (i−1.5)·FoV/4  (传感器系)
  *
- * 注意: body FLU, 单位 cm.  地面 z=0 平坦假设. */
+ * ═══════════════════════════════════════════════════════════════
+ *  手动标定步骤 (无需机械测量, 通过飞行数据对齐):
+ *
+ *  1. 设定初始值: TOF_MOUNT_YAW_DEG=0, TOF_MOUNT_MIRROR=0
+ *  2. 悬停/低速飞行, 机体需有一定倾斜 (≥5° roll 或 pitch)
+ *  3. 调用 iekf_tof_calibrate() 获取对比:
+ *       tof_roll_deg   vs  iekf_roll_deg
+ *       tof_pitch_deg  vs  iekf_pitch_deg
+ *       yaw_err_deg  (TOF vs IMU 在 XY 平面的角差)
+ *  4. 如果 yaw_err_deg 显著 ≠ 0 (如 |err| > 2°):
+ *       增大 TOF_MOUNT_YAW_DEG, 重新编译, 重复步骤 2-4
+ *  5. 如果 roll/pitch 符号反了:
+ *       切换 TOF_MOUNT_MIRROR (0↔1), 重新回到步骤 3
+ *  6. 当 tof_roll ≈ iekf_roll, tof_pitch ≈ iekf_pitch, yaw_err ≈ 0 时完成
+ *
+ *  注意: body FLU, 单位 cm.  地面 z=0 平坦假设.
+ *        yaw 只有在机体倾斜时才可观测, 水平悬停时无法标定.
+ * ═══════════════════════════════════════════════════════════════ */
 #define TOF_MOUNT_YAW_DEG     0.0f     /* 旋转角 (°) */
 #define TOF_MOUNT_MIRROR      0        /* 0|1: 1=镜像 (改变传感器XY平面手性) */
 
