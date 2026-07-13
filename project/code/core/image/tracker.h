@@ -21,3 +21,6 @@ bool  tracker_get(uint8 id, vec2f_t *pos);
 /* 遍历所有活跃目标; idx=0..count()-1 */
 uint8 tracker_count(void);
 bool  tracker_nth(uint8 idx, vec2f_t *pos, uint8 *id);
+
+/* CSV 调试: 打印目标列表 "id0,n0,w0,id1,n1,w1,..." (最多 4 个, 空=-1,0,0) */
+void  tracker_print_csv(void);

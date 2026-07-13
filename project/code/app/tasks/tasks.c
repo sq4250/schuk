@@ -21,6 +21,7 @@
 #include "app/controller/height/height.h"
 #include "app/test/test.h"
 #include "app/bearing/bearing.h"
+#include "core/image/tracker.h"
 #include "utils/phys_const.h"
 #include <stdio.h>
 
@@ -42,6 +43,7 @@ void tasks_init(void) {
     attitude_init();
     vert_estimator_init(100.0f, 0.01f, 4.0f);
 
+    perception_sync();   /* R_c2b 初始化, bearing->flow_vel_init 需要 */
     bearing_init();
     car_init();
     gcs_init();
@@ -78,7 +80,7 @@ void task_attitude(void) {
     yaw_est_predict(att->q, gyro);
     att->yaw = yaw_est_get() * RAD_TO_DEG_F;
     perception_update(att->q, gcs_param[PID_TARGET_HEIGHT]);
-    bearing_update();
+    bearing_update(gyro);
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -95,7 +97,7 @@ void task_vert(void) {
 
 void task_control(void) {
     /* 非速度梯形波测试直驱电机 → 跳过混控; 速度梯形波走正常控制链 */
-    if (test_active() && !test_is_spd_step()) return;
+    if (test_active() && !test_is_spd_test()) return;
     mix_loop(&g_imu);
 }
 
@@ -118,7 +120,7 @@ void task_aux(void) {
      *  1. 解锁/上锁
      * ═══════════════════════════════════════════════════ */
     if (cmd.armed && !armed) {
-        if (!test_is_spd_step()) test_stop();  /* 速度梯形波允许跨解锁存活 */
+        if (!test_is_spd_test()) test_stop();  /* 速度梯形波允许跨解锁存活 */
         vert_estimator_reset();
         state_set_flag(1);
     }
@@ -182,7 +184,7 @@ void task_aux(void) {
      * ═══════════════════════════════════════════════════ */
     if (test_active()) {
         test_tick();
-        if (!test_is_spd_step()) return;
+        if (!test_is_spd_test()) return;
     }
 
     /* ═══════════════════════════════════════════════════
@@ -202,10 +204,24 @@ void task_aux(void) {
      * ═══════════════════════════════════════════════════ */
     tof_poll_req = 1;
 
-    /* 调试: ab_vel 滤波器速度 (pitch轴) */
+    /* CSV: pos_ref, pos_fb, spd_ref, spd_fb, ang_ref, ang_fb, rate_ref, rate_fb */
+    // {
+    //     bal_dbg_t d; bal_get_dbg(&d);
+    //     printf("%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\r\n",
+    //            (double)d.pos_ref,  (double)d.pos_fb,
+    //            (double)d.spd_ref,  (double)d.spd_fb,
+    //            (double)d.angle_ref,(double)d.angle_fb,
+    //            (double)d.rate_ref, (double)d.gyro_p);
+    // }
+
+    /* tracker 可行性验证 CSV: TRK,has_v,in → tracker_print_csv */
     {
-        const drone_world_state_t *ab = ab_vel_get();
-        printf("%.1f\r\n", (double)(-ab->body_vf));
+        // uint8 in = bearing_circles_fed();
+        // if (in > 0 || tracker_count() > 0) {
+        //     printf("TRK,%d,%d,", bearing_has_v(), in);
+        //     tracker_print_csv();
+        //     printf("\r\n");
+        // }
     }
 }
 

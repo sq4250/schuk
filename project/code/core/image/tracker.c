@@ -2,6 +2,7 @@
 #include "config.h"
 #include <string.h>
 #include <math.h>
+#include <stdio.h>
 
 /* ═══════════════════════════════════════════════════════════════
  *  目标点管理器
@@ -184,4 +185,27 @@ bool tracker_nth(uint8 idx, vec2f_t *pos, uint8 *id) {
         c++;
     }
     return false;
+}
+
+/* ── CSV 调试: "<out>,<cand>,id0,n0,w0,..." (固定 4 目标 ×3 字段 = 12 列) ── */
+void tracker_print_csv(void) {
+    uint8 n = tracker_count();
+
+    /* 候选计数 */
+    uint8 cand = 0;
+    for (uint8 i = 0; i < TRACKER_MAX_POINTS; i++) {
+        if (!s_tg[i].active && s_tg[i].hit_cnt > 0) cand++;
+    }
+
+    printf("%d,%d", n, cand);
+
+    /* 固定 4 个目标位, 不足补 -1,0,0 */
+    for (uint8 i = 0; i < 4; i++) {
+        vec2f_t pos; uint8 id;
+        if (tracker_nth(i, &pos, &id)) {
+            printf(",%d,%.1f,%.1f", id, (double)pos.x, (double)pos.y);
+        } else {
+            printf(",-1,0,0");
+        }
+    }
 }

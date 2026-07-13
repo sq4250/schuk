@@ -16,7 +16,7 @@
 
 #define BINARY_THRESHOLD    200
 #define MAX_LABELS          255
-#define MAX_CONTOUR         512
+#define MAX_CONTOUR         1024
 #define MAX_HULL            MAX_CONTOUR
 
 #define MIN_VALID_AREA      1
@@ -59,3 +59,9 @@ detect_result_t image_detect(uint8 bin[IMG_H][IMG_W]);
 
 /* 像素 → cam 系视线向量 (鱼眼模型, rx/ry) */
 void detect_pixel_to_ray(float px, float py, float *rx, float *ry);
+
+/* 检测中间结果 — 供可视化使用 (image_detect 填充, 有效至下次调用) */
+extern vec2i16_t g_contour[MAX_CONTOUR];
+extern uint16     g_contour_len;
+extern vec2i16_t g_hull[MAX_HULL];
+extern uint16     g_hull_len;

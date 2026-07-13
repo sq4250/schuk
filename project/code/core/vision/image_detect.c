@@ -23,10 +23,10 @@ typedef struct { uint8 parent[MAX_LABELS + 1]; uint8 rank[MAX_LABELS + 1]; } uf_
 /* ── 全局缓冲区 ── */
 static uint8      s_label[IMG_H][IMG_W];
 static comp_info_t s_comp[MAX_LABELS + 1];
-static vec2i16_t   s_contour[MAX_CONTOUR];
-static vec2i16_t   s_hull[MAX_HULL];
-static uint16      s_contour_len;
-static uint16      s_hull_len;
+vec2i16_t   g_contour[MAX_CONTOUR];
+vec2i16_t   g_hull[MAX_HULL];
+uint16      g_contour_len;
+uint16      g_hull_len;
 
 /* ================================================================
  *  二值化
@@ -257,11 +257,11 @@ static bool detect_v_shape(uint16 label, float *roundness) {
     comp_info_t *c = &s_comp[label];
     if (c->area < V_AREA_MIN || c->area > V_AREA_MAX) return false;
     if (axis_ratio(c) < V_AXIS_RATIO_MIN) return false;
-    s_contour_len = trace_contour((uint8)label, s_contour);
-    if (s_contour_len < 3) return false;
-    convex_hull(s_contour, s_contour_len, s_hull, &s_hull_len);
-    if (s_hull_len < V_HULL_PTS_MIN || s_hull_len > V_HULL_PTS_MAX) return false;
-    float ca = poly_area(s_contour, s_contour_len), pm = perimeter(s_contour, s_contour_len);
+    g_contour_len = trace_contour((uint8)label, g_contour);
+    if (g_contour_len < 3) return false;
+    convex_hull(g_contour, g_contour_len, g_hull, &g_hull_len);
+    if (g_hull_len < V_HULL_PTS_MIN || g_hull_len > V_HULL_PTS_MAX) return false;
+    float ca = poly_area(g_contour, g_contour_len), pm = perimeter(g_contour, g_contour_len);
     *roundness = (pm > 0.001f) ? (12.56637f * ca) / (pm * pm) : 0.0f;
     return (*roundness <= V_ROUNDNESS_MAX);
 }
@@ -350,7 +350,7 @@ detect_result_t image_detect(uint8 bin[IMG_H][IMG_W]) {
             r.v_center_px = (float)(c->sum_x / c->area);
             r.v_center_py = (float)(c->sum_y / c->area);
             build_excl(c, &vex); filter_circles(&r, &vex);
-            v_direction(s_hull, s_hull_len, (int16)r.v_center_px, (int16)r.v_center_py,
+            v_direction(g_hull, g_hull_len, (int16)r.v_center_px, (int16)r.v_center_py,
                         c->bbox_xmin, c->bbox_xmax, c->bbox_ymin, c->bbox_ymax,
                         &r.v_dir_px, &r.v_dir_py);
         } else if (detect_circle(c)) {
