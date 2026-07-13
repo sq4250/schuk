@@ -72,15 +72,14 @@ void bal_reset(void) {
 
 static inline const float *get_pos(void) {
     static float p[2];
-    const drone_world_state_t *ab = ab_vel_get();
-    p[0] = -ab->body_fwd;   /* α-β 已平滑 */
-    p[1] = ab->body_left;
+    p[0] = -bearing_pos_pitch();   /* 感知投影原始值, 不经 α-β */
+    p[1] =  bearing_pos_roll();
     return p;
 }
 static inline const float *get_vel(void) {
     static float v[2];
-    const drone_world_state_t *ab = ab_vel_get();
-    v[0] = -ab->body_vf; v[1] = ab->body_vl;
+    float fv, fl; bearing_flow_vel(&fv, &fl);
+    v[0] = -fv; v[1] = fl;
     return v;
 }
 

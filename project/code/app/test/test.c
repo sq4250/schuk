@@ -25,19 +25,18 @@ static uint16 s_timer;
  *    -Vmax ─┘ ╱                    ╲     ─┘
  *        RAMP_UP  CRUISE  RAMP_DOWN  CRUISE  ...
  *
- *  物理约束: 水平加速度 a = g·tan(θ)
- *    SPD_TRAP_A=150 → θ≈8.7° (温和, 初次测试)
- *    SPD_TRAP_A=250 → θ≈14.3° (中等)
- *    SPD_TRAP_A=450 → θ≈24.7° (激进, 注意高度)
+ *  物理约束: a = g·tan(θ)
+ *    ACCEL=60  → θ≈3.5° (温和室内测试)
+ *    ACCEL=150 → θ≈8.7° (中等)
+ *    ACCEL=450 → θ≈24.7° (激进, 注意高度)
  *
- *  操作: GCS 开 LOOP_BAL_SPD, 关 LOOP_BAL_POS
- *        PID_BAL_SPEED_LIMIT ≥ 15° (速度→角度限幅)
+ *  操作: LOOP_BAL_SPD 开, LOOP_BAL_POS 关
+ *        BAL_SPEED_LIMIT ≥ 10° (速度→角度限幅)
  * ═══════════════════════════════════════════════════════ */
-/* 梯形波参数: 范围≈VMAX*(CRUISE_MS/1000+VMAX/ACCEL) cm */
-#define SPD_TRAP_VMAX      8.0f    /* 最大速度 cm/s */
-#define SPD_TRAP_ACCEL     30.0f   /* 加速度 cm/s² (≈1.8°倾角) */
-#define SPD_TRAP_CRUISE_MS 200     /* 匀速段持续时间 ms → 范围≈3cm */
-#define SPD_TRAP_AXIS      1       /* 0=前向(fwd), 1=左向(left) */
+#define SPD_TRAP_VMAX      15.0f   /* 最大速度 cm/s */
+#define SPD_TRAP_ACCEL     60.0f   /* 加速度 cm/s² (≈3.5°倾角) */
+#define SPD_TRAP_CRUISE_MS 800     /* 匀速段持续时间 ms */
+#define SPD_TRAP_AXIS      1       /* 0=fwd, 1=left */
 
 /* 梯形波状态机 */
 enum { TRAP_RAMP_UP=0, TRAP_CRUISE_FWD, TRAP_RAMP_DOWN, TRAP_CRUISE_REV };
@@ -67,8 +66,8 @@ void test_start(uint8 type) {
 }
 
 void test_stop(void) {
-    if (s_type == TEST_SPD_STEP) {
-        bal_set_spd(0.0f, 0.0f);  /* 清零速度参考 */
+    if (s_type == TEST_SPD_TRAP) {
+        bal_set_spd(0.0f, 0.0f);
     }
     s_type = TEST_COUNT;
     hal_motor_set_all(0,0,0,0);
@@ -108,10 +107,9 @@ static void att_test_tick(void) {
                  imu.gyro_x,  imu.gyro_y,  imu.gyro_z);
 }
 
-/* ── 速度环梯形波: 匀加速→匀速→匀减速→反向匀速→循环 ── */
+/* ── 速度环梯形波 ── */
 static void spd_trap_tick(void) {
-    /* dt = 0.02s (task_aux 50Hz), dv = ACCEL * dt */
-    float dv = SPD_TRAP_ACCEL * 0.02f;
+    float dv = SPD_TRAP_ACCEL * 0.02f;  /* dt=0.02s, 50Hz */
 
     switch (s_trap_phase) {
     case TRAP_RAMP_UP:
@@ -144,15 +142,11 @@ static void spd_trap_tick(void) {
         break;
     }
 
-    /* 注入速度参考 */
-    if (SPD_TRAP_AXIS == 0) {
-        bal_set_spd(s_trap_spd, 0.0f);
-    } else {
-        bal_set_spd(0.0f, s_trap_spd);
-    }
+    if (SPD_TRAP_AXIS == 0) bal_set_spd(s_trap_spd, 0.0f);
+    else                     bal_set_spd(0.0f, s_trap_spd);
 }
 
-bool  test_is_spd_step(void) { return s_type == TEST_SPD_STEP; }
+bool  test_is_spd_test(void)  { return s_type == TEST_SPD_TRAP; }
 float test_ab_fwd(void)     { return (SPD_TRAP_AXIS == 0) ? s_trap_spd : 0.0f; }
 float test_ab_left(void)    { return (SPD_TRAP_AXIS == 1) ? s_trap_spd : 0.0f; }
 
@@ -162,7 +156,7 @@ void test_tick(void) {
     case TEST_MOTOR_ALL: motor_tick(1); break;
     case TEST_TOF:       tof_test_tick(); break;
     case TEST_ATT:       att_test_tick(); break;
-    case TEST_SPD_STEP:   spd_trap_tick(); break;
+    case TEST_SPD_TRAP:   spd_trap_tick(); break;
     default: break;
     }
 }

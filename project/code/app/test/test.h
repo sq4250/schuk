@@ -3,15 +3,14 @@
 
 /* 测试类型 */
 enum { TEST_MOTOR_SEQ = 0, TEST_TOF, TEST_ATT, TEST_MOTOR_ALL,
-       TEST_SPD_STEP, TEST_COUNT };
+       TEST_SPD_TRAP, TEST_COUNT };
 
 void test_init(void);
-void test_start(uint8 type);   /* GCS 触发指定测试 */
-void test_stop(void);          /* 中止当前测试 */
-bool test_active(void);        /* 测试进行中? */
-void test_tick(void);          /* 1kHz 调用 */
+void test_start(uint8 type);
+void test_stop(void);
+bool test_active(void);
+void test_tick(void);
 
-/* AB 梯形波测试: 合成速度信号 */
-bool  test_is_spd_step(void);
+bool  test_is_spd_test(void);
 float test_ab_fwd(void);
 float test_ab_left(void);

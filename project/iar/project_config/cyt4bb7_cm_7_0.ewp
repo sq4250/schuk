@@ -1355,6 +1355,15 @@
                 </file>
             </group>
             <group>
+                <name>flow_vel</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\flow_vel\flow_vel.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\flow_vel\flow_vel.h</name>
+                </file>
+            </group>
+            <group>
                 <name>yaw_estimator</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\yaw_estimator\yaw_estimator.c</name>

@@ -15,6 +15,8 @@
 
 static float R_c2b[2][9];    /* [ch][9] */
 static float p_cam[2][3];    /* [ch][3] */
+static float s_L[2][9];      /* [ch][9] L = M·R_c2b 缓存 */
+static float s_p_lvl[2][3];  /* [ch][3] p_lvl = M·p_cam 缓存 */
 
 static void precompute_one(float th1_deg, float d1, float al_deg, float a,
                            float th2_deg, float d2, float R_c2b[9], float p[3]) {
@@ -88,15 +90,19 @@ static void project_one_ch(uint8 ch, const vision_pixel_t *vis,
     /* L = M · R_c2b */
     float L[9];
     linalg_mat_mul(M, R_c2b[ch], L);
+    memcpy(s_L[ch], L, sizeof(L));
 
     float p_lvl[3];
     linalg_rot_apply(M, p_cam[ch], p_lvl);
+    memcpy(s_p_lvl[ch], p_lvl, sizeof(p_lvl));
 
     /* 像素中心 → ray */
     float pcx = vis->v_center_px - CAM_CX;
     float pcy = vis->v_center_py - CAM_CY;
     float crx, cry;
     pixel_to_ray_vec(pcx, pcy, &crx, &cry);
+    s_v[ch].crx = crx;
+    s_v[ch].cry = cry;
 
     /* V 中心 */
     if (vis->v_found) {
@@ -219,6 +225,9 @@ uint8 perception_circles_ground(uint8 ch, vec2f_t *out, uint8 max_n) {
     return n;
 }
 
+const float *perception_get_R_c2b(uint8 ch) { return R_c2b[ch]; }
+const float *perception_get_L(uint8 ch)     { return s_L[ch]; }
+const float *perception_get_p_lvl(uint8 ch) { return s_p_lvl[ch]; }
 const vision_pixel_t *perception_raw_pixel(uint8 ch) { return &s_raw[ch]; }
 
 uint8 perception_dbg_poll(float *ax, float *ay, float *bx, float *by, float *h) {
@@ -236,6 +245,8 @@ uint16 perception_frame_interval(void) {
     if (b == 0) return a;
     return a < b ? a : b;
 }
+uint8 perception_frame_age(uint8 ch) { return (uint8)s_age[ch]; }
+
 uint16 perception_frame_interval_ch(uint8 ch) {
     return (ch < 2) ? s_interval[ch] : 0;
 }
