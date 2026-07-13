@@ -12,6 +12,7 @@ typedef struct {
     float error, last_error, integrate;
     float p_out, i_out, d_out;
     float output;
+    float i_limit;   /* I 项输出限幅, 0=不限 */
     uint8 freeze;
 } pid_t;
 
@@ -21,6 +22,7 @@ extern "C" {
 
 void  pid_init(pid_t *pid, const pid_param_t *param);
 void  pid_tune(pid_t *pid, float kp, float ki, float kd);
+void  pid_set_i_limit(pid_t *pid, float limit);
 void  pid_reset(pid_t *pid);
 float pid_run(pid_t *pid, float err, float d_err);
 void  pid_freeze(pid_t *pid);

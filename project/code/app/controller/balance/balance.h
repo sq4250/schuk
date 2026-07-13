@@ -9,6 +9,8 @@ typedef struct {
     float angle_kp;
     float pos_ref, pos_fb;     /* 位置环 参考/反馈 (cm) */
     float spd_ref, spd_fb;     /* 速度环 参考/反馈 (cm/s) */
+    float spd_p, spd_i, spd_d; /* 速度环 PID 分量 (cm/s²) */
+    float spd_raw;             /* 速度环反馈原始值, LPF前 (cm/s) */
     float angle_ref, angle_fb; /* 角度环 参考/反馈 (°) */
     float rate_ref, gyro_p;    /* 角速度环 参考/反馈 (°/s) */
     float out_p, out_r;        /* duty */

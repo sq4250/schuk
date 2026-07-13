@@ -4,6 +4,7 @@
 void pid_init(pid_t *pid, const pid_param_t *param) {
     if (!pid) return;
     pid->param = param ? *param : (pid_param_t){0};
+    pid->i_limit = 0.0f;
     pid_reset(pid);
 }
 
@@ -12,6 +13,11 @@ void pid_tune(pid_t *pid, float kp, float ki, float kd) {
     pid->param.kp = kp;
     pid->param.ki = ki;
     pid->param.kd = kd;
+}
+
+void pid_set_i_limit(pid_t *pid, float limit) {
+    if (!pid) return;
+    pid->i_limit = limit;
 }
 
 void pid_reset(pid_t *pid) {
@@ -31,6 +37,11 @@ float pid_run(pid_t *pid, float err, float d_err) {
 
     if (!pid->freeze) {
         pid->integrate += err * pid->param.ki * dt;
+    }
+    /* I 输出限幅 + 条件积分: 饱和方向不再积分 (anti-windup) */
+    if (pid->i_limit > 0.0f) {
+        if (pid->integrate >  pid->i_limit) pid->integrate = pid->i_limit;
+        if (pid->integrate < -pid->i_limit) pid->integrate = -pid->i_limit;
     }
     pid->i_out = pid->integrate;
 

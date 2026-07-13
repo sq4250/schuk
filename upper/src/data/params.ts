@@ -49,6 +49,7 @@ export const paramGroups: ParamGroup[] = [
     { id:16, key:"BAL_SPEED_KD",          label:"Kd",               value:0,   unit:"",   desc:"速度 D", step:0.001 },
     { id:17, key:"BAL_SPEED_PERIOD",      label:"Period",           value:20,  unit:"ms", desc:"50Hz" },
     { id:18, key:"BAL_SPEED_LIMIT",       label:"输出限幅",         value:20,  unit:"°",  desc:"最大倾角指令", step:1 },
+    { id:69, key:"BAL_SPEED_I_LIMIT",     label:"I 项限幅",         value:3,   unit:"°",  desc:"积分输出钳位, 0=不限制", step:0.5 },
   ]},
   { id: "bal-pos-p", icon: "⚖️", title: "平衡 · 位置环 P", subtitle: "Nyquist=12.5Hz", loopMask: LOOP_BAL_POS_PITCH, params: [
     { id:19, key:"BAL_POS_P_BW2_FC",      label:"位置 Bw2 fc",      value:12.5,  unit:"Hz", desc:"Nyquist(全通)", step:1 },

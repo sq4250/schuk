@@ -24,9 +24,10 @@ enum {
     /* 目标 1 */             PID_TARGET_HEIGHT,
     /* TD 滤波 3 */        PID_TD_R, PID_TD_H0, PID_TD_EMA,
     /* 相机安装 2 */       PID_CAM_A_ALPHA, PID_CAM_B_ALPHA,
-    /* 限幅 3 */           PID_BAL_POS_SPD_LIMIT,    /* 位置→速度 (°/s), 0=不限 */
+    /* 限幅 4 */           PID_BAL_POS_SPD_LIMIT,    /* 位置→速度 (°/s), 0=不限 */
                            PID_BAL_ANG_RATE_LIMIT,   /* 角度→角速度 (°/s), 0=不限 */
                            PID_BAL_RATE_DUTY_LIMIT,  /* 角速度→占空比 (0~1), 0=不限 */
+                           PID_BAL_SPEED_I_LIMIT,    /* 速度环 I 项限幅 (°), 0=不限 */
     GCS_PARAM_COUNT
 };
 

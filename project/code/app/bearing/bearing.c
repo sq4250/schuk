@@ -31,6 +31,8 @@ void bearing_init(void) {
 }
 
 void bearing_update(void) {
+    ab_vel_tick();  /* 1kHz 丢帧计数 */
+
     const cam_v_ground_t *va = perception_v_ground(IMGB_CH_A);
     bool has_v = va->valid;
 

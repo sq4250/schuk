@@ -12,6 +12,7 @@ typedef struct {
     pid_t  pid[2][N_LOOP];   /* [P/R][rate/ang/spd/pos] */
     float  ref[2][N_LOOP], fb[2][N_LOOP];
     float  out[2];           /* pitch, roll */
+    float  raw_vel[2];       /* 速度原始值, LPF前 (cm/s) */
     filter_bw2_t bw2[2][8];  /* rate, drate, ang_d, spd, dspd, pos_d, pos, ang_ref */
 } bal_t;
 
@@ -38,6 +39,10 @@ void bal_init(void) {
     pid_init(&b.pid[1][P_ANG],  &p_roll[P_ANG]);
     pid_init(&b.pid[1][P_SPD],  &p_roll[P_SPD]);
     pid_init(&b.pid[1][P_POS],  &p_roll[P_POS]);
+
+    /* 速度环 I 限幅: 防止慢速反馈下积分挂死 (单位=°) */
+    pid_set_i_limit(&b.pid[0][P_SPD], 3.0f);
+    pid_set_i_limit(&b.pid[1][P_SPD], 3.0f);
 
     float fs[4] = {1000.f/BAL_GYRO_PERIOD, 1000.f/BAL_SPEED_PERIOD,
                    1000.f/BAL_POS_P_PERIOD, 1000.f/BAL_ANGLE_PERIOD};
@@ -118,7 +123,8 @@ void bal_loop(const imu_data_t *imu) {
         if (++tick[i][P_SPD] >= b.pid[i][P_SPD].param.period || !b.pid[i][P_SPD].param.period) {
             tick[i][P_SPD] = 0;
             if (gcs_loop_enable & LOOP_BAL_SPD) {
-            b.fb[i][P_SPD] = bw2_calc(&b.bw2[i][3], get_vel()[i]);
+            b.raw_vel[i] = get_vel()[i];
+            b.fb[i][P_SPD] = bw2_calc(&b.bw2[i][3], b.raw_vel[i]);
             float err = b.ref[i][P_SPD] - b.fb[i][P_SPD];
             float raw = err - b.pid[i][P_SPD].last_error;
             b.ref[i][P_ANG] = pid_run(&b.pid[i][P_SPD], err,
@@ -129,11 +135,6 @@ void bal_loop(const imu_data_t *imu) {
             if (b.ref[i][P_ANG] < -lim) b.ref[i][P_ANG] = -lim;
             if (b.ref[i][P_ANG] != u) pid_freeze(&b.pid[i][P_SPD]);
             else                      pid_thaw(&b.pid[i][P_SPD]);
-            if (i == 0) {
-                // printf("%.1f,%.1f,%.1f\r\n",
-                //     (double)get_pos()[0], (double)get_vel()[0],
-                //     (double)b.fb[0][P_SPD]);
-            }
             } else {
                 pid_freeze(&b.pid[i][P_SPD]);
             }
@@ -218,6 +219,13 @@ void bal_sync_params(void) {
     TUNE(&b.pid[1][3], PID_BAL_POS_R_KP, PID_BAL_POS_R_KI, PID_BAL_POS_R_KD, PID_BAL_POS_R_PERIOD);
     #undef TUNE
 
+    /* 速度环 I 限幅 — 上位机可调, 默认 0=不限 */
+    {
+        float lim = gcs_param[PID_BAL_SPEED_I_LIMIT];
+        pid_set_i_limit(&b.pid[0][P_SPD], lim);
+        pid_set_i_limit(&b.pid[1][P_SPD], lim);
+    }
+
     float fs[4] = {1000.f/gcs_param[PID_BAL_GYRO_PERIOD], 1000.f/gcs_param[PID_BAL_SPEED_PERIOD],
                    1000.f/gcs_param[PID_BAL_POS_P_PERIOD], 1000.f/gcs_param[PID_BAL_ANGLE_PERIOD]};
     float fc[8] = {gcs_param[PID_BAL_GYRO_BW2_FC],  gcs_param[PID_BAL_GYRO_D_ERR_BW2_FC], gcs_param[PID_BAL_ANGLE_D_BW2_FC],
@@ -278,6 +286,10 @@ void bal_get_dbg(bal_dbg_t *d) {
     d->pos_fb    = b.fb[1][P_POS];
     d->spd_ref   = b.ref[1][P_SPD];
     d->spd_fb    = b.fb[1][P_SPD];
+    d->spd_p     = b.pid[1][P_SPD].p_out;
+    d->spd_i     = b.pid[1][P_SPD].i_out;
+    d->spd_d     = b.pid[1][P_SPD].d_out;
+    d->spd_raw   = b.raw_vel[1];
     d->angle_ref = b.ref[1][P_ANG];
     d->angle_fb  = b.fb[1][P_ANG];
     d->rate_ref  = b.ref[1][P_RATE];

@@ -49,6 +49,10 @@ void tasks_init(void) {
     test_init();
 
     state_set_flag(0);
+
+    /* GCS 参数默认值 — 上位机未下发时使用 (与 params.ts 对齐) */
+    gcs_param[PID_BAL_SPEED_I_LIMIT] = 3.0f;
+
     gcs_param_dirty = 1;
 
     pit_ms_init(PIT_CH0, 1);   /* 1kHz: 姿态 + yaw + bearing */
@@ -88,7 +92,7 @@ void task_vert(void) {
  * ═══════════════════════════════════════════════════════ */
 
 void task_control(void) {
-    /* 非速度阶跃测试直驱电机 → 跳过混控; 速度阶跃走正常控制链 */
+    /* 非速度梯形波测试直驱电机 → 跳过混控; 速度梯形波走正常控制链 */
     if (test_active() && !test_is_spd_step()) return;
     mix_loop(&g_imu);
 }
@@ -99,7 +103,7 @@ void task_control(void) {
  * 三种运行模式, 由 RC 开关 + 测试状态决定:
  *   [正常飞行]  RC=开, 测试=无  → RC 指令经 bal_set 路由到最外层使能环
  *   [纯角度遥控] RC=开, 测试=无  → 上位机关 POS/SPD 环, RC 直写角度参考
- *   [速度阶跃]   RC=关, 测试=SPD → 测试注入速度参考, RC 不干扰
+ *   [速度梯形波]  RC=关, 测试=SPD → 测试注入梯形速度参考, RC 不干扰
  *
  * 环使能 (gcs_loop_enable) 全程由上位机 CMD_LOOP_ENABLE 控制,
  * 测试模块不越权修改.
@@ -112,7 +116,7 @@ void task_aux(void) {
      *  1. 解锁/上锁
      * ═══════════════════════════════════════════════════ */
     if (cmd.armed && !armed) {
-        if (!test_is_spd_step()) test_stop();  /* 速度阶跃允许跨解锁存活 */
+        if (!test_is_spd_step()) test_stop();  /* 速度梯形波允许跨解锁存活 */
         vert_estimator_reset();
         state_set_flag(1);
     }
@@ -134,7 +138,7 @@ void task_aux(void) {
 
     /* ═══════════════════════════════════════════════════
      *  3. 测试调度
-     *     速度阶跃测试: tick + 不阻断 (走正常控制链 + 注入参考)
+     *     速度梯形波测试: tick + 不阻断 (走正常控制链 + 注入参考)
      *     其他测试: tick + 阻断 (直驱电机/只读传感器)
      * ═══════════════════════════════════════════════════ */
     if (test_active()) {
@@ -159,16 +163,15 @@ void task_aux(void) {
      * ═══════════════════════════════════════════════════ */
     tof_poll_req = 1;
 
-    /* 调试: POS→SPD→ANG→RATE 目标/反馈 */
+    /* 调试: 速度环 SPD→ANG→RATE 全链路 */
     {
         bal_dbg_t d; bal_get_dbg(&d);
-        drone_world_state_t s = *ab_vel_get();
-        // printf("%f,%f,%f,%f\r\n", s.body_vf, s.body_vl, s.body_fwd, s.body_left);
-        printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\r\n",
-               (double)d.pos_ref, (double)d.pos_fb,     /* 位置 cm */
-               (double)d.spd_ref, (double)d.spd_fb,     /* 速度 cm/s */
-               (double)d.angle_ref, (double)d.angle_fb, /* 角度 ° */
-               (double)d.rate_ref, (double)d.gyro_p);   /* 角速度 °/s */
+        printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\r\n",
+               (double)d.spd_ref,  (double)d.spd_fb,
+               (double)d.spd_p,    (double)d.spd_i,   (double)d.spd_d,
+               (double)d.spd_raw,
+               (double)d.angle_ref,(double)d.angle_fb,
+               (double)d.rate_ref, (double)d.gyro_p);
     }
 }
 

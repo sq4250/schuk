@@ -11,7 +11,7 @@ void test_stop(void);          /* 中止当前测试 */
 bool test_active(void);        /* 测试进行中? */
 void test_tick(void);          /* 1kHz 调用 */
 
-/* AB 阶跃测试: 合成位置信号 */
+/* AB 梯形波测试: 合成速度信号 */
 bool  test_is_spd_step(void);
 float test_ab_fwd(void);
 float test_ab_left(void);

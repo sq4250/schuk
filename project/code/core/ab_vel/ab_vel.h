@@ -9,5 +9,6 @@
  * ═══════════════════════════════════════════════════════ */
 
 void ab_vel_init(void);
+void ab_vel_tick(void);    /* 1kHz 超时计数, bearing_update 调用 */
 void ab_vel_update(float body_fwd, float body_left);
 const drone_world_state_t *ab_vel_get(void);
