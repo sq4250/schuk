@@ -70,12 +70,10 @@ const drone_world_state_t *ab_vel_get(void)
     static drone_world_state_t d;
     memset(&d, 0, sizeof(d));
 
-    /* 超时: 目标丢失 → 速度归零, 位置保持最后值 */
-    uint8 stale = (s_tick > AB_VEL_TIMEOUT_MS) ? 1 : 0;
-
+    /* 超时不再归零: 视觉丢帧时保持上次速度估计 */
     d.body_fwd  = s_pos_f;
     d.body_left = s_pos_l;
-    d.body_vf   = stale ? 0.0f : s_vel_f;
-    d.body_vl   = stale ? 0.0f : s_vel_l;
+    d.body_vf   = s_vel_f;
+    d.body_vl   = s_vel_l;
     return &d;
 }

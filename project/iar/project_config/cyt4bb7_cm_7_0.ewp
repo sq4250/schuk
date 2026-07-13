@@ -1346,6 +1346,15 @@
                 </file>
             </group>
             <group>
+                <name>trajectory</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\trajectory\trajectory.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\trajectory\trajectory.h</name>
+                </file>
+            </group>
+            <group>
                 <name>yaw_estimator</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\yaw_estimator\yaw_estimator.c</name>

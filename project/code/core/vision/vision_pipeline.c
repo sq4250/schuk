@@ -17,11 +17,14 @@ void vision_pipeline_init(void) {
 
 bool vision_pipeline_run(void) {
     if (!mt9v03x_finish_flag) return false;
-    // tft180_displayimage03x((const uint8 *)mt9v03x_image, 160, 128);
+    __disable_irq();
     /* 检测 */
     image_binary((uint8 *)mt9v03x_image, IMG_W, IMG_H, BINARY_THRESHOLD);
+    // tft180_displayimage03x((const uint8 *)mt9v03x_image, 160, 128);
     detect_result_t det = image_detect(mt9v03x_image);
-
+    mt9v03x_finish_flag = 0;
+    __enable_irq();
+    
     /* 打包 → 共享内存 */
     vision_share_t vs;
     vs.v_found      = det.v_found;
@@ -39,6 +42,6 @@ bool vision_pipeline_run(void) {
 
     vision_share_write(&vs);
     
-    mt9v03x_finish_flag = 0;
+    
     return true;
 }

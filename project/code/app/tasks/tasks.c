@@ -12,6 +12,7 @@
 #include "hal/uart/hal_uart.h"
 #include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
+#include "core/trajectory/trajectory.h"
 #include "core/perception/perception.h"
 #include "core/yaw_estimator/yaw_estimator.h"
 #include "app/controller/mixer.h"
@@ -45,6 +46,7 @@ void tasks_init(void) {
     car_init();
     gcs_init();
     ab_vel_init();
+    traj_init();
     mix_init();
     test_init();
 
@@ -134,10 +136,47 @@ void task_aux(void) {
         hgt_sync_params();
         hal_imu_sync();
         perception_sync();
+
+        /* 轨迹规划器参数同步 */
+        traj_set_v_max(gcs_param[PID_TRAJ_V_MAX]);
+        traj_set_accel(gcs_param[PID_TRAJ_A_MAX]);
     }
 
     /* ═══════════════════════════════════════════════════
-     *  3. 测试调度
+     *  3. 轨迹规划器 — 梯形速度剖面 (纯开环)
+     *     patrol ON 瞬间锁车当前位置为原点.
+     *     目标 = 原点 + GCS 偏移量.
+     *     规划从原点到目标的梯形速度剖面, 下发车.
+     * ═══════════════════════════════════════════════════ */
+    {
+        static float  origin_n, origin_w;
+        static uint8  was_patrol;
+
+        if (cmd.patrol) {
+            car_state_t car = car_get();
+
+            /* patrol OFF→ON: 锁当前车位置为原点 */
+            if (!was_patrol) {
+                origin_n = car.world_x;
+                origin_w = car.world_y;
+            }
+
+            float tgt_n = origin_n + gcs_param[PID_TRAJ_TARGET_N];
+            float tgt_w = origin_w + gcs_param[PID_TRAJ_TARGET_W];
+
+            if (!was_patrol) {
+                traj_set_target(origin_n, origin_w, tgt_n, tgt_w);
+            }
+
+            float vn, vw;
+            traj_update(0.02f, &vn, &vw);
+            car_send_cmd_vel(vn, vw);
+        }
+        was_patrol = cmd.patrol;
+    }
+
+    /* ═══════════════════════════════════════════════════
+     *  4. 测试调度
      *     速度梯形波测试: tick + 不阻断 (走正常控制链 + 注入参考)
      *     其他测试: tick + 阻断 (直驱电机/只读传感器)
      * ═══════════════════════════════════════════════════ */
@@ -147,7 +186,7 @@ void task_aux(void) {
     }
 
     /* ═══════════════════════════════════════════════════
-     *  4. 遥控目标 (仅 RC 开关打开时生效)
+     *  5. 遥控目标 (仅 RC 开关打开时生效)
      *     bal_set 路由: 速度环开→写速度参考, 关→写角度参考.
      *     位置环不受遥控影响, 自动定点悬停 (ref=0).
      *     测试期间上位机关 RC 开关, 避免与 test→bal_set_spd 冲突.
@@ -159,19 +198,14 @@ void task_aux(void) {
     }
 
     /* ═══════════════════════════════════════════════════
-     *  5. TOF 轮询 + 调试打印
+     *  6. TOF 轮询 + 调试打印
      * ═══════════════════════════════════════════════════ */
     tof_poll_req = 1;
 
-    /* 调试: 速度环 SPD→ANG→RATE 全链路 */
+    /* 调试: ab_vel 滤波器速度 (pitch轴) */
     {
-        bal_dbg_t d; bal_get_dbg(&d);
-        printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\r\n",
-               (double)d.spd_ref,  (double)d.spd_fb,
-               (double)d.spd_p,    (double)d.spd_i,   (double)d.spd_d,
-               (double)d.spd_raw,
-               (double)d.angle_ref,(double)d.angle_fb,
-               (double)d.rate_ref, (double)d.gyro_p);
+        const drone_world_state_t *ab = ab_vel_get();
+        printf("%.1f\r\n", (double)(-ab->body_vf));
     }
 }
 

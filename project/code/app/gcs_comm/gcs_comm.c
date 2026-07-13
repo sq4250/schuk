@@ -64,7 +64,7 @@ static const float s_default[GCS_PARAM_COUNT] = {
     /* 54 */ 0.15f,                                    /* HOVER_DUTY */
     /* 55-57 */ 0.0f, 0.0f, 0.0f,                      /* IMU_MOUNT */
     /* 58-59 */ 0.5f, 0.02f,                           /* YAW_P, BEARING_FILT_ALPHA */
-    /* 60 */   TARGET_HEIGHT,
+    /* 60 */   100.0f,  /* PID_TARGET_HEIGHT: 默认100cm, 与 config.h 对齐 */
     /* 61-63 */ 250.0f, 0.06f, 0.2f,                     /* TD_R, TD_H0, TD_EMA */
     /* 64-65 */ CAM_A_ALPHA_DEG,
 #ifdef CAM_B_ALPHA_DEG
@@ -76,6 +76,14 @@ static const float s_default[GCS_PARAM_COUNT] = {
     30.0f,   /* PID_BAL_POS_SPD_LIMIT:  位置环最大速度输出 30cm/s */
     30.0f,   /* PID_BAL_ANG_RATE_LIMIT: 角度环最大角速度输出 30°/s */
     1.0f,    /* PID_BAL_RATE_DUTY_LIMIT: 角速度环最大占空比 100% */
+    /* 69: 速度环 I 限幅 */
+    3.0f,    /* PID_BAL_SPEED_I_LIMIT:  速度环积分钳位 3° */
+    /* 70-74: 轨迹规划 */
+    TRAJ_V_MAX,   /* PID_TRAJ_V_MAX:     最大速度 cm/s */
+    TRAJ_A_MAX,   /* PID_TRAJ_A_MAX:     加速度 cm/s² */
+    0.0f,         /* PID_TRAJ_TARGET_N:  目标北 cm */
+    0.0f,         /* PID_TRAJ_TARGET_W:  目标西 cm */
+    1.0f,         /* PID_TRAJ_KFF:       速度前馈系数 */
 };
 
 /* ── 内部状态 ── */

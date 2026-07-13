@@ -28,6 +28,11 @@ enum {
                            PID_BAL_ANG_RATE_LIMIT,   /* 角度→角速度 (°/s), 0=不限 */
                            PID_BAL_RATE_DUTY_LIMIT,  /* 角速度→占空比 (0~1), 0=不限 */
                            PID_BAL_SPEED_I_LIMIT,    /* 速度环 I 项限幅 (°), 0=不限 */
+    /* 轨迹规划 5 */       PID_TRAJ_V_MAX,           /* 最大速度 (cm/s) */
+                           PID_TRAJ_A_MAX,           /* 加速度 (cm/s²) */
+                           PID_TRAJ_TARGET_N,        /* 目标北 (cm, world NWU) */
+                           PID_TRAJ_TARGET_W,        /* 目标西 (cm, world NWU) */
+                           PID_TRAJ_KFF,             /* 速度前馈系数 (0~2) */
     GCS_PARAM_COUNT
 };
 

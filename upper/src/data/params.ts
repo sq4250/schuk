@@ -113,7 +113,7 @@ export const paramGroups: ParamGroup[] = [
     { id:59, key:"BEARING_FILT_ALPHA",    label:"偏置 EMA 系数",    value:0.02,  unit:"",          desc:"摄像头 yaw 观测 EMA" },
   ]},
   { id: "target", icon: "\u{1F4D0}", title: "目标高度", subtitle: "高度环设定值", params: [
-    { id:60, key:"TARGET_HEIGHT", label:"目标高度", value:100, unit:"cm", desc:"高度环目标值", step:5 },
+    { id:60, key:"TARGET_HEIGHT", label:"目标高度", value:100, unit:"cm", desc:"高度环目标值 / 投影基准高度", step:5 },
   ]},
   { id: "td-vel", icon: "\u{1F4E1}", title: "TD 速度估计", subtitle: "fhan 跟踪微分器", params: [
     { id:61, key:"TD_R",     label:"最大加速度 r",  value:250,  unit:"cm/s²", desc:"加速度上限 (越大越快)", step:10 },
@@ -123,6 +123,13 @@ export const paramGroups: ParamGroup[] = [
   { id: "cam-mount", icon: "\u{1F4F7}", title: "相机安装", subtitle: "光轴角度校准", params: [
     { id:64, key:"CAM_A_ALPHA", label:"Cam A α角", value:135, unit:"°", desc:"bodyZ→光轴角度", step:1 },
     { id:65, key:"CAM_B_ALPHA", label:"Cam B α角", value:135, unit:"°", desc:"bodyZ→光轴角度", step:1 },
+  ]},
+  { id: "traj", icon: "\u{1F698}", title: "轨迹规划", subtitle: "patrol 按钮启动 → 飞机速度环前馈 + 车指令", params: [
+    { id:70, key:"TRAJ_V_MAX",    label:"最大速度",        value:30,   unit:"cm/s",  desc:"匀速段速度", step:5 },
+    { id:71, key:"TRAJ_A_MAX",    label:"加速度",          value:30,   unit:"cm/s²", desc:"加减速大小", step:5 },
+    { id:72, key:"TRAJ_TARGET_N", label:"偏移 北",         value:50,   unit:"cm",    desc:"相对原点的北向偏移", step:10 },
+    { id:73, key:"TRAJ_TARGET_W", label:"偏移 西",         value:0,    unit:"cm",    desc:"相对原点的西向偏移", step:10 },
+    { id:74, key:"TRAJ_KFF",      label:"前馈系数 Kff",    value:1.0,  unit:"",      desc:"乘在规划速度上, 喂入飞机速度环", step:0.1 },
   ]},
 ];
 
