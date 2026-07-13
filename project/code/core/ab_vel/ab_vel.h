@@ -9,5 +9,5 @@
  * ═══════════════════════════════════════════════════════ */
 
 void ab_vel_init(void);
-void ab_vel_update(float body_fwd, float body_left, uint8 has_obs, float dt);
+void ab_vel_update(float body_fwd, float body_left);
 const drone_world_state_t *ab_vel_get(void);

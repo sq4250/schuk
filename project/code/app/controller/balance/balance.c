@@ -12,29 +12,41 @@ typedef struct {
     pid_t  pid[2][N_LOOP];   /* [P/R][rate/ang/spd/pos] */
     float  ref[2][N_LOOP], fb[2][N_LOOP];
     float  out[2];           /* pitch, roll */
-    filter_bw2_t bw2[2][7];  /* rate, drate, ang_d, spd, dspd, pos_d, pos per axis */
+    filter_bw2_t bw2[2][8];  /* rate, drate, ang_d, spd, dspd, pos_d, pos, ang_ref */
 } bal_t;
 
 static bal_t b;
 
 void bal_init(void) {
-    static const pid_param_t p[N_LOOP] = {
+    static const pid_param_t p_pitch[N_LOOP] = {
         {BAL_GYRO_PID_KP,BAL_GYRO_PID_KI,BAL_GYRO_PID_KD,BAL_GYRO_PERIOD},
         {BAL_ANGLE_PID_KP,BAL_ANGLE_PID_KI,BAL_ANGLE_PID_KD,BAL_ANGLE_PERIOD},
         {BAL_SPEED_PID_KP,BAL_SPEED_PID_KI,BAL_SPEED_PID_KD,BAL_SPEED_PERIOD},
-        {BAL_POS_PID_KP,BAL_POS_PID_KI,BAL_POS_PID_KD,BAL_POS_PERIOD},
+        {BAL_POS_P_KP,BAL_POS_P_KI,BAL_POS_P_KD,BAL_POS_P_PERIOD},
     };
-    for (int i = 0; i < 2; i++)
-        for (int j = 0; j < N_LOOP; j++)
-            pid_init(&b.pid[i][j], &p[j]);
+    static const pid_param_t p_roll[N_LOOP] = {
+        {BAL_GYRO_PID_KP,BAL_GYRO_PID_KI,BAL_GYRO_PID_KD,BAL_GYRO_PERIOD},
+        {BAL_ANGLE_PID_KP,BAL_ANGLE_PID_KI,BAL_ANGLE_PID_KD,BAL_ANGLE_PERIOD},
+        {BAL_SPEED_PID_KP,BAL_SPEED_PID_KI,BAL_SPEED_PID_KD,BAL_SPEED_PERIOD},
+        {BAL_POS_R_KP,BAL_POS_R_KI,BAL_POS_R_KD,BAL_POS_R_PERIOD},
+    };
+    pid_init(&b.pid[0][P_RATE], &p_pitch[P_RATE]);
+    pid_init(&b.pid[0][P_ANG],  &p_pitch[P_ANG]);
+    pid_init(&b.pid[0][P_SPD],  &p_pitch[P_SPD]);
+    pid_init(&b.pid[0][P_POS],  &p_pitch[P_POS]);
+    pid_init(&b.pid[1][P_RATE], &p_roll[P_RATE]);
+    pid_init(&b.pid[1][P_ANG],  &p_roll[P_ANG]);
+    pid_init(&b.pid[1][P_SPD],  &p_roll[P_SPD]);
+    pid_init(&b.pid[1][P_POS],  &p_roll[P_POS]);
 
-    float fs[3] = {1000.f/BAL_GYRO_PERIOD, 1000.f/BAL_SPEED_PERIOD, 1000.f/BAL_POS_PERIOD};
-    float fc[7] = {BAL_GYRO_BW2_FC, BAL_GYRO_D_ERR_BW2_FC, BAL_ANGLE_D_BW2_FC,
+    float fs[4] = {1000.f/BAL_GYRO_PERIOD, 1000.f/BAL_SPEED_PERIOD,
+                   1000.f/BAL_POS_P_PERIOD, 1000.f/BAL_ANGLE_PERIOD};
+    float fc[8] = {BAL_GYRO_BW2_FC, BAL_GYRO_D_ERR_BW2_FC, BAL_ANGLE_D_BW2_FC,
                    BAL_SPEED_BW2_FC, BAL_SPEED_D_ERR_BW2_FC,
-                   BAL_POS_D_BW2_FC, BAL_POS_BW2_FC};
-    float f[7] = {fs[0],fs[0],fs[0], fs[1],fs[1], fs[2], fs[2]}; /* FS per filter */
+                   BAL_POS_P_D_BW2_FC, BAL_POS_P_BW2_FC, BAL_ANG_REF_BW2_FC};
+    float f[8]  = {fs[0],fs[0],fs[0], fs[1],fs[1], fs[2],fs[2], fs[3]};
     for (int i = 0; i < 2; i++)
-        for (int j = 0; j < 7; j++)
+        for (int j = 0; j < 8; j++)
             bw2_init(&b.bw2[i][j], f[j], fc[j]);
 }
 
@@ -47,7 +59,7 @@ void bal_reset(void) {
     b.out[0] = b.out[1] = 0.f;
     /* 只清滤波状态，不动系数 */
     for (int i = 0; i < 2; i++)
-        for (int j = 0; j < 7; j++) {
+        for (int j = 0; j < 8; j++) {
             b.bw2[i][j].x1 = 0.f; b.bw2[i][j].x2 = 0.f;
             b.bw2[i][j].y1 = 0.f; b.bw2[i][j].y2 = 0.f;
         }
@@ -56,7 +68,8 @@ void bal_reset(void) {
 static inline const float *get_pos(void) {
     static float p[2];
     const drone_world_state_t *ab = ab_vel_get();
-    p[0] = -ab->body_fwd; p[1] = ab->body_left;
+    p[0] = -ab->body_fwd;   /* α-β 已平滑 */
+    p[1] = ab->body_left;
     return p;
 }
 static inline const float *get_vel(void) {
@@ -74,13 +87,29 @@ void bal_loop(const imu_data_t *imu) {
         /* pos */
         if (++tick[i][P_POS] >= b.pid[i][P_POS].param.period || !b.pid[i][P_POS].param.period) {
             tick[i][P_POS] = 0;
-            if (gcs_loop_enable & LOOP_BAL_POS) {
+            uint16 pos_en = (i == 0) ? LOOP_BAL_POS_PITCH : LOOP_BAL_POS_ROLL;
+            if (gcs_loop_enable & pos_en) {
             const float *wp = get_pos();
             b.fb[i][P_POS] = bw2_calc(&b.bw2[i][6], wp[i]);
             float err = b.ref[i][P_POS] - b.fb[i][P_POS];
             float raw = err - b.pid[i][P_POS].last_error;
-            b.ref[i][P_SPD] = pid_run(&b.pid[i][P_POS], err,
-                                      bw2_calc(&b.bw2[i][5], raw));
+            float out = pid_run(&b.pid[i][P_POS], err,
+                               bw2_calc(&b.bw2[i][5], raw));
+            if (gcs_loop_enable & LOOP_BAL_SPD) {
+                /* POS → SPD, 限幅 */
+                float lim = gcs_param[PID_BAL_POS_SPD_LIMIT];
+                if (lim > 0.f) {
+                    if (out >  lim) out =  lim;
+                    if (out < -lim) out = -lim;
+                }
+                b.ref[i][P_SPD] = out;
+            } else {
+                /* 速度环关 → POS 直连 ANG */
+                float lim = gcs_param[PID_BAL_SPEED_LIMIT];
+                if (out >  lim) out =  lim;
+                if (out < -lim) out = -lim;
+                b.ref[i][P_ANG] = out;
+            }
             } else {
                 pid_freeze(&b.pid[i][P_POS]);
             }
@@ -120,10 +149,26 @@ void bal_loop(const imu_data_t *imu) {
             tick[i][P_ANG] = 0;
             if (gcs_loop_enable & LOOP_BAL_ANG) {
             b.fb[i][P_ANG] = ang[i];
-            float err = b.ref[i][P_ANG] - b.fb[i][P_ANG];
+            float ang_ref = bw2_calc(&b.bw2[i][7], b.ref[i][P_ANG]);  /* 滤角度参考 */
+            float err = ang_ref - b.fb[i][P_ANG];
             float raw = err - b.pid[i][P_ANG].last_error;
             b.ref[i][P_RATE] = pid_run(&b.pid[i][P_ANG], err,
                                        bw2_calc(&b.bw2[i][2], raw));
+            /* ANG → RATE 限幅 */
+            {
+                float lim = gcs_param[PID_BAL_ANG_RATE_LIMIT];
+                float u = b.ref[i][P_RATE];
+                if (lim > 0.f) {
+                    if (u >  lim) u =  lim;
+                    if (u < -lim) u = -lim;
+                }
+                if (u != b.ref[i][P_RATE]) {
+                    b.ref[i][P_RATE] = u;
+                    pid_freeze(&b.pid[i][P_ANG]);
+                } else {
+                    pid_thaw(&b.pid[i][P_ANG]);
+                }
+            }
             } else {
                 pid_freeze(&b.pid[i][P_ANG]);
                 b.ref[i][P_RATE] = 0.f;
@@ -137,6 +182,14 @@ void bal_loop(const imu_data_t *imu) {
             float raw = err - b.pid[i][P_RATE].last_error;
             b.out[i] = pid_run(&b.pid[i][P_RATE], err,
                                bw2_calc(&b.bw2[i][1], raw));
+            /* RATE → 占空比限幅 */
+            {
+                float lim = gcs_param[PID_BAL_RATE_DUTY_LIMIT];
+                if (lim > 0.f) {
+                    if (b.out[i] >  lim) b.out[i] =  lim;
+                    if (b.out[i] < -lim) b.out[i] = -lim;
+                }
+            }
             } else {
                 pid_freeze(&b.pid[i][P_RATE]);
                 b.out[i] = 0.f;
@@ -155,21 +208,25 @@ void bal_sync_params(void) {
         (pid)->param.period = (int32)gcs_param[per_id];      \
     } while(0)
 
-    for (int i = 0; i < 2; i++) {
-        TUNE(&b.pid[i][0], PID_BAL_GYRO_KP,  PID_BAL_GYRO_KI,  PID_BAL_GYRO_KD,  PID_BAL_GYRO_PERIOD);
-        TUNE(&b.pid[i][1], PID_BAL_ANGLE_KP, PID_BAL_ANGLE_KI, PID_BAL_ANGLE_KD, PID_BAL_ANGLE_PERIOD);
-        TUNE(&b.pid[i][2], PID_BAL_SPEED_KP, PID_BAL_SPEED_KI, PID_BAL_SPEED_KD, PID_BAL_SPEED_PERIOD);
-        TUNE(&b.pid[i][3], PID_BAL_POS_KP,   PID_BAL_POS_KI,   PID_BAL_POS_KD,   PID_BAL_POS_PERIOD);
-    }
+    TUNE(&b.pid[0][0], PID_BAL_GYRO_KP,  PID_BAL_GYRO_KI,  PID_BAL_GYRO_KD,  PID_BAL_GYRO_PERIOD);
+    TUNE(&b.pid[0][1], PID_BAL_ANGLE_KP, PID_BAL_ANGLE_KI, PID_BAL_ANGLE_KD, PID_BAL_ANGLE_PERIOD);
+    TUNE(&b.pid[0][2], PID_BAL_SPEED_KP, PID_BAL_SPEED_KI, PID_BAL_SPEED_KD, PID_BAL_SPEED_PERIOD);
+    TUNE(&b.pid[0][3], PID_BAL_POS_P_KP, PID_BAL_POS_P_KI, PID_BAL_POS_P_KD, PID_BAL_POS_P_PERIOD);
+    TUNE(&b.pid[1][0], PID_BAL_GYRO_KP,  PID_BAL_GYRO_KI,  PID_BAL_GYRO_KD,  PID_BAL_GYRO_PERIOD);
+    TUNE(&b.pid[1][1], PID_BAL_ANGLE_KP, PID_BAL_ANGLE_KI, PID_BAL_ANGLE_KD, PID_BAL_ANGLE_PERIOD);
+    TUNE(&b.pid[1][2], PID_BAL_SPEED_KP, PID_BAL_SPEED_KI, PID_BAL_SPEED_KD, PID_BAL_SPEED_PERIOD);
+    TUNE(&b.pid[1][3], PID_BAL_POS_R_KP, PID_BAL_POS_R_KI, PID_BAL_POS_R_KD, PID_BAL_POS_R_PERIOD);
     #undef TUNE
 
-    float fs[3] = {1000.f/gcs_param[PID_BAL_GYRO_PERIOD], 1000.f/gcs_param[PID_BAL_SPEED_PERIOD], 1000.f/gcs_param[PID_BAL_POS_PERIOD]};
-    float fc[7] = {gcs_param[PID_BAL_GYRO_BW2_FC],  gcs_param[PID_BAL_GYRO_D_ERR_BW2_FC], gcs_param[PID_BAL_ANGLE_D_BW2_FC],
+    float fs[4] = {1000.f/gcs_param[PID_BAL_GYRO_PERIOD], 1000.f/gcs_param[PID_BAL_SPEED_PERIOD],
+                   1000.f/gcs_param[PID_BAL_POS_P_PERIOD], 1000.f/gcs_param[PID_BAL_ANGLE_PERIOD]};
+    float fc[8] = {gcs_param[PID_BAL_GYRO_BW2_FC],  gcs_param[PID_BAL_GYRO_D_ERR_BW2_FC], gcs_param[PID_BAL_ANGLE_D_BW2_FC],
                    gcs_param[PID_BAL_SPEED_BW2_FC],  gcs_param[PID_BAL_SPEED_D_ERR_BW2_FC],
-                   gcs_param[PID_BAL_POS_D_BW2_FC],  gcs_param[PID_BAL_POS_BW2_FC]};
-    float f[7] = {fs[0],fs[0],fs[0], fs[1],fs[1], fs[2], fs[2]};
+                   gcs_param[PID_BAL_POS_P_D_BW2_FC],gcs_param[PID_BAL_POS_P_BW2_FC],
+                   gcs_param[PID_BAL_ANG_REF_BW2_FC]};
+    float f[8] = {fs[0],fs[0],fs[0], fs[1],fs[1], fs[2],fs[2], fs[3]};
     for (int i = 0; i < 2; i++)
-        for (int j = 0; j < 7; j++)
+        for (int j = 0; j < 8; j++)
             bw2_init(&b.bw2[i][j], f[j], fc[j]);
 }
 
@@ -192,8 +249,13 @@ void bal_set(float pitch_deg, float roll_deg) {
 }
 
 void bal_set_spd(float fwd_spd, float left_spd) {
-    b.ref[0][P_SPD] = fwd_spd;   /* pitch→fwd (注意 fwd=负pitch) */
+    b.ref[0][P_SPD] = fwd_spd;
     b.ref[1][P_SPD] = left_spd;
+}
+
+void bal_set_pos(float fwd_cm, float left_cm) {
+    b.ref[0][P_POS] = fwd_cm;
+    b.ref[1][P_POS] = left_cm;
 }
 
 void bal_freeze(void) {
@@ -208,18 +270,18 @@ void bal_thaw(void) {
 }
 
 void bal_get_dbg(bal_dbg_t *d) {
-    d->rate_kp  = b.pid[0][P_RATE].param.kp;
-    d->rate_ki  = b.pid[0][P_RATE].param.ki;
-    d->rate_kd  = b.pid[0][P_RATE].param.kd;
-    d->angle_kp = b.pid[0][P_ANG].param.kp;
-    d->angle_ref = b.ref[0][P_ANG];
-    d->angle_fb  = b.fb[0][P_ANG];
-    d->rate_ref  = b.ref[0][P_RATE];
-    d->gyro_p  = b.fb[0][P_RATE];
-    d->gyro_r  = b.fb[1][P_RATE];
-    d->spd_ref = b.ref[0][P_SPD];
-    d->spd_fb  = b.fb[0][P_SPD];
-    d->out_p   = b.out[0];
-    d->out_r   = b.out[1];
-    d->rate_out = b.out[0];
+    d->rate_kp   = b.pid[1][P_RATE].param.kp;
+    d->rate_ki   = b.pid[1][P_RATE].param.ki;
+    d->rate_kd   = b.pid[1][P_RATE].param.kd;
+    d->angle_kp  = b.pid[1][P_ANG].param.kp;
+    d->pos_ref   = b.ref[1][P_POS];
+    d->pos_fb    = b.fb[1][P_POS];
+    d->spd_ref   = b.ref[1][P_SPD];
+    d->spd_fb    = b.fb[1][P_SPD];
+    d->angle_ref = b.ref[1][P_ANG];
+    d->angle_fb  = b.fb[1][P_ANG];
+    d->rate_ref  = b.ref[1][P_RATE];
+    d->gyro_p    = b.fb[1][P_RATE];
+    d->out_p     = b.out[1];
+    d->out_r     = b.out[0];
 }

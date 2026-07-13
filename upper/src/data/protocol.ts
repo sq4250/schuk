@@ -24,44 +24,46 @@ export const CMD_TEST_STOP = 0x3B;
 const CMD_LOOP_ENABLE = 0x3C;
 const CMD_TELEM = 0x40;
 
-/** 构建环使能帧 hex: AA 55 3C 01 <mask> <xor> */
+/** 构建环使能帧 hex: AA 55 3C 02 <lo> <hi> <xor> (16b LE) */
 export function buildLoopEnableFrame(mask: number): string {
-  const len = 1;
-  const xor = CMD_LOOP_ENABLE ^ len ^ mask;
-  const frame = [H0, H1, CMD_LOOP_ENABLE, len, mask, xor & 0xFF];
+  const lo = mask & 0xFF, hi = (mask >> 8) & 0xFF;
+  const len = 2;
+  const xor = CMD_LOOP_ENABLE ^ len ^ lo ^ hi;
+  const frame = [H0, H1, CMD_LOOP_ENABLE, len, lo, hi, xor & 0xFF];
   return frame.map((b) => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
 }
 
-/** 构建环使能帧 bytes (用于 send_raw) */
 export function buildLoopEnableBytes(mask: number): number[] {
-  const len = 1;
-  const xor = CMD_LOOP_ENABLE ^ len ^ mask;
-  return [H0, H1, CMD_LOOP_ENABLE, len, mask, xor & 0xFF];
+  const lo = mask & 0xFF, hi = (mask >> 8) & 0xFF;
+  const len = 2;
+  const xor = CMD_LOOP_ENABLE ^ len ^ lo ^ hi;
+  return [H0, H1, CMD_LOOP_ENABLE, len, lo, hi, xor & 0xFF];
 }
 
-/** 环位掩码定义 (与 MCU gcs_comm.h 同步) */
-export const LOOP_BAL_RATE = 0x01;
-export const LOOP_BAL_ANG  = 0x02;
-export const LOOP_BAL_SPD  = 0x04;
-export const LOOP_BAL_POS  = 0x08;
-export const LOOP_HGT_HGT  = 0x10;
-export const LOOP_HGT_VEL  = 0x20;
-export const LOOP_TRN_ANG  = 0x40;
-export const LOOP_TRN_RATE = 0x80;
+/** 环位掩码定义 (与 MCU gcs_comm.h 同步, 16b) */
+export const LOOP_BAL_RATE      = 0x0001;
+export const LOOP_BAL_ANG       = 0x0002;
+export const LOOP_BAL_SPD       = 0x0004;
+export const LOOP_BAL_POS_PITCH = 0x0008;
+export const LOOP_BAL_POS_ROLL  = 0x0010;
+export const LOOP_BAL_POS       = LOOP_BAL_POS_PITCH | LOOP_BAL_POS_ROLL;
+export const LOOP_HGT_HGT       = 0x0020;
+export const LOOP_HGT_VEL       = 0x0040;
+export const LOOP_TRN_ANG       = 0x0080;
+export const LOOP_TRN_RATE      = 0x0100;
 
 /** 环定义列表 (UI 渲染用) */
-export interface LoopDef {
-  mask: number; group: string; label: string;
-}
+export interface LoopDef { mask: number; group: string; label: string; }
 export const LOOP_DEFS: LoopDef[] = [
-  { mask: LOOP_BAL_RATE, group: "平衡", label: "角速度环" },
-  { mask: LOOP_BAL_ANG,  group: "平衡", label: "角度环" },
-  { mask: LOOP_BAL_SPD,  group: "平衡", label: "速度环" },
-  { mask: LOOP_BAL_POS,  group: "平衡", label: "位置环" },
-  { mask: LOOP_HGT_HGT,  group: "高度", label: "高度环" },
-  { mask: LOOP_HGT_VEL,  group: "高度", label: "速度环" },
-  { mask: LOOP_TRN_ANG,  group: "转向", label: "角度环" },
-  { mask: LOOP_TRN_RATE, group: "转向", label: "角速度环" },
+  { mask: LOOP_BAL_RATE,      group: "平衡", label: "角速度环" },
+  { mask: LOOP_BAL_ANG,       group: "平衡", label: "角度环" },
+  { mask: LOOP_BAL_SPD,       group: "平衡", label: "速度环" },
+  { mask: LOOP_BAL_POS_PITCH, group: "平衡", label: "位置环P" },
+  { mask: LOOP_BAL_POS_ROLL,  group: "平衡", label: "位置环R" },
+  { mask: LOOP_HGT_HGT,       group: "高度", label: "高度环" },
+  { mask: LOOP_HGT_VEL,       group: "高度", label: "速度环" },
+  { mask: LOOP_TRN_ANG,       group: "转向", label: "角度环" },
+  { mask: LOOP_TRN_RATE,      group: "转向", label: "角速度环" },
 ];
 
 export function buildAttCmdBytes(roll: number, pitch: number, yawRate: number, throttle: number): number[] {

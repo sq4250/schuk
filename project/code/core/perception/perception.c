@@ -5,7 +5,7 @@
 #include "core/linalg/linalg.h"
 #include "core/image/projection.h"
 #include "core/attitude/attitude.h"
-#include "hal/imgb/hal_imgb.h"
+#include "hal/ipc_vision/ipc_vision.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -44,12 +44,12 @@ static void precompute_one(float th1_deg, float d1, float al_deg, float a,
 }
 
 static void precompute_all(void) {
-    float alpha_a = gcs_param[PID_CAM_A_ALPHA];
-    float alpha_b = gcs_param[PID_CAM_B_ALPHA];
-    precompute_one(CAM_A_THETA1_DEG, CAM_A_D1_CM, alpha_a,
+    precompute_one(CAM_A_THETA1_DEG, CAM_A_D1_CM, CAM_A_ALPHA_DEG,
                    CAM_A_A_CM, CAM_A_THETA2_DEG, CAM_A_D2_CM, R_c2b[0], p_cam[0]);
-    precompute_one(CAM_B_THETA1_DEG, CAM_B_D1_CM, alpha_b,
+#ifndef SINGLE_CAM
+    precompute_one(CAM_B_THETA1_DEG, CAM_B_D1_CM, CAM_B_ALPHA_DEG,
                    CAM_B_A_CM, CAM_B_THETA2_DEG, CAM_B_D2_CM, R_c2b[1], p_cam[1]);
+#endif
 }
 
 void perception_sync(void) { precompute_all(); }
@@ -63,6 +63,7 @@ static vision_pixel_t  s_raw[2];    /* 最后接收的原始像素数据 */
 static vec2f_t         s_circles[2][TRACKER_MAX_POINTS];
 static uint8           s_cir_n[2];
 static uint16          s_age[2];    /* 距上次新数据的 ticks, 超时失效 */
+static bool            s_new;       /* 本帧有新的 IPC 数据 */
 static uint16          s_tick[2], s_interval[2];
 static float           s_dbg_px[2], s_dbg_py[2], s_dbg_h;
 static volatile uint8  s_dbg_new;
@@ -71,6 +72,7 @@ static volatile uint8  s_dbg_new;
 static vision_pixel_t  s_last_v[2];
 
 void perception_init(void) {
+    vision_share_init();
     precompute_all();
 }
 
@@ -139,10 +141,34 @@ static void project_one_ch(uint8 ch, const vision_pixel_t *vis,
  *  主更新
  * ================================================================ */
 
+static uint32 s_vision_ts;  /* 去重用 */
+static uint16 s_vision_tick; /* 帧间隔计数 */
+
 void perception_update(const float q[4], float height) {
-    vision_pixel_t ra, rb;
-    bool ha = imgb_poll(IMGB_CH_A, &ra);
-    bool hb = imgb_poll(IMGB_CH_B, &rb);
+    s_new = false;
+    s_vision_tick++;
+    vision_pixel_t ra = {0}, rb = {0};
+    bool ha = false, hb = false;
+
+    vision_share_t vs;
+    if (vision_share_read(&vs, &s_vision_ts)) {
+        s_new = true;
+        s_vision_tick = 0;
+        ha = true;
+        ra.v_found      = vs.v_found;
+        ra.v_confidence = 1.0f;  /* 共享内存不带置信度, 默认 1 */
+        ra.v_center_px  = vs.v_center_px;
+        ra.v_center_py  = vs.v_center_py;
+        ra.v_dir_px     = vs.v_dir_px;
+        ra.v_dir_py     = vs.v_dir_py;
+        ra.circle_count = vs.circle_count;
+        uint16 nc = ra.circle_count;
+        if (nc > IMG_MAX_CIRCLES) nc = IMG_MAX_CIRCLES;
+        for (uint16 i = 0; i < nc; i++) {
+            ra.circles[i].x = vs.circles[i].x;
+            ra.circles[i].y = vs.circles[i].y;
+        }
+    }
 
     float h = height;
     if (h < 20.0f) h = 20.0f;
@@ -161,12 +187,14 @@ void perception_update(const float q[4], float height) {
     }
     else    { s_tick[0]++; if (++s_age[0] > 200) { s_v[0].valid = false; s_cir_n[0] = 0; } }
 
+#ifndef SINGLE_CAM
     if (hb) {
         s_interval[1] = s_tick[1]; s_tick[1] = 0; s_age[1] = 0; s_raw[1] = rb;
         project_one_ch(1, &rb, M, h);
         if (rb.v_found) { s_last_v[1] = rb; }
     }
     else    { s_tick[1]++; if (++s_age[1] > 200) { s_v[1].valid = false; s_cir_n[1] = 0; } }
+#endif
 
     if (ha) {
         s_dbg_px[0] = s_raw[0].v_center_px; s_dbg_py[0] = s_raw[0].v_center_py;

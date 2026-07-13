@@ -96,6 +96,29 @@ void filter_ab_init(volatile filter_ab_t *filter, float alpha, float beta, float
 float filter_ab_calc(volatile filter_ab_t *filter, float input);
 float filter_ab_get_vel(volatile filter_ab_t *filter);
 
+/******************************************************************************
+ * 中值滤波器 (Median Filter)
+ * 适用于去除偶发的尖峰噪声，非线性滤波器，不会引入相位延迟
+ ******************************************************************************/
+typedef struct {
+    float buffer[8];    // 内置缓冲区，最大支持 8 个点（足够处理绝大多数跳动）
+    uint8 size;         // 实际使用的窗口大小
+    uint8 index;        // 当前写入位置
+    uint8 count;        // 已写入样本数量（用于启动阶段）
+} filter_median_t;
+
+/**
+ * @brief 初始化中值滤波器
+ * @param size 实际窗口大小 (建议取 3, 5, 7)
+ */
+void filter_median_init(volatile filter_median_t *filter, uint8 size);
+
+/**
+ * @brief 中值滤波计算
+ */
+float filter_median_calc(volatile filter_median_t *filter, float input);
+
+
 /* ── 简写 ── */
 #define bw2_t    filter_bw2_t
 #define bw2_init filter_bw2_init

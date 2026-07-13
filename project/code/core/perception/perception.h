@@ -1,39 +1,47 @@
 #pragma once
 
 #include "types.h"
-#include "hal/imgb/hal_imgb.h"
 
 /* ═══════════════════════════════════════════════════════════════
  *  ground 系结果 (前-left cm, 相对飞机地面投影)
  * ═══════════════════════════════════════════════════════════════ */
 
+#define IMG_MAX_CIRCLES  8
+
+/* 像素系检测结果 (从 IPC 收到, 本地做 pixel→ray) */
 typedef struct {
-    bool  valid;              /* 本帧是否有有效数据 */
-    float confidence;         /* V 识别置信度 0~1 (透传 CYT2) */
-    float vc_fwd, vc_left;    /* V 中心 ground 位置 */
-    float dir_fwd, dir_left;  /* V 方向 ground 单位向量 (0,0=无方向) */
+    bool      v_found;
+    float     v_confidence;
+    float     v_center_px, v_center_py;
+    float     v_dir_px, v_dir_py;
+    vec2i16_t circles[IMG_MAX_CIRCLES];
+    uint16    circle_count;
+    bool      label_overflow;
+} vision_pixel_t;
+
+typedef struct {
+    bool  valid;
+    float confidence;
+    float vc_fwd, vc_left;
+    float dir_fwd, dir_left;
 } cam_v_ground_t;
+
+#define IMGB_CH_A  0
+#define IMGB_CH_B  1
 
 /* ── API ── */
 
 void perception_init(void);
 void perception_sync(void);
 
-/* 运行一次视觉处理: poll 双路, 像素→地面投影, 存结果
- *   q[4] = 姿态四元数 (用于 leveling_matrix), height = 高度 cm */
+/* q[4] = 姿态四元数, height = 高度 cm */
 void perception_update(const float q[4], float height);
 
-/* 读取各路投影结果 */
-const cam_v_ground_t *perception_v_ground(uint8 ch);   /* ch=IMGB_CH_A/B */
-
-/* circle 数据 (ground系, 相对飞机投影, 最大 TRACKER_MAX_POINTS) */
+const cam_v_ground_t *perception_v_ground(uint8 ch);
 uint8 perception_circles_ground(uint8 ch, vec2f_t *out, uint8 max_n);
-
-/* 调试: 读取最后接收的原始像素数据 */
 const vision_pixel_t *perception_raw_pixel(uint8 ch);
 
-/* 调试打印: task 层周期调用, 打印最新 V 像素坐标 + pitch */
 void perception_print_dbg(void);
 uint16 perception_frame_interval(void);
-uint16 perception_frame_interval_ch(uint8 ch);  /* ch=0(A) or 1(B), ms */
-uint8  perception_dbg_poll(float *ax, float *ay, float *bx, float *by, float *h);
+uint16 perception_frame_interval_ch(uint8 ch);
+uint8 perception_dbg_poll(float *ax, float *ay, float *bx, float *by, float *h);

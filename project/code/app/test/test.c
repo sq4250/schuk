@@ -1,7 +1,6 @@
 #include "test.h"
 #include "hal/motor/hal_motor.h"
 #include "hal/imu/hal_imu.h"
-#include "hal/imgb/hal_imgb.h"
 #include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
 #include "core/ab_vel/ab_vel.h"
@@ -16,29 +15,27 @@ static uint8  s_step;
 static uint16 s_timer;
 
 /* ── 速度环阶跃测试 ── */
-#define SPD_STEP_SIZE  10.0f   /* 速度阶跃 cm/s */
-#define SPD_STEP_HOLD  100     /* 每段持续 (task_aux 50Hz → 2s) */
-#define SPD_AXIS       0       /* 0=前向(fwd), 1=左向(left), 改这里换方向 */
+#define POS_STEP_SIZE  15.0f   /* 位置阶跃 cm */
+#define POS_STEP_HOLD  200     /* 每段持续 (task_aux 50Hz → 4s) */
+#define POS_AXIS       1       /* 0=前向(fwd), 1=左向(left) */
 
-static float s_spd_fwd, s_spd_left;
-static int   s_spd_cnt;
+static float s_pos_fwd, s_pos_left;
+static int   s_pos_cnt;
 
 void test_init(void) {
     s_type = TEST_COUNT;
     s_step = 0;
     s_timer = 0;
-    s_spd_fwd  = 0;
-    s_spd_left = 0;
-    s_spd_cnt   = 0;
+    s_pos_fwd  = 0;
+    s_pos_left = 0;
+    s_pos_cnt  = 0;
 }
 
 /*
- * 速度环阶跃测试说明:
- *   测试只负责注入速度参考 (bal_set_spd).
- *   环使能 (位置/速度) 由上位机通过 CMD_LOOP_ENABLE 配置,
- *   典型配置: 关位置环 (LOOP_BAL_POS=0), 开速度环 (LOOP_BAL_SPD=1).
- *   测试期间上位机应保持 RC 开关关闭 (CMD_RC_ENABLE=0),
- *   避免 RC 指令与测试抢速度参考.
+ * 位置环阶跃测试说明:
+ *   测试只负责注入位置参考 (bal_set_pos).
+ *   环使能: 开位置环 (LOOP_BAL_POS=1), 关速度环 (LOOP_BAL_SPD=0) → POS→ANG 直连.
+ *   测试期间上位机应保持 RC 开关关闭 (CMD_RC_ENABLE=0).
  */
 
 void test_start(uint8 type) {
@@ -47,13 +44,14 @@ void test_start(uint8 type) {
     s_type  = type;
     s_step  = 0;
     s_timer = 0;
-    s_spd_fwd  = SPD_STEP_SIZE;
-    s_spd_cnt   = 0;
+    s_pos_fwd  = (POS_AXIS == 0) ? POS_STEP_SIZE : 0;
+    s_pos_left = (POS_AXIS == 1) ? POS_STEP_SIZE : 0;
+    s_pos_cnt  = 0;
 }
 
 void test_stop(void) {
     if (s_type == TEST_SPD_STEP) {
-        bal_set_spd(0.0f, 0.0f);  /* 清零速度参考, 避免残留 */
+        bal_set_pos(0.0f, 0.0f);  /* 清零位置参考 */
     }
     s_type = TEST_COUNT;
     hal_motor_set_all(0,0,0,0);
@@ -93,30 +91,24 @@ static void att_test_tick(void) {
                  imu.gyro_x,  imu.gyro_y,  imu.gyro_z);
 }
 
-static void imgb_test_tick(void) {
-    if (s_timer++ < 20) return;   /* 20ms 发一次, 别刷屏 */
-    s_timer = 0;
-    gcs_send_imgb(imgb_online(IMGB_CH_A), imgb_online(IMGB_CH_B));
-}
-
-/* ── 速度环阶跃: +15 ↔ -15 交替, 3s/档, 方向由 SPD_AXIS 控制 ── */
-static void spd_step_tick(void) {
-    s_spd_cnt++;
-    if (s_spd_cnt >= SPD_STEP_HOLD) {
-        s_spd_cnt = 0;
-        if (SPD_AXIS == 0) {
-            s_spd_fwd = (s_spd_fwd > 0) ? -SPD_STEP_SIZE : SPD_STEP_SIZE;
+/* ── 位置环阶跃: ±20cm 交替, 2s/档, 方向由 POS_AXIS 控制 ── */
+static void pos_step_tick(void) {
+    s_pos_cnt++;
+    if (s_pos_cnt >= POS_STEP_HOLD) {
+        s_pos_cnt = 0;
+        if (POS_AXIS == 0) {
+            s_pos_fwd = (s_pos_fwd > 0) ? -POS_STEP_SIZE : POS_STEP_SIZE;
         } else {
-            s_spd_left = (s_spd_left > 0) ? -SPD_STEP_SIZE : SPD_STEP_SIZE;
+            s_pos_left = (s_pos_left > 0) ? -POS_STEP_SIZE : POS_STEP_SIZE;
         }
     }
 
-    bal_set_spd(s_spd_fwd, s_spd_left);
+    bal_set_pos(s_pos_fwd, s_pos_left);
 }
 
 bool  test_is_spd_step(void) { return s_type == TEST_SPD_STEP; }
-float test_ab_fwd(void)     { return s_spd_fwd; }  /* 速度目标 */
-float test_ab_left(void)    { return s_spd_left; }
+float test_ab_fwd(void)     { return s_pos_fwd; }
+float test_ab_left(void)    { return s_pos_left; }
 
 void test_tick(void) {
     switch (s_type) {
@@ -124,8 +116,7 @@ void test_tick(void) {
     case TEST_MOTOR_ALL: motor_tick(1); break;
     case TEST_TOF:       tof_test_tick(); break;
     case TEST_ATT:       att_test_tick(); break;
-    case TEST_IMGB:      imgb_test_tick(); break;
-    case TEST_SPD_STEP:   spd_step_tick(); break;
+    case TEST_SPD_STEP:   pos_step_tick(); break;
     default: break;
     }
 }

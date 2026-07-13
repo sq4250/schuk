@@ -385,17 +385,20 @@
                     <state>$PROJ_DIR$\..\..\code\core\attitude</state>
                     <state>$PROJ_DIR$\..\..\code\core\filter</state>
                     <state>$PROJ_DIR$\..\..\code\core\image</state>
+                    <state>$PROJ_DIR$\..\..\code\core\ab_vel</state>
                     <state>$PROJ_DIR$\..\..\code\core\linalg</state>
                     <state>$PROJ_DIR$\..\..\code\core\perception</state>
                     <state>$PROJ_DIR$\..\..\code\core\pid</state>
                     <state>$PROJ_DIR$\..\..\code\core\vert_estimator</state>
                     <state>$PROJ_DIR$\..\..\code\core\world_estimator</state>
                     <state>$PROJ_DIR$\..\..\code\core\yaw_estimator</state>
+                    <state>$PROJ_DIR$\..\..\code\core\vision</state>
                     <state>$PROJ_DIR$\..\..\code\hal\imu</state>
                     <state>$PROJ_DIR$\..\..\code\hal\motor</state>
                     <state>$PROJ_DIR$\..\..\code\hal\pmw3901</state>
                     <state>$PROJ_DIR$\..\..\code\hal\tof</state>
                     <state>$PROJ_DIR$\..\..\code\hal\uart</state>
+                    <state>$PROJ_DIR$\..\..\code\hal\ipc_vision</state>
                     <state>$PROJ_DIR$\..\..\code\mid</state>
                     <state>$PROJ_DIR$\..\..\code\utils</state>
                 </option>
@@ -1274,27 +1277,18 @@
                 </file>
             </group>
             <group>
-                <name>linalg</name>
+                <name>vision</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\linalg\linalg.c</name>
+                    <name>$PROJ_DIR$\..\..\code\core\vision\image_detect.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\linalg\linalg.h</name>
+                    <name>$PROJ_DIR$\..\..\code\core\vision\image_detect.h</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\linalg\matrix.c</name>
+                    <name>$PROJ_DIR$\..\..\code\core\vision\vision_pipeline.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\linalg\matrix.h</name>
-                </file>
-            </group>
-            <group>
-                <name>perception</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\perception\perception.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\perception\perception.h</name>
+                    <name>$PROJ_DIR$\..\..\code\core\vision\vision_pipeline.h</name>
                 </file>
             </group>
             <group>
@@ -1409,12 +1403,12 @@
                 </file>
             </group>
             <group>
-                <name>imgb</name>
+                <name>ipc_vision</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\hal\imgb\hal_imgb.c</name>
+                    <name>$PROJ_DIR$\..\..\code\hal\ipc_vision\ipc_vision.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\hal\imgb\hal_imgb.h</name>
+                    <name>$PROJ_DIR$\..\..\code\hal\ipc_vision\ipc_vision.h</name>
                 </file>
             </group>
         </group>

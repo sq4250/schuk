@@ -1,6 +1,7 @@
 #include "tasks.h"
 #include "math.h"
 #include "config.h"
+#include "ab_vel.h"
 #include "zf_driver_pit.h"
 #include "app/state/state.h"
 #include "app/car_comm/car_comm.h"
@@ -9,12 +10,10 @@
 #include "hal/motor/hal_motor.h"
 #include "hal/tof/hal_tof.h"
 #include "hal/uart/hal_uart.h"
-#include "hal/imgb/hal_imgb.h"
 #include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
 #include "core/perception/perception.h"
 #include "core/yaw_estimator/yaw_estimator.h"
-#include "core/ab_vel/ab_vel.h"
 #include "app/controller/mixer.h"
 #include "app/controller/balance/balance.h"
 #include "app/controller/turn/turn.h"
@@ -42,13 +41,6 @@ void tasks_init(void) {
     attitude_init();
     vert_estimator_init(100.0f, 0.01f, 4.0f);
 
-    /* 双摄: 图像板 UART */
-    imgb_init(IMGB_CH_A, HW_IMGA_UART, HW_IMGA_BAUD, HW_IMGA_TX, HW_IMGA_RX);
-    imgb_init(IMGB_CH_B, HW_IMGB_UART, HW_IMGB_BAUD, HW_IMGB_TX, HW_IMGB_RX);
-    imgb_start(IMGB_CH_A);
-    imgb_start(IMGB_CH_B);
-    
-    perception_init();
     bearing_init();
     car_init();
     gcs_init();
@@ -62,7 +54,6 @@ void tasks_init(void) {
     pit_ms_init(PIT_CH0, 1);   /* 1kHz: 姿态 + yaw + bearing */
     pit_ms_init(PIT_CH1, 1);   /* 1kHz: 垂直估计 */
     pit_ms_init(PIT_CH2, 1);   /* 1kHz: 控制 */
-    pit_ms_init(PIT_CH10, 10); /* 100Hz: TD 速度估计 */
     pit_ms_init(PIT_CH11, 20); /* 50Hz: GCS / 遥测 */
 }
 
@@ -100,15 +91,6 @@ void task_control(void) {
     /* 非速度阶跃测试直驱电机 → 跳过混控; 速度阶跃走正常控制链 */
     if (test_active() && !test_is_spd_step()) return;
     mix_loop(&g_imu);
-}
-
-/* ═══════════════════════════════════════════════════════
- *  PIT_CH10 100Hz — α-β 水平速度
- * ═══════════════════════════════════════════════════════ */
-
-void task_ab_vel(void) {
-    ab_vel_update(bearing_pos_pitch(), bearing_pos_roll(),
-                  bearing_has_v(), LOOP_DT_100HZ);
 }
 
 /*
@@ -177,12 +159,16 @@ void task_aux(void) {
      * ═══════════════════════════════════════════════════ */
     tof_poll_req = 1;
 
+    /* 调试: POS→SPD→ANG→RATE 目标/反馈 */
     {
         bal_dbg_t d; bal_get_dbg(&d);
-        printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\r\n",
-               (double)d.rate_ref, (double)d.gyro_p,   /* 角速度 目标,当前 */
-               (double)d.angle_ref, (double)d.angle_fb, /* 角度 目标,当前 */
-               (double)d.spd_ref, (double)d.spd_fb);    /* 速度 目标,当前 */
+        drone_world_state_t s = *ab_vel_get();
+        // printf("%f,%f,%f,%f\r\n", s.body_vf, s.body_vl, s.body_fwd, s.body_left);
+        printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\r\n",
+               (double)d.pos_ref, (double)d.pos_fb,     /* 位置 cm */
+               (double)d.spd_ref, (double)d.spd_fb,     /* 速度 cm/s */
+               (double)d.angle_ref, (double)d.angle_fb, /* 角度 ° */
+               (double)d.rate_ref, (double)d.gyro_p);   /* 角速度 °/s */
     }
 }
 

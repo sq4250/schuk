@@ -31,8 +31,8 @@
 /* ── 相机内参 (图像板已不再做 pixel→ray, CYT4 本地转换) ── */
 #define CAM_IMG_W         188
 #define CAM_IMG_H         120
-// #define CAM_K_DEG_PER_PIX 0.8026f
-#define CAM_K_DEG_PER_PIX 0.753f
+#define CAM_K_DEG_PER_PIX 0.8026f
+// #define CAM_K_DEG_PER_PIX 0.753f
 #define CAM_CX            (CAM_IMG_W / 2.0f)
 #define CAM_CY            (CAM_IMG_H / 2.0f)
 
@@ -78,19 +78,23 @@
  *  tail cam: 安装在机尾, 光轴后下方45° (前后对称)
  * ================================================================ */
 
-#define CAM_A_THETA1_DEG   0.0f     /* 方位角: 0=前方 */
-#define CAM_A_D1_CM        7.0f     /* TODO: bodyZ上垂足高度 (cm) */
-#define CAM_A_ALPHA_DEG    150.0f     /* bodyZ→光轴角度 (°), 135=前倾45° */
-#define CAM_A_A_CM         0.0f     /* bodyZ→光轴距离 (cm), 中轴线=0 */
-#define CAM_A_THETA2_DEG   180.0f     /* sensor 绕光轴旋转 (°) */
-#define CAM_A_D2_CM        12.0f     /* TODO: 垂足→sensor 沿光轴 (cm) */
+#define SINGLE_CAM              /* 单摄模式 */
 
-#define CAM_B_THETA1_DEG   180.0f     /* 方位角: 180=后方 */
-#define CAM_B_D1_CM        7.0f     /* TODO: bodyZ上垂足高度 (cm) */
-#define CAM_B_ALPHA_DEG    150.0f     /* bodyZ→光轴角度 (°), 135=后倾45° */
+#define CAM_A_THETA1_DEG   0.0f     /* 方位角: 0=前方 */
+#define CAM_A_D1_CM        7.0f     /* bodyZ上垂足高度 (cm) */
+#define CAM_A_ALPHA_DEG    180.0f   /* bodyZ→光轴角度 (°), 135=前倾45° */
+#define CAM_A_A_CM         0.0f     /* bodyZ→光轴距离 (cm), 中轴线=0 */
+#define CAM_A_THETA2_DEG   180.0f   /* sensor 绕光轴旋转 (°) */
+#define CAM_A_D2_CM        12.0f    /* 垂足→sensor 沿光轴 (cm) */
+
+#ifndef SINGLE_CAM
+#define CAM_B_THETA1_DEG   180.0f   /* 方位角: 180=后方 */
+#define CAM_B_D1_CM        7.0f     /* bodyZ上垂足高度 (cm) */
+#define CAM_B_ALPHA_DEG    150.0f   /* bodyZ→光轴角度 (°), 135=后倾45° */
 #define CAM_B_A_CM         0.0f     /* bodyZ→光轴距离 (cm), 中轴线=0 */
-#define CAM_B_THETA2_DEG   180.0f     /* sensor 绕光轴旋转 (°) */
-#define CAM_B_D2_CM        12.0f     /* TODO: 垂足→sensor 沿光轴 (cm) */
+#define CAM_B_THETA2_DEG   180.0f   /* sensor 绕光轴旋转 (°) */
+#define CAM_B_D2_CM        12.0f    /* 垂足→sensor 沿光轴 (cm) */
+#endif
 
 /* ── IMU 安装校准 (传感器系→机体 NWU, °) ── */
 #define IMU_MOUNT_ROLL_DEG        0.0f
@@ -128,6 +132,7 @@
 #define BAL_ANGLE_PID_KI         0.0f
 #define BAL_ANGLE_PID_KD         0.0f
 #define BAL_ANGLE_PERIOD         5
+#define BAL_ANG_REF_BW2_FC       20.0f  /* 角度参考低通 */
 /* ── 速度环 (Nyquist=25Hz) ── */
 #define BAL_SPEED_BW2_FC         25.0f
 #define BAL_SPEED_D_ERR_BW2_FC   25.0f
@@ -135,13 +140,24 @@
 #define BAL_SPEED_PID_KI         0.0f
 #define BAL_SPEED_PID_KD         0.0f
 #define BAL_SPEED_PERIOD         20
-/* ── 位置环 (Nyquist=12.5Hz) ── */
-#define BAL_POS_BW2_FC           12.5f
-#define BAL_POS_D_BW2_FC         12.5f
-#define BAL_POS_PID_KP           0.0f
-#define BAL_POS_PID_KI           0.0f
-#define BAL_POS_PID_KD           0.0f
-#define BAL_POS_PERIOD           40
+/* ── 位置环 pitch (Nyquist=12.5Hz) ── */
+#define BAL_POS_P_BW2_FC         12.5f
+#define BAL_POS_P_D_BW2_FC       12.5f
+#define BAL_POS_P_KP             0.0f
+#define BAL_POS_P_KI             0.0f
+#define BAL_POS_P_KD             0.0f
+#define BAL_POS_P_PERIOD         40
+/* ── 位置环 roll ── */
+#define BAL_POS_R_BW2_FC         12.5f
+#define BAL_POS_R_D_BW2_FC       12.5f
+#define BAL_POS_R_KP             0.0f
+#define BAL_POS_R_KI             0.0f
+#define BAL_POS_R_KD             0.0f
+#define BAL_POS_R_PERIOD         40
+/* ── 级联限幅 ── */
+#define BAL_POS_SPD_LIMIT        30.0f  /* 位置→速度 (cm/s) */
+#define BAL_ANG_RATE_LIMIT       30.0f  /* 角度→角速度 (°/s) */
+#define BAL_RATE_DUTY_LIMIT      1.0f   /* 角速度→占空比 (0~1) */
 
 /* ================================================================
  *  高度控制器 — 按环分组

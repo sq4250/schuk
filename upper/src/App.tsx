@@ -34,7 +34,7 @@ function App() {
   const [targetAtt, setTargetAtt] = useState({ roll: 0, pitch: 0, yaw: 0 });
   const [joyHeight, setJoyHeight] = useState(100);
   const joyHgtRef = useRef(100);
-  const [loopMask, setLoopMask] = useState(0xFF);
+  const [loopMask, setLoopMask] = useState(0x1FF);
   const [testActive, setTestActive] = useState<string | null>(null);
   const [testData, setTestData] = useState<Record<string, number> | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">(
@@ -82,7 +82,7 @@ function App() {
   const handleArmRef = useRef<() => void>(() => {});
   handleArmRef.current = () => {
     const arm = !armed;
-    if (arm && testActive && testActive !== "ab-step") {
+    if (arm && testActive && testActive !== "pos-step") {
       testStop(TEST_TYPE[testActive]);
       setTestActive(null);
       setTestData(null);
@@ -149,7 +149,7 @@ function App() {
   }, [sendAll, loopMask, addLog]);
 
   /* 测试类型 → CMD_TEST payload */
-  const TEST_TYPE: Record<string, number> = { "motor-seq":0, "tof":1, "att":2, "motor-all":3, "imgb":4, "ab-step":5 };
+  const TEST_TYPE: Record<string, number> = { "motor-seq":0, "tof":1, "att":2, "motor-all":3, "pos-step":4 };
   const testStop = (t: number) => sendRaw([0xAA, 0x55, 0x3B, 0x01, t, 0x3B ^ 0x01 ^ t]);
   const testStart = (t: number) => sendRaw([0xAA, 0x55, 0x3A, 0x01, t, 0x3A ^ 0x01 ^ t]);
 
