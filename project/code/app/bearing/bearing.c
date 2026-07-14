@@ -2,19 +2,20 @@
 #include "config.h"
 #include "utils/phys_const.h"
 #include "app/gcs_comm/gcs_comm.h"
+#include "app/car_comm/car_comm.h"
 #include "core/perception/perception.h"
 #include "core/attitude/attitude.h"
 #include "core/yaw_estimator/yaw_estimator.h"
 #include "core/ab_vel/ab_vel.h"
 #include "core/flow_vel/flow_vel.h"
 #include "core/image/projection.h"
-#include "core/image/tracker.h"
+#include "core/beacon_mgr/beacon_mgr.h"
 #include <math.h>
 
 /* ═══════════════════════════════════════════════════════════════
  *  bearing — 视觉融合 + α-β 滤波 (内嵌, 100Hz)
  *
- *  perception 投影 → α-β 平滑 → yaw + world + tracker
+ *  perception 投影 → α-β 平滑 → yaw + 信标匹配定位
  * ═══════════════════════════════════════════════════════════════ */
 
 static float wrap_pi(float a) {
@@ -29,7 +30,7 @@ static uint8 s_has_v, s_circles_fed;
 
 void bearing_init(void) {
     yaw_est_init();
-    tracker_init();
+    beacon_mgr_init();
     flow_vel_init(perception_get_R_c2b(IMGB_CH_A), 5.0f);  /* BW2 5Hz 截止 */
 }
 
@@ -70,40 +71,42 @@ void bearing_update(const float gyro[3]) {
             s_yaw_obs = wrap_pi(V_YAW_OFF - s_alpha);
             yaw_est_correct(s_yaw_obs);
         }
-
-        /* 旋转补偿: body ground → world */
-        float yaw = attitude_get()->yaw * DEG_TO_RAD_F;
-        float vn, vw;
-        ground_to_world(&vn, &vw, s_vc_fwd, s_vc_left, yaw);
-        s_pos_n = -vn;
-        s_pos_w = -vw;
     }
 
     /* α-β: 只在有新数据时更新, 保证滤波器采样率 = 实际帧率 */
     ab_vel_update(s_vc_fwd, s_vc_left);
 
-    /* circles → tracker */
-    float dn = s_pos_n, dw_west = s_pos_w;
+    /* ══ 信标匹配: 替代 tracker, 用已知信标 world 坐标 + 检测 circle → 飞机位置 ══ */
     float yaw = attitude_get()->yaw * DEG_TO_RAD_F;
-    vec2f_t wc[TRACKER_MAX_POINTS * 2];
-    uint8   total = 0;
-    uint8   ch_max = 1;
-#ifndef SINGLE_CAM
-    ch_max = 2;
-#endif
-    for (uint8 ch = 0; ch < ch_max; ch++) {
-        vec2f_t gc[TRACKER_MAX_POINTS];
-        uint8 n = perception_circles_ground(ch, gc, TRACKER_MAX_POINTS);
-        for (uint8 i = 0; i < n && total < sizeof(wc)/sizeof(wc[0]); i++) {
-            float wn, ww;
-            ground_to_world(&wn, &ww, gc[i].x, gc[i].y, yaw);
-            wc[total].x = dn  + wn;
-            wc[total].y = dw_west + ww;
-            total++;
-        }
+
+    /* 飞机 world 位置初估: car UART 上报 + V中心 body-ground */
+    {
+        car_state_t car = car_get();
+        float car_vn, car_vw;
+        ground_to_world(&car_vn, &car_vw, s_vc_fwd, s_vc_left, yaw);
+        s_pos_n = car.world_x - car_vn;
+        s_pos_w = car.world_y - car_vw;
     }
-    tracker_update(wc, total);
-    s_circles_fed = total;
+
+    /* 收集所有 circle body-ground 坐标, 喂入信标匹配器 */
+    {
+        uint8   total = 0;
+        uint8   ch_max = 1;
+        vec2f_t circles[TRACKER_MAX_POINTS * 2];
+    #ifndef SINGLE_CAM
+        ch_max = 2;
+    #endif
+        for (uint8 ch = 0; ch < ch_max; ch++) {
+            vec2f_t gc[TRACKER_MAX_POINTS];
+            uint8 n = perception_circles_ground(ch, gc, TRACKER_MAX_POINTS);
+            for (uint8 i = 0; i < n && total < sizeof(circles)/sizeof(circles[0]); i++) {
+                circles[total] = gc[i];  /* body-ground (fwd,left,cm) */
+                total++;
+            }
+        }
+        s_circles_fed = total;
+        beacon_mgr_update(circles, total, s_pos_n, s_pos_w, yaw);
+    }
 }
 
 float  bearing_pos_pitch(void) { return s_vc_fwd; }

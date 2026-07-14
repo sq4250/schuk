@@ -33,3 +33,7 @@ void ray2_to_ground(float out_cm[2],
 /* ground(前,左) → world NWU(北,西), yaw 绕 Z 轴 */
 void ground_to_world(float *north_cm, float *west_cm,
                      float forward_cm, float left_cm, float yaw_rad);
+
+/* world NWU(北,西) → ground(前,左), yaw 绕 Z 轴 (逆变换) */
+void world_to_ground(float *forward_cm, float *left_cm,
+                     float north_cm, float west_cm, float yaw_rad);

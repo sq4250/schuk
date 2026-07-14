@@ -117,3 +117,14 @@ void ground_to_world(float *north_cm, float *west_cm,
     *north_cm = forward_cm * c - left_cm * s;
     *west_cm  = forward_cm * s + left_cm * c;
 }
+
+/* ================================================================
+ *  world NWU(北,西) → ground(前,左)
+ * ================================================================ */
+
+void world_to_ground(float *forward_cm, float *left_cm,
+                     float north_cm, float west_cm, float yaw_rad) {
+    float c = cosf(yaw_rad), s = sinf(yaw_rad);
+    *forward_cm =  north_cm * c + west_cm * s;
+    *left_cm    = -north_cm * s + west_cm * c;
+}

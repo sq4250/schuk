@@ -208,4 +208,5 @@ void tracker_print_csv(void) {
             printf(",-1,0,0");
         }
     }
+    printf("\r\n");
 }

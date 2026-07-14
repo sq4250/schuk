@@ -219,3 +219,35 @@
 #define TRAJ_V_MAX    30.0f     /* 最大速度 (cm/s) */
 #define TRAJ_A_MAX    30.0f     /* 加速度 (cm/s²) */
 
+/* ═══════════════════════════════════════════════════════════════
+ *  地面信标 — 预标定 world 坐标 (cm, NWU)
+ *
+ *  修改步骤:
+ *    1. 改 BEACON_COUNT
+ *    2. 添加/删除 BEACON_{N}_N / BEACON_{N}_W 宏
+ *    3. 同步 core/beacon_mgr/beacon_mgr.c 的 g_beacon_list[]
+ * ═══════════════════════════════════════════════════════════════ */
+#define BEACON_COUNT            4
+#define BEACON_MATCH_GATE       50.0f   /* 匹配门限 [cm], 测量↔投影超过此距不入对 */
+#define BEACON_MAX_RANGE        300.0f  /* 可视圈半径 [cm], 猜点时只选圈内信标 */
+#define BEACON_MIN_RANGE         50.0f  /* 到达死区 [cm], 距离小于此视为已到达, 跳过 */
+#define BEACON_COOLDOWN_FRAMES     50     /* 到达后冷却帧数 (@100Hz = 0.5s) */
+#define BEACON_CLUSTER_RADIUS      300.0f /* 簇判定半径 [cm] */
+#define BEACON_SWITCH_THRESHOLD    100.0f /* 目标切换阈值 [cm], 新目标比当前近超过此值才切 */
+
+/* 信标0 */
+#define BEACON_0_N   100.0f
+#define BEACON_0_W   100.0f
+
+/* 信标1 */
+#define BEACON_1_N   300.0f
+#define BEACON_1_W   100.0f
+
+/* 信标2 */
+#define BEACON_2_N   300.0f
+#define BEACON_2_W   300.0f
+
+/* 信标3 */
+#define BEACON_3_N   100.0f
+#define BEACON_3_W   300.0f
+
