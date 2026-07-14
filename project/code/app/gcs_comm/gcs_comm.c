@@ -32,58 +32,87 @@ volatile uint8 gcs_param_dirty;
 volatile uint16 gcs_loop_enable = 0xFFFF;   /* 默认: 全部启用 */
 volatile uint8 gcs_rc_enable    = 0;      /* 默认: 遥控关闭 */
 
+/*
+ * s_default — 默认参数值, 与 gcs_comm.h enum 严格逐一对齐 (GCS_PARAM_COUNT=88)
+ *
+ * 增删参数时:
+ *   1. 先改 gcs_comm.h enum
+ *   2. 再改本数组 (注释标注的索引范围必须与 enum 一致)
+ *   3. python scripts/gen_param_ids.py && python scripts/gen_param_ids.py --cross-check
+ */
 static const float s_default[GCS_PARAM_COUNT] = {
-    /*  0-5: 平衡-角速度环 */
+    /*  0-5: 平衡-角速度环 (6) */
     BAL_GYRO_BW2_FC, BAL_GYRO_D_ERR_BW2_FC,
     BAL_GYRO_PID_KP, BAL_GYRO_PID_KI, BAL_GYRO_PID_KD, (float)BAL_GYRO_PERIOD,
-    /*  6-11: 平衡-角度环 */
+    /*  6-11: 平衡-角度环 (6) */
     BAL_ANGLE_D_BW2_FC,
     BAL_ANGLE_PID_KP, BAL_ANGLE_PID_KI, BAL_ANGLE_PID_KD, (float)BAL_ANGLE_PERIOD,
     BAL_ANG_REF_BW2_FC,
-    /* 12-18: 平衡-速度环 */
+    /* 12-19: 平衡-速度环 P (8) */
     BAL_SPEED_BW2_FC, BAL_SPEED_D_ERR_BW2_FC,
-    BAL_SPEED_PID_KP, BAL_SPEED_PID_KI, BAL_SPEED_PID_KD, (float)BAL_SPEED_PERIOD, 20.0f,
-    /* 19-24: 位置环 pitch */
+    BAL_SPEED_PID_KP, BAL_SPEED_PID_KI, BAL_SPEED_PID_KD, (float)BAL_SPEED_PERIOD,
+    20.0f,   /* PID_BAL_SPEED_LIMIT */
+    3.0f,    /* PID_BAL_SPEED_I_LIMIT */
+    /* 20-25: 平衡-位置环 P (6) */
     BAL_POS_P_BW2_FC, BAL_POS_P_D_BW2_FC,
     BAL_POS_P_KP, BAL_POS_P_KI, BAL_POS_P_KD, (float)BAL_POS_P_PERIOD,
-    /* 25-30: 位置环 roll */
+    /* 26-31: 平衡-位置环 R (6) */
     BAL_POS_R_BW2_FC, BAL_POS_R_D_BW2_FC,
     BAL_POS_R_KP, BAL_POS_R_KI, BAL_POS_R_KD, (float)BAL_POS_R_PERIOD,
-    /* 31-36: 高度-高度环 */
+    /* 32-37: 高度-高度环 (6) */
     HGT_HEIGHT_BW2_FC, HGT_HEIGHT_D_BW2_FC,
     HGT_HEIGHT_PID_KP, HGT_HEIGHT_PID_KI, HGT_HEIGHT_PID_KD, (float)HGT_HEIGHT_PERIOD,
-    /* 37-42: 高度-速度环 */
+    /* 38-43: 高度-速度环 (6) */
     HGT_VEL_BW2_FC, HGT_VEL_D_BW2_FC,
     HGT_VEL_PID_KP, HGT_VEL_PID_KI, HGT_VEL_PID_KD, (float)HGT_VEL_PERIOD,
-    /* 43-47: 转向-角度环 */
+    /* 44-48: 转向-角度环 (5) */
     TURN_ANGLE_D_BW2_FC,
     TURN_ANGLE_PID_KP, TURN_ANGLE_PID_KI, TURN_ANGLE_PID_KD, (float)TURN_ANGLE_PERIOD,
-    /* 48-53: 转向-角速度环 */
+    /* 49-54: 转向-角速度环 (6) */
     TURN_GYRO_BW2_FC, TURN_GYRO_D_ERR_BW2_FC,
     TURN_GYRO_PID_KP, TURN_GYRO_PID_KI, TURN_GYRO_PID_KD, (float)TURN_GYRO_PERIOD,
-    /* 54 */ 0.15f,                                    /* HOVER_DUTY */
-    /* 55-57 */ 0.0f, 0.0f, 0.0f,                      /* IMU_MOUNT */
-    /* 58-59 */ 0.5f, 0.02f,                           /* YAW_P, BEARING_FILT_ALPHA */
-    /* 60 */   100.0f,  /* PID_TARGET_HEIGHT: 默认100cm, 与 config.h 对齐 */
-    /* 61-63 */ 250.0f, 0.06f, 0.2f,                     /* TD_R, TD_H0, TD_EMA */
-    /* 64-65 */ CAM_A_ALPHA_DEG,
+    /* 55: 悬停 (1) */
+    0.15f,   /* PID_HOVER_DUTY */
+    /* 56-58: IMU 安装校准 (3) */
+    0.0f, 0.0f, 0.0f,   /* PID_IMU_MOUNT_ROLL/PITCH/YAW_DEG */
+    /* 59-60: 航向估计 (2) */
+    0.5f, 0.02f,         /* PID_YAW_P, PID_BEARING_FILT_ALPHA */
+    /* 61: 目标高度 (1) */
+    100.0f,              /* PID_TARGET_HEIGHT */
+    /* 62-64: TD 滤波 (3) */
+    250.0f, 0.06f, 0.2f, /* PID_TD_R, PID_TD_H0, PID_TD_EMA */
+    /* 65-66: 相机安装 (2) */
+    CAM_A_ALPHA_DEG,
 #ifdef CAM_B_ALPHA_DEG
-                CAM_B_ALPHA_DEG,
+    CAM_B_ALPHA_DEG,
 #else
-                CAM_A_ALPHA_DEG,   /* 单摄占位 */
+    CAM_A_ALPHA_DEG,     /* 单摄占位 */
 #endif
-    /* 66-68: 限幅 */
-    30.0f,   /* PID_BAL_POS_SPD_LIMIT:  位置环最大速度输出 30cm/s */
-    30.0f,   /* PID_BAL_ANG_RATE_LIMIT: 角度环最大角速度输出 30°/s */
-    1.0f,    /* PID_BAL_RATE_DUTY_LIMIT: 角速度环最大占空比 100% */
-    /* 69: 速度环 I 限幅 */
-    3.0f,    /* PID_BAL_SPEED_I_LIMIT:  速度环积分钳位 3° */
-    /* 70-74: 轨迹规划 */
-    TRAJ_V_MAX,   /* PID_TRAJ_V_MAX:     最大速度 cm/s */
-    TRAJ_A_MAX,   /* PID_TRAJ_A_MAX:     加速度 cm/s² */
-    0.0f,         /* PID_TRAJ_TARGET_N:  目标北 cm */
-    0.0f,         /* PID_TRAJ_TARGET_W:  目标西 cm */
-    1.0f,         /* PID_TRAJ_KFF:       速度前馈系数 */
+    /* 67-69: 级联限幅 (3) */
+    30.0f,   /* PID_BAL_POS_SPD_LIMIT  — 位置→速度, 0=不限 */
+    30.0f,   /* PID_BAL_ANG_RATE_LIMIT — 角度→角速度, 0=不限 */
+    1.0f,    /* PID_BAL_RATE_DUTY_LIMIT — 角速度→占空比, 0=不限 */
+    /* 70-75: 轨迹规划 (6) */
+    TRAJ_V_MAX,          /* PID_TRAJ_V_MAX     — 最大速度 cm/s */
+    TRAJ_A_MAX,          /* PID_TRAJ_A_MAX     — 加速度 cm/s² */
+    0.0f,                /* PID_TRAJ_TARGET_N  — 目标北 cm */
+    0.0f,                /* PID_TRAJ_TARGET_W  — 目标西 cm */
+    1.0f,                /* PID_TRAJ_KFF       — 速度前馈系数 */
+    0.0f,                /* PID_TRAJ_KFF_ACC   — 加速度前馈系数 */
+    /* 76-79: TD 速度估计 (4) */
+    200.0f,              /* PID_AB_TD_R_FWD  — 前向加速度上限 cm/s² */
+    0.05f,               /* PID_AB_TD_H0_FWD — 前向滤波因子 s */
+    200.0f,              /* PID_AB_TD_R_LEFT — 侧向加速度上限 cm/s² */
+    0.05f,               /* PID_AB_TD_H0_LEFT — 侧向滤波因子 s */
+    /* 80-87: 速度环 R(roll) (8) */
+    25.0f,               /* PID_BAL_SPEED_R_BW2_FC */
+    25.0f,               /* PID_BAL_SPEED_R_D_ERR_BW2_FC */
+    0.0f,                /* PID_BAL_SPEED_R_KP */
+    0.0f,                /* PID_BAL_SPEED_R_KI */
+    0.0f,                /* PID_BAL_SPEED_R_KD */
+    20.0f,               /* PID_BAL_SPEED_R_PERIOD */
+    20.0f,               /* PID_BAL_SPEED_R_LIMIT */
+    3.0f,                /* PID_BAL_SPEED_R_I_LIMIT */
 };
 
 /* ── 内部状态 ── */

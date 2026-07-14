@@ -53,6 +53,7 @@ export const LOOP_HGT_HGT        = 0x0020;
 export const LOOP_HGT_VEL        = 0x0040;
 export const LOOP_TRN_ANG        = 0x0080;
 export const LOOP_TRN_RATE       = 0x0100;
+export const LOOP_FF             = 0x0400;   /* 前馈 */
 
 /** 环定义列表 (UI 渲染用) */
 export interface LoopDef { mask: number; group: string; label: string; }
@@ -67,6 +68,7 @@ export const LOOP_DEFS: LoopDef[] = [
   { mask: LOOP_HGT_VEL,       group: "高度", label: "速度环" },
   { mask: LOOP_TRN_ANG,       group: "转向", label: "角度环" },
   { mask: LOOP_TRN_RATE,      group: "转向", label: "角速度环" },
+  { mask: LOOP_FF,            group: "前馈", label: "前馈" },
 ];
 
 export function buildAttCmdBytes(roll: number, pitch: number, yawRate: number, throttle: number): number[] {

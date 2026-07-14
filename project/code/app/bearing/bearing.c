@@ -45,9 +45,6 @@ void bearing_update(const float gyro[3]) {
         s_vc_fwd  = va->vc_fwd;
         s_vc_left = va->vc_left;
 
-        /* α-β: 只在有新数据时更新, 保证滤波器采样率 = 实际帧率 */
-        ab_vel_update(s_vc_fwd, s_vc_left);
-
         /* CTU光流: 角度补偿 → ray2_to_ground 投影 → 帧间差分 → BW2 */
         if (perception_frame_age(IMGB_CH_A) == 0) {
             float dt = (float)perception_frame_interval_ch(IMGB_CH_A) * 0.001f;
@@ -81,6 +78,9 @@ void bearing_update(const float gyro[3]) {
         s_pos_n = -vn;
         s_pos_w = -vw;
     }
+
+    /* α-β: 只在有新数据时更新, 保证滤波器采样率 = 实际帧率 */
+    ab_vel_update(s_vc_fwd, s_vc_left);
 
     /* circles → tracker */
     float dn = s_pos_n, dw_west = s_pos_w;

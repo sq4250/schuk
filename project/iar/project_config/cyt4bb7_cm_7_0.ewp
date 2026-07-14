@@ -399,6 +399,7 @@
                     <state>$PROJ_DIR$\..\..\code\hal\tof</state>
                     <state>$PROJ_DIR$\..\..\code\hal\uart</state>
                     <state>$PROJ_DIR$\..\..\code\hal\ipc_vision</state>
+                    <state>$PROJ_DIR$\..\..\code\hal\imgb</state>
                     <state>$PROJ_DIR$\..\..\code\mid</state>
                     <state>$PROJ_DIR$\..\..\code\utils</state>
                 </option>
@@ -1445,6 +1446,15 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\hal\ipc_vision\ipc_vision.h</name>
+                </file>
+            </group>
+            <group>
+                <name>imgb</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\imgb\hal_imgb.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\imgb\hal_imgb.h</name>
                 </file>
             </group>
         </group>

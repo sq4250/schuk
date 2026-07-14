@@ -22,6 +22,7 @@
 #include "app/test/test.h"
 #include "app/bearing/bearing.h"
 #include "utils/phys_const.h"
+#include <stdio.h>
 
 
 static imu_data_t g_imu;
@@ -41,7 +42,7 @@ void tasks_init(void) {
     attitude_init();
     vert_estimator_init(100.0f, 0.01f, 4.0f);
 
-    perception_sync();   /* R_c2b 初始化, bearing->flow_vel_init 需要 */
+    perception_init();   /* R_c2b + imgb 图像板初始化 */
     bearing_init();
     car_init();
     gcs_init();
@@ -67,6 +68,8 @@ void tasks_init(void) {
     gcs_param[PID_AB_TD_H0_FWD]             = 0.05f;
     gcs_param[PID_AB_TD_R_LEFT]             = 200.0f;
     gcs_param[PID_AB_TD_H0_LEFT]            = 0.05f;
+    gcs_param[PID_TARGET_HEIGHT]            = 100.0f;
+    gcs_param[PID_TRAJ_KFF_ACC]             = 0.0f;
 
     gcs_param_dirty = 1;
 
@@ -159,10 +162,7 @@ void task_aux(void) {
     }
 
     /* ═══════════════════════════════════════════════════
-     *  3. 轨迹规划器 — 梯形速度剖面 (纯开环)
-     *     patrol ON 瞬间锁车当前位置为原点.
-     *     目标 = 原点 + GCS 偏移量.
-     *     规划从原点到目标的梯形速度剖面, 下发车.
+     *  3. 轨迹规划
      * ═══════════════════════════════════════════════════ */
     {
         static float  origin_n, origin_w;
@@ -170,31 +170,25 @@ void task_aux(void) {
 
         if (cmd.patrol) {
             car_state_t car = car_get();
-
-            /* patrol OFF→ON: 锁当前车位置为原点 */
             if (!was_patrol) {
                 origin_n = car.world_x;
                 origin_w = car.world_y;
+                traj_set_target(origin_n, origin_w,
+                    origin_n + gcs_param[PID_TRAJ_TARGET_N],
+                    origin_w + gcs_param[PID_TRAJ_TARGET_W]);
             }
-
-            float tgt_n = origin_n + gcs_param[PID_TRAJ_TARGET_N];
-            float tgt_w = origin_w + gcs_param[PID_TRAJ_TARGET_W];
-
-            if (!was_patrol) {
-                traj_set_target(origin_n, origin_w, tgt_n, tgt_w);
-            }
-
             float vn, vw;
             traj_update(0.02f, &vn, &vw);
             car_send_cmd_vel(vn, vw);
+        } else if (was_patrol) {
+            traj_set_target(0.f, 0.f, 0.f, 0.f);
+            car_send_cmd_vel(0.f, 0.f);
         }
         was_patrol = cmd.patrol;
     }
 
     /* ═══════════════════════════════════════════════════
      *  4. 测试调度
-     *     速度梯形波测试: tick + 不阻断 (走正常控制链 + 注入参考)
-     *     其他测试: tick + 阻断 (直驱电机/只读传感器)
      * ═══════════════════════════════════════════════════ */
     if (test_active()) {
         test_tick();
@@ -202,27 +196,28 @@ void task_aux(void) {
     }
 
     /* ═══════════════════════════════════════════════════
-     *  5. 遥控目标 (仅 RC 开关打开时生效)
-     *     bal_set 路由: 速度环开→写速度参考, 关→写角度参考.
-     *     位置环不受遥控影响, 自动定点悬停 (ref=0).
-     *     测试期间上位机关 RC 开关, 避免与 test→bal_set_spd 冲突.
+     *  5. 遥控目标
      * ═══════════════════════════════════════════════════ */
+    hgt_set(gcs_param[PID_TARGET_HEIGHT]);
     if (armed && gcs_rc_enable) {
         bal_set(cmd.pitch, cmd.roll);
         trn_set(cmd.yaw_rate);
-        hgt_set(gcs_param[PID_TARGET_HEIGHT]);
     }
 
     /* ═══════════════════════════════════════════════════
-     *  6. TOF 轮询 + 调试打印
+     *  6. TOF 轮询 + 诊断
      * ═══════════════════════════════════════════════════ */
     tof_poll_req = 1;
 
-    /* CSV: 各环 ref/fb */
     {
+        bal_dbg_t d; bal_get_dbg(&d);
         attitude_t *att = attitude_get();
-        float gyro[2] = {g_imu.gyro_y, g_imu.gyro_x}; /* pitch, roll gyro */
-        bal_print_csv(att, gyro);
+        float ffn, ffw, fan, faw;
+        traj_get_vel_nw(&ffn, &ffw);
+        traj_get_accel_nw(&fan, &faw);
+        printf("yaw=%.0f ang=%.1f an=%.1f ph=%d\r\n",
+               (double)att->yaw, (double)d.angle_ref,
+               (double)fan, traj_phase());
     }
 }
 

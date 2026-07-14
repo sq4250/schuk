@@ -1,6 +1,15 @@
-/* MCU enum IDs: 0-86, GCS_PARAM_COUNT=87 */
+/*
+ * MCU enum IDs: 0-87, GCS_PARAM_COUNT=88
+ *
+ * 增删参数时:
+ *   1. 改 gcs_comm.h enum
+ *   2. 对齐 gcs_comm.c s_default[]
+ *   3. python scripts/gen_param_ids.py
+ *   4. python scripts/gen_param_ids.py --cross-check  → 按报错修正本文件 id
+ */
 
-import { LOOP_BAL_RATE, LOOP_BAL_ANG, LOOP_BAL_SPD_PITCH, LOOP_BAL_SPD_ROLL, LOOP_BAL_POS_PITCH, LOOP_BAL_POS_ROLL, LOOP_HGT_HGT, LOOP_HGT_VEL, LOOP_TRN_ANG, LOOP_TRN_RATE } from "./protocol";
+import { LOOP_BAL_RATE, LOOP_BAL_ANG, LOOP_BAL_SPD_PITCH, LOOP_BAL_SPD_ROLL, LOOP_BAL_POS_PITCH, LOOP_BAL_POS_ROLL, LOOP_HGT_HGT, LOOP_HGT_VEL, LOOP_TRN_ANG, LOOP_TRN_RATE, LOOP_FF } from "./protocol";
+// PID.XXX constants available from "./params_ids" (auto-generated from C enum)
 
 export interface ParamDef {
   key: string; label: string; value: number; unit: string; desc: string;
@@ -50,14 +59,14 @@ export const paramGroups: ParamGroup[] = [
     { id:19, key:"BAL_SPEED_I_LIMIT",     label:"I 项限幅",         value:3,   unit:"°",  desc:"积分输出钳位, 0=不限制", step:0.5 },
   ]},
   { id: "bal-speed-r", icon: "⚖️", title: "平衡 · 速度环 R(roll)", subtitle: "Nyquist=25Hz · 独立调参", loopMask: LOOP_BAL_SPD_ROLL, params: [
-    { id:79, key:"BAL_SPEED_R_BW2_FC",      label:"速度 Bw2 fc",      value:25,  unit:"Hz", desc:"Nyquist(全通)", step:5 },
-    { id:80, key:"BAL_SPEED_R_D_ERR_BW2_FC",label:"D 误差 fc",        value:25,  unit:"Hz", desc:"Nyquist(全通)", step:1 },
-    { id:81, key:"BAL_SPEED_R_KP",          label:"Kp",               value:0,   unit:"",   desc:"速度 P", step:0.1 },
-    { id:82, key:"BAL_SPEED_R_KI",          label:"Ki",               value:0,   unit:"",   desc:"速度 I" },
-    { id:83, key:"BAL_SPEED_R_KD",          label:"Kd",               value:0,   unit:"",   desc:"速度 D", step:0.001 },
-    { id:84, key:"BAL_SPEED_R_PERIOD",      label:"Period",           value:20,  unit:"ms", desc:"50Hz" },
-    { id:85, key:"BAL_SPEED_R_LIMIT",       label:"输出限幅",         value:20,  unit:"°",  desc:"最大倾角指令", step:1 },
-    { id:86, key:"BAL_SPEED_R_I_LIMIT",     label:"I 项限幅",         value:3,   unit:"°",  desc:"积分输出钳位, 0=不限制", step:0.5 },
+    { id:80, key:"BAL_SPEED_R_BW2_FC",      label:"速度 Bw2 fc",      value:25,  unit:"Hz", desc:"Nyquist(全通)", step:5 },
+    { id:81, key:"BAL_SPEED_R_D_ERR_BW2_FC",label:"D 误差 fc",        value:25,  unit:"Hz", desc:"Nyquist(全通)", step:1 },
+    { id:82, key:"BAL_SPEED_R_KP",          label:"Kp",               value:0,   unit:"",   desc:"速度 P", step:0.1 },
+    { id:83, key:"BAL_SPEED_R_KI",          label:"Ki",               value:0,   unit:"",   desc:"速度 I" },
+    { id:84, key:"BAL_SPEED_R_KD",          label:"Kd",               value:0,   unit:"",   desc:"速度 D", step:0.001 },
+    { id:85, key:"BAL_SPEED_R_PERIOD",      label:"Period",           value:20,  unit:"ms", desc:"50Hz" },
+    { id:86, key:"BAL_SPEED_R_LIMIT",       label:"输出限幅",         value:20,  unit:"°",  desc:"最大倾角指令", step:1 },
+    { id:87, key:"BAL_SPEED_R_I_LIMIT",     label:"I 项限幅",         value:3,   unit:"°",  desc:"积分输出钳位, 0=不限制", step:0.5 },
   ]},
 
   { id: "bal-pos-p", icon: "⚖️", title: "平衡 · 位置环 P(pitch)", subtitle: "Nyquist=12.5Hz", loopMask: LOOP_BAL_POS_PITCH, params: [
@@ -79,10 +88,10 @@ export const paramGroups: ParamGroup[] = [
   ]},
 
   { id: "td-vel", icon: "\u{1F4C8}", title: "速度估计 · TD(ab)", subtitle: "ab_vel 跟踪微分器 — fwd=pitch / left=roll 独立", params: [
-    { id:75, key:"AB_TD_R_FWD",    label:"r pitch",         value:200,  unit:"cm/s²", desc:"前向加速度上限", step:50 },
-    { id:76, key:"AB_TD_H0_FWD",   label:"h0 pitch",        value:0.05, unit:"s",     desc:"前向滤波因子", step:0.01 },
-    { id:77, key:"AB_TD_R_LEFT",   label:"r roll",          value:200,  unit:"cm/s²", desc:"侧向加速度上限", step:50 },
-    { id:78, key:"AB_TD_H0_LEFT",  label:"h0 roll",         value:0.05, unit:"s",     desc:"侧向滤波因子", step:0.01 },
+    { id:76, key:"AB_TD_R_FWD",    label:"r pitch",         value:200,  unit:"cm/s²", desc:"前向加速度上限", step:50 },
+    { id:77, key:"AB_TD_H0_FWD",   label:"h0 pitch",        value:0.05, unit:"s",     desc:"前向滤波因子", step:0.01 },
+    { id:78, key:"AB_TD_R_LEFT",   label:"r roll",          value:200,  unit:"cm/s²", desc:"侧向加速度上限", step:50 },
+    { id:79, key:"AB_TD_H0_LEFT",  label:"h0 roll",         value:0.05, unit:"s",     desc:"侧向滤波因子", step:0.01 },
   ]},
 
   // ── 高度 ──
@@ -138,12 +147,16 @@ export const paramGroups: ParamGroup[] = [
   ]},
 
   // ── 轨迹 ──
-  { id: "traj", icon: "\u{1F698}", title: "轨迹规划", subtitle: "patrol 启动 → 速度前馈 + 车指令", params: [
+  { id: "traj", icon: "\u{1F698}", title: "轨迹规划", subtitle: "梯形速度剖面参数", params: [
     { id:70, key:"TRAJ_V_MAX",    label:"最大速度",        value:30,   unit:"cm/s",  desc:"匀速段速度", step:5 },
     { id:71, key:"TRAJ_A_MAX",    label:"加速度",          value:30,   unit:"cm/s²", desc:"加减速大小", step:5 },
     { id:72, key:"TRAJ_TARGET_N", label:"偏移 北",         value:50,   unit:"cm",    desc:"相对原点的北向偏移", step:10 },
     { id:73, key:"TRAJ_TARGET_W", label:"偏移 西",         value:0,    unit:"cm",    desc:"相对原点的西向偏移", step:10 },
-    { id:74, key:"TRAJ_KFF",      label:"前馈系数 Kff",    value:1.0,  unit:"",      desc:"乘在规划速度上, 喂入飞机速度环", step:0.1 },
+  ]},
+
+  { id: "ff", icon: "\u{1F4A8}", title: "前馈系数", subtitle: "轨迹速度/加速度 → 飞机控制环", loopMask: LOOP_FF, params: [
+    { id:74, key:"TRAJ_KFF",      label:"速度前馈",        value:1.0,  unit:"",      desc:"轨迹速度×系数 → 速度环参考", step:0.1 },
+    { id:75, key:"TRAJ_KFF_ACC",  label:"加速度前馈",      value:1.0,  unit:"",      desc:"轨迹加速度→倾角 → 角度环参考", step:0.1 },
   ]},
 ];
 

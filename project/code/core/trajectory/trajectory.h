@@ -19,8 +19,11 @@ void  traj_init(void);
 void  traj_set_target(float start_n, float start_w, float target_n, float target_w);
 void  traj_update(float dt, float *vn, float *vw);
 uint8 traj_done(void);
+uint8 traj_phase(void);  /* 0=IDLE 1=ACCEL 2=CRUISE 3=DECEL 4=DONE */
 
 float traj_get_v_max(void);
 void  traj_set_v_max(float v);
 float traj_get_accel(void);
 void  traj_set_accel(float a);
+void  traj_get_accel_nw(float *an, float *aw);  /* 当前规划加速度 (world NWU cm/s²) */
+void  traj_get_vel_nw(float *vn, float *vw);    /* 当前规划速度 (world NWU cm/s) */

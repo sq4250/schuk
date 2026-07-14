@@ -7,7 +7,21 @@ typedef struct {
     bool  armed, patrol, telem_en;
 } gcs_cmd_t;
 
-/* 可调参数 ID — 按控制环分组 */
+/*
+ * ═══════════════════════════════════════════════════════════════
+ *  可调参数 ID (黄金源) — 上位机 / MCU 参数索引的唯一真相来源
+ * ═══════════════════════════════════════════════════════════════
+ *
+ * 增删参数必须同步以下文件, 缺一不可:
+ *   1. 本 enum                   ← 你正在改的
+ *   2. gcs_comm.c  s_default[]   ← 默认值数组, 按索引逐一对齐
+ *   3. 运行: python scripts/gen_param_ids.py   ← 重新生成 TS 常量
+ *   4. 运行: python scripts/gen_param_ids.py --cross-check
+ *      如报 MISMATCH, 修正 upper/src/data/params.ts 中对应的 id
+ *
+ * 每组注释标注了参数个数, 用于核对索引对齐.
+ * GCS_PARAM_COUNT 自动等于最后一组末尾 + 1.
+ */
 enum {
     /* 平衡-角速度环 6 */    PID_BAL_GYRO_BW2_FC=0, PID_BAL_GYRO_D_ERR_BW2_FC, PID_BAL_GYRO_KP, PID_BAL_GYRO_KI, PID_BAL_GYRO_KD, PID_BAL_GYRO_PERIOD,
     /* 平衡-角度环 6 */      PID_BAL_ANGLE_D_BW2_FC,  PID_BAL_ANGLE_KP, PID_BAL_ANGLE_KI, PID_BAL_ANGLE_KD, PID_BAL_ANGLE_PERIOD, PID_BAL_ANG_REF_BW2_FC,
@@ -27,11 +41,12 @@ enum {
     /* 限幅 3 */           PID_BAL_POS_SPD_LIMIT,    /* 位置→速度 (°/s), 0=不限 */
                            PID_BAL_ANG_RATE_LIMIT,   /* 角度→角速度 (°/s), 0=不限 */
                            PID_BAL_RATE_DUTY_LIMIT,  /* 角速度→占空比 (0~1), 0=不限 */
-    /* 轨迹规划 5 */       PID_TRAJ_V_MAX,           /* 最大速度 (cm/s) */
+    /* 轨迹规划 6 */       PID_TRAJ_V_MAX,           /* 最大速度 (cm/s) */
                            PID_TRAJ_A_MAX,           /* 加速度 (cm/s²) */
                            PID_TRAJ_TARGET_N,        /* 目标北 (cm, world NWU) */
                            PID_TRAJ_TARGET_W,        /* 目标西 (cm, world NWU) */
                            PID_TRAJ_KFF,             /* 速度前馈系数 (0~2) */
+                           PID_TRAJ_KFF_ACC,         /* 加速度前馈系数 (0~2) */
     /* TD 速度估计 4 */    PID_AB_TD_R_FWD,          /* TD 前向 r (cm/s²) */
                            PID_AB_TD_H0_FWD,         /* TD 前向 h0 (s) */
                            PID_AB_TD_R_LEFT,         /* TD 侧向 r (cm/s²) */
@@ -68,6 +83,7 @@ void      gcs_send_vel(float vn, float vw);
 #define LOOP_HGT_VEL       0x0040
 #define LOOP_TRN_ANG       0x0080
 #define LOOP_TRN_RATE      0x0100
+#define LOOP_FF            0x0400   /* 前馈: 速度前馈 + 加速度前馈 */
 
 extern volatile uint16 gcs_loop_enable;
 extern volatile uint8  gcs_rc_enable;    /* 遥控开关: 0=关(默认), 1=开 */

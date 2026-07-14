@@ -62,7 +62,7 @@ bool vision_pipeline_run(void) {
     /* ── 4. TFT 可视化 (以下全慢路径, 不影响飞控) ── */
 
     /* 灰度图背景 — mt9v03x_image 是 DMA 原始灰度, 未被修改 */
-    // tft180_displayimage03x((const uint8 *)mt9v03x_image, 160, 128);
+    tft180_displayimage03x((const uint8 *)mt9v03x_image, 160, 128);
 
     // if (det.v_found) {
     //     /* V 凸包 — 蓝色 */

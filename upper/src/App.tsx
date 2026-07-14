@@ -2,8 +2,8 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { save, open } from "@tauri-apps/plugin-dialog";
-import { paramGroups } from "./data/params";
-import { parseTelem, parseTestTelem, buildLoopEnableBytes, parseAttTelem } from "./data/protocol";
+import { paramGroups, paramIndex } from "./data/params";
+import { parseTelem, parseTestTelem, buildLoopEnableBytes, parseAttTelem, buildWriteFrame } from "./data/protocol";
 import { useParams } from "./hooks/useParams";
 import { useSearch } from "./hooks/useSearch";
 import { useSerial } from "./hooks/useSerial";
@@ -34,7 +34,13 @@ function App() {
   const [targetAtt, setTargetAtt] = useState({ roll: 0, pitch: 0, yaw: 0 });
   const [joyHeight, setJoyHeight] = useState(100);
   const joyHgtRef = useRef(100);
-  const [loopMask, setLoopMask] = useState(0x3FF);
+  const LOOP_STORAGE_KEY = "schuker-loop-mask";
+  const [loopMask, setLoopMask] = useState(() => {
+    const raw = localStorage.getItem(LOOP_STORAGE_KEY);
+    return raw ? parseInt(raw, 10) : 0x7FF;  /* 0x3FF + LOOP_FF(0x0400) */
+  });
+  const loopMaskRef = useRef(loopMask);
+  loopMaskRef.current = loopMask;
   const [testActive, setTestActive] = useState<string | null>(null);
   const [testData, setTestData] = useState<Record<string, number> | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">(
@@ -75,6 +81,10 @@ function App() {
     localStorage.setItem("theme", theme);
   }, [theme]);
 
+  useEffect(() => {
+    localStorage.setItem(LOOP_STORAGE_KEY, String(loopMask));
+  }, [loopMask]);
+
   const { params, synced, change, load, send, sendAll, sendGroup } = useParams(addLog);
   const { search, setSearch, results } = useSearch();
   const { connected, ports, currentPort, listPorts, connect, disconnect } = useSerial();
@@ -103,16 +113,40 @@ function App() {
   const handleSave = useCallback(async () => {
     const path = await save({ filters: [{ name: "JSON", extensions: ["json"] }] });
     if (!path) return;
-    const json = JSON.stringify(params, null, 2);
+    const json = JSON.stringify({ ...params, __loopMask: loopMask }, null, 2);
     await invoke("write_file", { path, content: json });
-  }, [params]);
+  }, [params, loopMask]);
 
   const handleLoad = useCallback(async () => {
     const path = await open({ filters: [{ name: "JSON", extensions: ["json"] }] });
     if (!path) return;
     const content = await invoke<string>("read_file", { path });
-    try { load(JSON.parse(content)); } catch (_) {}
-  }, [load]);
+    try {
+      const data = JSON.parse(content);
+      const { __loopMask, ...rest } = data;
+
+      /* 1. 更新 UI 状态 */
+      load(rest);
+      const mask = typeof __loopMask === "number" ? __loopMask : loopMaskRef.current;
+      setLoopMask(mask);
+      localStorage.setItem(LOOP_STORAGE_KEY, String(mask));
+
+      /* 2. 全量下发参数到 MCU */
+      const items: [number, number][] = [];
+      for (const [key, val] of Object.entries(rest)) {
+        const id = paramIndex[key];
+        if (id !== undefined && typeof val === "number") items.push([id, val]);
+      }
+      for (const [id, val] of items) addLog("tx", buildWriteFrame(id, val));
+      await invoke("write_params", { params: items }).catch(() => {});
+
+      /* 3. 下发环使能到 MCU */
+      const bytes = buildLoopEnableBytes(mask);
+      const hex = bytes.map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+      addLog("tx", hex);
+      invoke("send_raw", { data: bytes }).catch(() => {});
+    } catch (_) {}
+  }, [load, addLog]);
 
   const sendRaw = useCallback(async (data: number[]) => {
     await invoke("send_raw", { data });

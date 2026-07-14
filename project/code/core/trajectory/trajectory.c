@@ -107,9 +107,31 @@ void traj_update(float dt, float *vn, float *vw) {
     *vw = s_dir_w * s_cur_speed;
 }
 
-uint8 traj_done(void) { return s_phase == PHASE_DONE; }
+uint8 traj_done(void)  { return s_phase == PHASE_DONE; }
+uint8 traj_phase(void) { return s_phase; }
 
 float traj_get_v_max(void)  { return s_v_max; }
 void  traj_set_v_max(float v) { s_v_max = v; }
 float traj_get_accel(void)  { return s_accel; }
 void  traj_set_accel(float a) { s_accel = a; }
+
+void traj_get_vel_nw(float *vn, float *vw) {
+    /* 返回当前规划速度, IDLE/DONE 返回 0 */
+    if (s_phase == PHASE_IDLE || s_phase == PHASE_DONE) {
+        *vn = 0.0f; *vw = 0.0f;
+    } else {
+        *vn = s_dir_n * s_cur_speed;
+        *vw = s_dir_w * s_cur_speed;
+    }
+}
+
+void traj_get_accel_nw(float *an, float *aw) {
+    switch (s_phase) {
+    case PHASE_ACCEL: /* +a 沿方向 */
+        *an =  s_dir_n * s_accel; *aw =  s_dir_w * s_accel; break;
+    case PHASE_DECEL: /* -a 沿方向(减速) */
+        *an = -s_dir_n * s_accel; *aw = -s_dir_w * s_accel; break;
+    default:           /* CRUISE/IDLE/DONE */
+        *an = 0.0f; *aw = 0.0f; break;
+    }
+}

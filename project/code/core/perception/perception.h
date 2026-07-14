@@ -1,23 +1,11 @@
 #pragma once
 
 #include "types.h"
+#include "hal/imgb/hal_imgb.h"
 
 /* ═══════════════════════════════════════════════════════════════
  *  ground 系结果 (前-left cm, 相对飞机地面投影)
  * ═══════════════════════════════════════════════════════════════ */
-
-#define IMG_MAX_CIRCLES  8
-
-/* 像素系检测结果 (从 IPC 收到, 本地做 pixel→ray) */
-typedef struct {
-    bool      v_found;
-    float     v_confidence;
-    float     v_center_px, v_center_py;
-    float     v_dir_px, v_dir_py;
-    vec2i16_t circles[IMG_MAX_CIRCLES];
-    uint16    circle_count;
-    bool      label_overflow;
-} vision_pixel_t;
 
 typedef struct {
     bool  valid;
@@ -26,9 +14,6 @@ typedef struct {
     float dir_fwd, dir_left;
     float crx, cry;     /* 光线方向(正切), 供光流模块 */
 } cam_v_ground_t;
-
-#define IMGB_CH_A  0
-#define IMGB_CH_B  1
 
 /* ── API ── */
 

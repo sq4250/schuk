@@ -5,7 +5,7 @@
 #include "core/linalg/linalg.h"
 #include "core/image/projection.h"
 #include "core/attitude/attitude.h"
-#include "hal/ipc_vision/ipc_vision.h"
+#include "hal/imgb/hal_imgb.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -65,7 +65,6 @@ static vision_pixel_t  s_raw[2];    /* 最后接收的原始像素数据 */
 static vec2f_t         s_circles[2][TRACKER_MAX_POINTS];
 static uint8           s_cir_n[2];
 static uint16          s_age[2];    /* 距上次新数据的 ticks, 超时失效 */
-static bool            s_new;       /* 本帧有新的 IPC 数据 */
 static uint16          s_tick[2], s_interval[2];
 static float           s_dbg_px[2], s_dbg_py[2], s_dbg_h;
 static volatile uint8  s_dbg_new;
@@ -74,8 +73,15 @@ static volatile uint8  s_dbg_new;
 static vision_pixel_t  s_last_v[2];
 
 void perception_init(void) {
-    vision_share_init();
     precompute_all();
+    imgb_init(IMGB_CH_A, HW_IMGA_UART, HW_IMGA_BAUD, HW_IMGA_TX, HW_IMGA_RX);
+#ifndef SINGLE_CAM
+    imgb_init(IMGB_CH_B, HW_IMGB_UART, HW_IMGB_BAUD, HW_IMGB_TX, HW_IMGB_RX);
+#endif
+    imgb_start(IMGB_CH_A);
+#ifndef SINGLE_CAM
+    imgb_start(IMGB_CH_B);
+#endif
 }
 
 /* ================================================================
@@ -147,69 +153,51 @@ static void project_one_ch(uint8 ch, const vision_pixel_t *vis,
  *  主更新
  * ================================================================ */
 
-static uint32 s_vision_ts;  /* 去重用 */
 static uint16 s_vision_tick; /* 帧间隔计数 */
 
 void perception_update(const float q[4], float height) {
-    s_new = false;
     s_vision_tick++;
-    vision_pixel_t ra = {0}, rb = {0};
-    bool ha = false, hb = false;
 
-    vision_share_t vs;
-    if (vision_share_read(&vs, &s_vision_ts)) {
-        s_new = true;
-        s_vision_tick = 0;
-        ha = true;
-        ra.v_found      = vs.v_found;
-        ra.v_confidence = 1.0f;  /* 共享内存不带置信度, 默认 1 */
-        ra.v_center_px  = vs.v_center_px;
-        ra.v_center_py  = vs.v_center_py;
-        ra.v_dir_px     = vs.v_dir_px;
-        ra.v_dir_py     = vs.v_dir_py;
-        ra.circle_count = vs.circle_count;
-        uint16 nc = ra.circle_count;
-        if (nc > IMG_MAX_CIRCLES) nc = IMG_MAX_CIRCLES;
-        for (uint16 i = 0; i < nc; i++) {
-            ra.circles[i].x = vs.circles[i].x;
-            ra.circles[i].y = vs.circles[i].y;
-        }
-    }
+    /* 从外部图像板(cam1) UART 拉取检测结果 */
+    vision_pixel_t ra = {0};
+    bool ha = imgb_poll(IMGB_CH_A, &ra);
+    if (ha) { s_vision_tick = 0; }
+
 
     float h = height;
     if (h < 20.0f) h = 20.0f;
-    if (h > 300.0f) h = 300.0f;   /* 调试期钳位, 无TOF时防漂移 */
+    if (h > 300.0f) h = 300.0f;
 
     quat_t qq = {q[0], q[1], q[2], q[3]};
     float M[9];
     leveling_matrix_from_quat(M, &qq);
 
-    attitude_t *att = attitude_get();
-
     if (ha) {
         s_interval[0] = s_tick[0]; s_tick[0] = 0; s_age[0] = 0; s_raw[0] = ra;
         project_one_ch(0, &ra, M, h);
         if (ra.v_found) { s_last_v[0] = ra; }
-    }
-    else    { s_tick[0]++; if (++s_age[0] > 200) { s_v[0].valid = false; s_cir_n[0] = 0; } }
-
-#ifndef SINGLE_CAM
-    if (hb) {
-        s_interval[1] = s_tick[1]; s_tick[1] = 0; s_age[1] = 0; s_raw[1] = rb;
-        project_one_ch(1, &rb, M, h);
-        if (rb.v_found) { s_last_v[1] = rb; }
-    }
-    else    { s_tick[1]++; if (++s_age[1] > 200) { s_v[1].valid = false; s_cir_n[1] = 0; } }
-#endif
-
-    if (ha) {
         s_dbg_px[0] = s_raw[0].v_center_px; s_dbg_py[0] = s_raw[0].v_center_py;
         s_dbg_h = h; s_dbg_new = 1;
+    } else {
+        s_tick[0]++; if (++s_age[0] > 200) { s_v[0].valid = false; s_cir_n[0] = 0; }
     }
-    if (hb) {
-        s_dbg_px[1] = s_raw[1].v_center_px; s_dbg_py[1] = s_raw[1].v_center_py;
-        s_dbg_h = h; s_dbg_new = 1;
+
+#ifndef SINGLE_CAM
+    {
+        vision_pixel_t rb = {0};
+        bool hb = imgb_poll(IMGB_CH_B, &rb);
+        if (hb) {
+            s_vision_tick = 0;
+            s_interval[1] = s_tick[1]; s_tick[1] = 0; s_age[1] = 0; s_raw[1] = rb;
+            project_one_ch(1, &rb, M, h);
+            if (rb.v_found) { s_last_v[1] = rb; }
+            s_dbg_px[1] = s_raw[1].v_center_px; s_dbg_py[1] = s_raw[1].v_center_py;
+            s_dbg_h = h; s_dbg_new = 1;
+        } else {
+            s_tick[1]++; if (++s_age[1] > 200) { s_v[1].valid = false; s_cir_n[1] = 0; }
+        }
     }
+#endif
 }
 
 /* ================================================================

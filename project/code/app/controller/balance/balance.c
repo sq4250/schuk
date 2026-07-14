@@ -1,9 +1,11 @@
 #include "balance.h"
 #include "core/attitude/attitude.h"
 #include "core/ab_vel/ab_vel.h"
+#include "core/trajectory/trajectory.h"
 #include "app/bearing/bearing.h"
 #include "app/gcs_comm/gcs_comm.h"
 #include "config.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -14,6 +16,8 @@ typedef struct {
     float  ref[2][N_LOOP], fb[2][N_LOOP];
     float  out[2];           /* pitch, roll */
     float  raw_vel[2];       /* 速度原始值, LPF前 (cm/s) */
+    float  ff_spd[2];        /* 前馈: 速度 (cm/s) */
+    float  ff_ang[2];        /* 前馈: 角度 (°)   */
     filter_bw2_t bw2[2][8];  /* rate, drate, ang_d, spd, dspd, pos_d, pos, ang_ref */
 } bal_t;
 
@@ -89,58 +93,77 @@ void bal_loop(const imu_data_t *imu) {
     static uint16 tick[2][N_LOOP];
     int i;
 
+    /* ── 前馈: 轨迹 NWU → 机体 ── */
+    {
+        float vn, vw, an, aw;
+        traj_get_vel_nw(&vn, &vw);
+        traj_get_accel_nw(&an, &aw);
+        if (gcs_loop_enable & LOOP_FF) {
+            float yr = attitude_get()->yaw * DEG_TO_RAD_F;
+            float cy = cosf(yr), sy = sinf(yr);
+            float ks = gcs_param[PID_TRAJ_KFF];
+            float ka = gcs_param[PID_TRAJ_KFF_ACC] * (57.29578f / 981.0f);
+            b.ff_spd[0] = ( vn * cy + vw * sy) * ks;   /* fwd */
+            b.ff_spd[1] = (-vn * sy + vw * cy) * ks;   /* left */
+            b.ff_ang[0] = ( an * cy + aw * sy) * ka;   /* pitch */
+            b.ff_ang[1] = -(-an * sy + aw * cy) * ka;  /* roll */
+        } else {
+            b.ff_spd[0] = b.ff_spd[1] = 0.f;
+            b.ff_ang[0] = b.ff_ang[1] = 0.f;
+        }
+    }
+
     for (i = 0; i < 2; i++) {
+        uint16 spd_en = (i == 0) ? LOOP_BAL_SPD_PITCH : LOOP_BAL_SPD_ROLL;
+
         /* pos */
         if (++tick[i][P_POS] >= b.pid[i][P_POS].param.period || !b.pid[i][P_POS].param.period) {
             tick[i][P_POS] = 0;
             uint16 pos_en = (i == 0) ? LOOP_BAL_POS_PITCH : LOOP_BAL_POS_ROLL;
             if (gcs_loop_enable & pos_en) {
-            const float *wp = get_pos();
-            b.fb[i][P_POS] = filter_bw2_calc(&b.bw2[i][6], wp[i]);
-            float err = b.ref[i][P_POS] - b.fb[i][P_POS];
-            float raw = err - b.pid[i][P_POS].last_error;
-            float out = pid_run(&b.pid[i][P_POS], err,
-                               filter_bw2_calc(&b.bw2[i][5], raw));
-            if (gcs_loop_enable & (i == 0 ? LOOP_BAL_SPD_PITCH : LOOP_BAL_SPD_ROLL)) {
-                /* POS → SPD, 限幅 */
-                float lim = gcs_param[PID_BAL_POS_SPD_LIMIT];
-                if (lim > 0.f) {
-                    if (out >  lim) out =  lim;
-                    if (out < -lim) out = -lim;
+                const float *wp = get_pos();
+                b.fb[i][P_POS] = filter_bw2_calc(&b.bw2[i][6], wp[i]);
+                float err = b.ref[i][P_POS] - b.fb[i][P_POS];
+                float raw = err - b.pid[i][P_POS].last_error;
+                float out = pid_run(&b.pid[i][P_POS], err,
+                                   filter_bw2_calc(&b.bw2[i][5], raw));
+                if (gcs_loop_enable & spd_en) {
+                    float lim = gcs_param[PID_BAL_POS_SPD_LIMIT];
+                    if (lim > 0.f) {
+                        if (out >  lim) out =  lim;
+                        if (out < -lim) out = -lim;
+                    }
+                    b.ref[i][P_SPD] = out + b.ff_spd[i];
                 }
-                b.ref[i][P_SPD] = out;
-            } else {
-                /* 速度环关 → POS 直连 ANG */
-                float lim = gcs_param[PID_BAL_SPEED_LIMIT];
-                if (out >  lim) out =  lim;
-                if (out < -lim) out = -lim;
-                b.ref[i][P_ANG] = out;
-            }
             } else {
                 pid_freeze(&b.pid[i][P_POS]);
             }
         }
+
         /* spd */
         if (++tick[i][P_SPD] >= b.pid[i][P_SPD].param.period || !b.pid[i][P_SPD].param.period) {
             tick[i][P_SPD] = 0;
-            if (gcs_loop_enable & (i == 0 ? LOOP_BAL_SPD_PITCH : LOOP_BAL_SPD_ROLL)) {
-            b.raw_vel[i] = get_vel()[i];
-            b.fb[i][P_SPD] = filter_bw2_calc(&b.bw2[i][3], b.raw_vel[i]);
-            float err = b.ref[i][P_SPD] - b.fb[i][P_SPD];
-            float raw = err - b.pid[i][P_SPD].last_error;
-            b.ref[i][P_ANG] = pid_run(&b.pid[i][P_SPD], err,
-                                      filter_bw2_calc(&b.bw2[i][4], raw));
-            float lim = gcs_param[PID_BAL_SPEED_LIMIT];
-            float u = b.ref[i][P_ANG];
-            if (b.ref[i][P_ANG] >  lim) b.ref[i][P_ANG] =  lim;
-            if (b.ref[i][P_ANG] < -lim) b.ref[i][P_ANG] = -lim;
-            if (b.ref[i][P_ANG] != u) pid_freeze(&b.pid[i][P_SPD]);
-            else                      pid_thaw(&b.pid[i][P_SPD]);
+            if (gcs_loop_enable & spd_en) {
+                b.raw_vel[i] = get_vel()[i];
+                b.fb[i][P_SPD] = filter_bw2_calc(&b.bw2[i][3], b.raw_vel[i]);
+                float err = b.ref[i][P_SPD] - b.fb[i][P_SPD];
+                float raw = err - b.pid[i][P_SPD].last_error;
+                b.ref[i][P_ANG] = pid_run(&b.pid[i][P_SPD], err,
+                                           filter_bw2_calc(&b.bw2[i][4], raw))
+                                + b.ff_ang[i];
+                float lim = gcs_param[PID_BAL_SPEED_LIMIT];
+                float u = b.ref[i][P_ANG];
+                if (b.ref[i][P_ANG] >  lim) b.ref[i][P_ANG] =  lim;
+                if (b.ref[i][P_ANG] < -lim) b.ref[i][P_ANG] = -lim;
+                if (b.ref[i][P_ANG] != u) pid_freeze(&b.pid[i][P_SPD]);
+                else                      pid_thaw(&b.pid[i][P_SPD]);
             } else {
                 pid_freeze(&b.pid[i][P_SPD]);
+                b.ref[i][P_ANG] = b.ff_ang[i];
             }
         }
     }
+
     /* ang + rate */
     attitude_t *att = attitude_get();
     float gyro[2] = {imu->gyro_y, imu->gyro_x}; /* pitch, roll */
@@ -242,14 +265,6 @@ void bal_sync_params(void) {
 }
 
 void bal_set(float pitch_deg, float roll_deg) {
-    /*
-     * 遥控杆量是角度/速度指令, 绝不写位置参考.
-     * 位置环自己保持 (ref=0 即定点悬停).
-     *
-     * 路由:
-     *   速度环开 → 写速度参考 (摇杆角度 → 目标速度 cm/s)
-     *   速度环关 → 写角度参考 (摇杆角度 → 目标姿态 °)
-     */
     if (gcs_loop_enable & LOOP_BAL_SPD) {
         b.ref[0][P_SPD] = pitch_deg;
         b.ref[1][P_SPD] = roll_deg;
@@ -267,6 +282,16 @@ void bal_set_spd(float fwd_spd, float left_spd) {
 void bal_set_pos(float fwd_cm, float left_cm) {
     b.ref[0][P_POS] = fwd_cm;
     b.ref[1][P_POS] = left_cm;
+}
+
+void bal_add_spd_ff(float fwd, float left) {
+    b.ref[0][P_SPD] += fwd;
+    b.ref[1][P_SPD] += left;
+}
+
+void bal_add_ang_ff(float pitch_deg, float roll_deg) {
+    b.ref[0][P_ANG] += pitch_deg;
+    b.ref[1][P_ANG] += roll_deg;
 }
 
 void bal_freeze(void) {
@@ -293,6 +318,8 @@ void bal_get_dbg(bal_dbg_t *d) {
     d->spd_i     = b.pid[1][P_SPD].i_out;
     d->spd_d     = b.pid[1][P_SPD].d_out;
     d->spd_raw   = b.raw_vel[1];
+    d->ff_spd    = b.ff_spd[1];
+    d->ff_ang    = b.ff_ang[1];
     d->angle_ref = b.ref[1][P_ANG];
     d->angle_fb  = b.fb[1][P_ANG];
     d->rate_ref  = b.ref[1][P_RATE];
@@ -303,7 +330,7 @@ void bal_get_dbg(bal_dbg_t *d) {
 
 /* BAL,pos_p_ref,pos_p_fb,pos_r_ref,pos_r_fb, spd_p_ref,spd_p_fb,spd_r_ref,spd_r_fb, ang_p_ref,ang_p_fb,ang_r_ref,ang_r_fb, rate_ref,rate_fb */
 void bal_print_csv(const attitude_t *att, const float gyro[2]) {
-    printf("%.1f,%.1f,%.1f,%.1f, %.1f,%.1f,%.1f,%.1f, %.1f,%.1f,%.1f,%.1f, %.1f,%.1f\r\n",
+    printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\r\n",
            (double)b.ref[0][P_POS], (double)b.fb[0][P_POS],
            (double)b.ref[1][P_POS], (double)b.fb[1][P_POS],
            (double)b.ref[0][P_SPD], (double)b.fb[0][P_SPD],
