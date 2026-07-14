@@ -383,6 +383,7 @@
                     <state>$PROJ_DIR$\..\..\code\app\gcs_comm</state>
                     <state>$PROJ_DIR$\..\..\code\app\tasks</state>
                     <state>$PROJ_DIR$\..\..\code\core\attitude</state>
+                    <state>$PROJ_DIR$\..\..\code\core\beacon_mgr</state>
                     <state>$PROJ_DIR$\..\..\code\core\filter</state>
                     <state>$PROJ_DIR$\..\..\code\core\image</state>
                     <state>$PROJ_DIR$\..\..\code\core\ab_vel</state>
@@ -1274,6 +1275,15 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\image\tracker.h</name>
+                </file>
+            </group>
+            <group>
+                <name>beacon_mgr</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon_mgr\beacon_mgr.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon_mgr\beacon_mgr.h</name>
                 </file>
             </group>
             <group>

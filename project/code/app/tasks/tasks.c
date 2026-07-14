@@ -21,6 +21,7 @@
 #include "app/controller/height/height.h"
 #include "app/test/test.h"
 #include "app/bearing/bearing.h"
+#include "core/beacon_mgr/beacon_mgr.h"
 #include "utils/phys_const.h"
 #include <stdio.h>
 
@@ -209,16 +210,17 @@ void task_aux(void) {
      * ═══════════════════════════════════════════════════ */
     tof_poll_req = 1;
 
-    {
-        bal_dbg_t d; bal_get_dbg(&d);
-        attitude_t *att = attitude_get();
-        float ffn, ffw, fan, faw;
-        traj_get_vel_nw(&ffn, &ffw);
-        traj_get_accel_nw(&fan, &faw);
-        printf("yaw=%.0f ang=%.1f an=%.1f ph=%d\r\n",
-               (double)att->yaw, (double)d.angle_ref,
-               (double)fan, traj_phase());
-    }
+    // {
+    //     bal_dbg_t d; bal_get_dbg(&d);
+    //     attitude_t *att = attitude_get();
+    //     float ffn, ffw, fan, faw;
+    //     traj_get_vel_nw(&ffn, &ffw);
+    //     traj_get_accel_nw(&fan, &faw);
+    //     printf("yaw=%.0f ang=%.1f an=%.1f ph=%d\r\n",
+    //            (double)att->yaw, (double)d.angle_ref,
+    //            (double)fan, traj_phase());
+    // }
+    beacon_mgr_print_csv();
 }
 
 /* ═══════════════════════════════════════════════════════
