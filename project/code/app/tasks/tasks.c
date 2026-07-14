@@ -1,8 +1,8 @@
 #include "tasks.h"
 #include "math.h"
 #include "config.h"
-#include "ab_vel.h"
 #include "zf_driver_pit.h"
+#include "ab_vel.h"
 #include "app/state/state.h"
 #include "app/car_comm/car_comm.h"
 #include "app/gcs_comm/gcs_comm.h"
@@ -21,9 +21,7 @@
 #include "app/controller/height/height.h"
 #include "app/test/test.h"
 #include "app/bearing/bearing.h"
-#include "core/image/tracker.h"
 #include "utils/phys_const.h"
-#include <stdio.h>
 
 
 static imu_data_t g_imu;
@@ -55,7 +53,20 @@ void tasks_init(void) {
     state_set_flag(0);
 
     /* GCS 参数默认值 — 上位机未下发时使用 (与 params.ts 对齐) */
-    gcs_param[PID_BAL_SPEED_I_LIMIT] = 3.0f;
+    gcs_param[PID_BAL_SPEED_BW2_FC]         = 25.0f;
+    gcs_param[PID_BAL_SPEED_D_ERR_BW2_FC]   = 25.0f;
+    gcs_param[PID_BAL_SPEED_PERIOD]         = 20.0f;
+    gcs_param[PID_BAL_SPEED_LIMIT]          = 20.0f;
+    gcs_param[PID_BAL_SPEED_I_LIMIT]        = 3.0f;
+    gcs_param[PID_BAL_SPEED_R_BW2_FC]       = 25.0f;
+    gcs_param[PID_BAL_SPEED_R_D_ERR_BW2_FC] = 25.0f;
+    gcs_param[PID_BAL_SPEED_R_PERIOD]       = 20.0f;
+    gcs_param[PID_BAL_SPEED_R_LIMIT]        = 20.0f;
+    gcs_param[PID_BAL_SPEED_R_I_LIMIT]      = 3.0f;
+    gcs_param[PID_AB_TD_R_FWD]              = 200.0f;
+    gcs_param[PID_AB_TD_H0_FWD]             = 0.05f;
+    gcs_param[PID_AB_TD_R_LEFT]             = 200.0f;
+    gcs_param[PID_AB_TD_H0_LEFT]            = 0.05f;
 
     gcs_param_dirty = 1;
 
@@ -142,6 +153,9 @@ void task_aux(void) {
         /* 轨迹规划器参数同步 */
         traj_set_v_max(gcs_param[PID_TRAJ_V_MAX]);
         traj_set_accel(gcs_param[PID_TRAJ_A_MAX]);
+
+        /* TD 速度估计参数同步 */
+        ab_vel_sync_params();
     }
 
     /* ═══════════════════════════════════════════════════
@@ -204,24 +218,11 @@ void task_aux(void) {
      * ═══════════════════════════════════════════════════ */
     tof_poll_req = 1;
 
-    /* CSV: pos_ref, pos_fb, spd_ref, spd_fb, ang_ref, ang_fb, rate_ref, rate_fb */
-    // {
-    //     bal_dbg_t d; bal_get_dbg(&d);
-    //     printf("%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\r\n",
-    //            (double)d.pos_ref,  (double)d.pos_fb,
-    //            (double)d.spd_ref,  (double)d.spd_fb,
-    //            (double)d.angle_ref,(double)d.angle_fb,
-    //            (double)d.rate_ref, (double)d.gyro_p);
-    // }
-
-    /* tracker 可行性验证 CSV: TRK,has_v,in → tracker_print_csv */
+    /* CSV: 各环 ref/fb */
     {
-        // uint8 in = bearing_circles_fed();
-        // if (in > 0 || tracker_count() > 0) {
-        //     printf("TRK,%d,%d,", bearing_has_v(), in);
-        //     tracker_print_csv();
-        //     printf("\r\n");
-        // }
+        attitude_t *att = attitude_get();
+        float gyro[2] = {g_imu.gyro_y, g_imu.gyro_x}; /* pitch, roll gyro */
+        bal_print_csv(att, gyro);
     }
 }
 

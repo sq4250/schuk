@@ -96,7 +96,7 @@ void vert_estimator_init(float nv, float nb, float nt) {
     s.p00 = KF_P0_POS;
     s.p11 = KF_P0_VEL;
     s.p22 = KF_P0_BIAS;
-    bw2_init(&s_fz_lp, 1000.0f, KF_FZ_LP_FC);
+    filter_bw2_init(&s_fz_lp, 1000.0f, KF_FZ_LP_FC);
 }
 
 void vert_estimator_reset(void) {
@@ -115,7 +115,7 @@ void vert_estimator_tick(const imu_data_t *imu) {
     float R22 = 1.0f - 2.0f * (q1 * q1 + q2 * q2);
 
     float fz_raw = R20 * imu->accel_x + R21 * imu->accel_y + R22 * imu->accel_z;
-    s_f_z_g = bw2_calc(&s_fz_lp, fz_raw);
+    s_f_z_g = filter_bw2_calc(&s_fz_lp, fz_raw);
     predict(LOOP_DT_1KHZ, s_f_z_g * KF_ACCEL_SCALE - KF_GRAVITY);
 
     /* ── TOF 更新: 每 zone χ² 检验 ── */

@@ -1,6 +1,7 @@
 #pragma once
 #include "zf_common_typedef.h"
 #include "hal/imu/hal_imu.h"
+#include "core/attitude/attitude.h"
 #include "pid.h"
 #include "filter.h"
 
@@ -28,3 +29,4 @@ void  bal_set_pos(float fwd_cm, float left_cm);    /* 直设位置目标 (阶跃
 void  bal_freeze(void);
 void  bal_thaw(void);
 void  bal_get_dbg(bal_dbg_t *d);
+void  bal_print_csv(const attitude_t *att, const float gyro[2]);

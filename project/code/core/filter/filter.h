@@ -119,11 +119,25 @@ void filter_median_init(volatile filter_median_t *filter, uint8 size);
 float filter_median_calc(volatile filter_median_t *filter, float input);
 
 
-/* ── 简写 ── */
-#define bw2_t    filter_bw2_t
-#define bw2_init filter_bw2_init
-#define bw2_calc filter_bw2_calc
-#define be2_t    filter_be2_t
-#define be2_init filter_be2_init
-#define be2_calc filter_be2_calc
+/******************************************************************************
+ * 跟踪微分器 (Tracking Differentiator — Han Jingqing ADRC)
+ * 从含噪位置信号中提取高质量速度, 非线性, 打破线性滤波器的噪声-滞后权衡
+ *
+ *   x1 = x1 + h * x2
+ *   x2 = x2 + h * fhan(x1 - input, x2, r, h0)
+ *
+ * r:  快慢因子 (加速度上限), 物理意义 = 最大允许加速度 cm/s²
+ * h0: 滤波因子, 通常取 3~10×h。越大越平滑但延迟越大
+ ******************************************************************************/
+typedef struct {
+    float r;       /* 快慢因子 (加速度上限) */
+    float h;       /* 采样周期 (s) */
+    float h0;      /* 滤波因子 (s) */
+    float x1;      /* 滤波后位置 */
+    float x2;      /* 估计速度 */
+} filter_td_t;
+
+void  filter_td_init(filter_td_t *td, float r, float h, float h0);
+float filter_td_calc(filter_td_t *td, float input);
+float filter_td_get_vel(filter_td_t *td);
 

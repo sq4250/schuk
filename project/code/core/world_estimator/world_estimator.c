@@ -43,7 +43,7 @@ static kf3_t s_n, s_w;
 static drone_world_state_t s_car;
 static float s_a_north, s_a_west;     /* 滤波后世界水平加速度 (cm/s²) */
 static float s_a_fwd, s_a_left;       /* 机体系水平加速度 (cm/s²) */
-static bw2_t s_bw2_north, s_bw2_west;
+static filter_bw2_t s_bw2_north, s_bw2_west;
 static float s_yaw;                   /* 最近帧 yaw (rad) */
 static uint8 s_startup;
 static bool s_car_ok;
@@ -55,8 +55,8 @@ void world_est_init(void) {
     s_n.p11 = s_w.p11 = KF_P0_VEL;
     s_n.p22 = s_w.p22 = KF_P0_BIAS;
     s_startup = 5;
-    bw2_init(&s_bw2_north, 1000.0f, WORLD_EST_ACC_BW2_FC);
-    bw2_init(&s_bw2_west,  1000.0f, WORLD_EST_ACC_BW2_FC);
+    filter_bw2_init(&s_bw2_north, 1000.0f, WORLD_EST_ACC_BW2_FC);
+    filter_bw2_init(&s_bw2_west,  1000.0f, WORLD_EST_ACC_BW2_FC);
     s_car_ok = false;
 }
 
@@ -131,9 +131,9 @@ void world_est_predict(float dt, const float q[4], const float acc[3], float yaw
     s_a_left = a_lev[1] * KF_ACC_SCALE;  /* 机体系左向加速度 */
 
     float c = cosf(yaw), s = sinf(yaw);
-    s_a_north = bw2_calc(&s_bw2_north,
+    s_a_north = filter_bw2_calc(&s_bw2_north,
         (c * a_lev[0] - s * a_lev[1]) * KF_ACC_SCALE);
-    s_a_west  = bw2_calc(&s_bw2_west,
+    s_a_west  = filter_bw2_calc(&s_bw2_west,
         (s * a_lev[0] + c * a_lev[1]) * KF_ACC_SCALE);
 
     s_yaw = yaw;

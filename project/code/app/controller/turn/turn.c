@@ -17,9 +17,9 @@ void trn_init(void) {
     static const pid_param_t rp = {TURN_GYRO_PID_KP,TURN_GYRO_PID_KI,TURN_GYRO_PID_KD,TURN_GYRO_PERIOD};
     pid_init(&t.ang, &ap); pid_init(&t.rate, &rp);
     float fa = 1000.f/TURN_ANGLE_PERIOD, fr = 1000.f/TURN_GYRO_PERIOD;
-    bw2_init(&t.bw2_rate,  fr, TURN_GYRO_BW2_FC);
-    bw2_init(&t.bw2_drate, fr, TURN_GYRO_D_ERR_BW2_FC);
-    bw2_init(&t.bw2_ang_d, fa, TURN_ANGLE_D_BW2_FC);
+    filter_bw2_init(&t.bw2_rate,  fr, TURN_GYRO_BW2_FC);
+    filter_bw2_init(&t.bw2_drate, fr, TURN_GYRO_D_ERR_BW2_FC);
+    filter_bw2_init(&t.bw2_ang_d, fa, TURN_ANGLE_D_BW2_FC);
 }
 
 void trn_sync_params(void) {
@@ -33,9 +33,9 @@ void trn_sync_params(void) {
     #undef TUNE
 
     float fa = 1000.f/gcs_param[PID_TURN_ANGLE_PERIOD], fr = 1000.f/gcs_param[PID_TURN_GYRO_PERIOD];
-    bw2_init(&t.bw2_rate,  fr, gcs_param[PID_TURN_GYRO_BW2_FC]);
-    bw2_init(&t.bw2_drate, fr, gcs_param[PID_TURN_GYRO_D_ERR_BW2_FC]);
-    bw2_init(&t.bw2_ang_d, fa, gcs_param[PID_TURN_ANGLE_D_BW2_FC]);
+    filter_bw2_init(&t.bw2_rate,  fr, gcs_param[PID_TURN_GYRO_BW2_FC]);
+    filter_bw2_init(&t.bw2_drate, fr, gcs_param[PID_TURN_GYRO_D_ERR_BW2_FC]);
+    filter_bw2_init(&t.bw2_ang_d, fa, gcs_param[PID_TURN_ANGLE_D_BW2_FC]);
 }
 
 void trn_reset(void) {
@@ -56,7 +56,7 @@ void trn_loop(const imu_data_t *imu) {
         if (gcs_loop_enable & LOOP_TRN_ANG) {
         t.fb_ang = att->yaw;
         t.ref_rate = pid_run(&t.ang, t.ref_ang - t.fb_ang,
-                             bw2_calc(&t.bw2_ang_d, gyro_z));
+                             filter_bw2_calc(&t.bw2_ang_d, gyro_z));
         } else {
             pid_freeze(&t.ang);
         }
@@ -64,10 +64,10 @@ void trn_loop(const imu_data_t *imu) {
     if (++tr >= t.rate.param.period || !t.rate.param.period) {
         tr = 0;
         if (gcs_loop_enable & LOOP_TRN_RATE) {
-        t.fb_rate = bw2_calc(&t.bw2_rate, gyro_z);
+        t.fb_rate = filter_bw2_calc(&t.bw2_rate, gyro_z);
         float err = t.ref_rate - t.fb_rate;
         t.out = pid_run(&t.rate, err,
-                        bw2_calc(&t.bw2_drate, err - t.rate.last_error));
+                        filter_bw2_calc(&t.bw2_drate, err - t.rate.last_error));
         } else {
             pid_freeze(&t.rate);
             t.out = 0.f;

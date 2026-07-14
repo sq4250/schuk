@@ -41,25 +41,28 @@ export function buildLoopEnableBytes(mask: number): number[] {
 }
 
 /** 环位掩码定义 (与 MCU gcs_comm.h 同步, 16b) */
-export const LOOP_BAL_RATE      = 0x0001;
-export const LOOP_BAL_ANG       = 0x0002;
-export const LOOP_BAL_SPD       = 0x0004;
-export const LOOP_BAL_POS_PITCH = 0x0008;
-export const LOOP_BAL_POS_ROLL  = 0x0010;
-export const LOOP_BAL_POS       = LOOP_BAL_POS_PITCH | LOOP_BAL_POS_ROLL;
-export const LOOP_HGT_HGT       = 0x0020;
-export const LOOP_HGT_VEL       = 0x0040;
-export const LOOP_TRN_ANG       = 0x0080;
-export const LOOP_TRN_RATE      = 0x0100;
+export const LOOP_BAL_RATE       = 0x0001;
+export const LOOP_BAL_ANG        = 0x0002;
+export const LOOP_BAL_SPD_PITCH  = 0x0004;
+export const LOOP_BAL_SPD_ROLL   = 0x0200;
+export const LOOP_BAL_SPD        = LOOP_BAL_SPD_PITCH | LOOP_BAL_SPD_ROLL;
+export const LOOP_BAL_POS_PITCH  = 0x0008;
+export const LOOP_BAL_POS_ROLL   = 0x0010;
+export const LOOP_BAL_POS        = LOOP_BAL_POS_PITCH | LOOP_BAL_POS_ROLL;
+export const LOOP_HGT_HGT        = 0x0020;
+export const LOOP_HGT_VEL        = 0x0040;
+export const LOOP_TRN_ANG        = 0x0080;
+export const LOOP_TRN_RATE       = 0x0100;
 
 /** 环定义列表 (UI 渲染用) */
 export interface LoopDef { mask: number; group: string; label: string; }
 export const LOOP_DEFS: LoopDef[] = [
-  { mask: LOOP_BAL_RATE,      group: "平衡", label: "角速度环" },
-  { mask: LOOP_BAL_ANG,       group: "平衡", label: "角度环" },
-  { mask: LOOP_BAL_SPD,       group: "平衡", label: "速度环" },
-  { mask: LOOP_BAL_POS_PITCH, group: "平衡", label: "位置环P" },
-  { mask: LOOP_BAL_POS_ROLL,  group: "平衡", label: "位置环R" },
+  { mask: LOOP_BAL_RATE,       group: "平衡", label: "角速度环" },
+  { mask: LOOP_BAL_ANG,        group: "平衡", label: "角度环" },
+  { mask: LOOP_BAL_SPD_PITCH,  group: "平衡", label: "速度环P" },
+  { mask: LOOP_BAL_SPD_ROLL,   group: "平衡", label: "速度环R" },
+  { mask: LOOP_BAL_POS_PITCH,  group: "平衡", label: "位置环P" },
+  { mask: LOOP_BAL_POS_ROLL,   group: "平衡", label: "位置环R" },
   { mask: LOOP_HGT_HGT,       group: "高度", label: "高度环" },
   { mask: LOOP_HGT_VEL,       group: "高度", label: "速度环" },
   { mask: LOOP_TRN_ANG,       group: "转向", label: "角度环" },

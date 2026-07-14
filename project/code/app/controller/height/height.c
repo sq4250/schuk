@@ -18,10 +18,10 @@ void hgt_init(void) {
     static const pid_param_t vp = {HGT_VEL_PID_KP,HGT_VEL_PID_KI,HGT_VEL_PID_KD,HGT_VEL_PERIOD};
     pid_init(&h.hgt, &hp); pid_init(&h.vel, &vp);
     float fs_h = 1000.f/HGT_HEIGHT_PERIOD, fs_v = 1000.f/HGT_VEL_PERIOD;
-    bw2_init(&h.bw2_hgt,  fs_h, HGT_HEIGHT_BW2_FC);
-    bw2_init(&h.bw2_dhgt, fs_h, HGT_HEIGHT_D_BW2_FC);
-    bw2_init(&h.bw2_vel,  fs_v, HGT_VEL_BW2_FC);
-    bw2_init(&h.bw2_dvel, fs_v, HGT_VEL_D_BW2_FC);
+    filter_bw2_init(&h.bw2_hgt,  fs_h, HGT_HEIGHT_BW2_FC);
+    filter_bw2_init(&h.bw2_dhgt, fs_h, HGT_HEIGHT_D_BW2_FC);
+    filter_bw2_init(&h.bw2_vel,  fs_v, HGT_VEL_BW2_FC);
+    filter_bw2_init(&h.bw2_dvel, fs_v, HGT_VEL_D_BW2_FC);
 }
 
 void hgt_sync_params(void) {
@@ -35,10 +35,10 @@ void hgt_sync_params(void) {
     #undef TUNE
 
     float fs_h = 1000.f/gcs_param[PID_HGT_HEIGHT_PERIOD], fs_v = 1000.f/gcs_param[PID_HGT_VEL_PERIOD];
-    bw2_init(&h.bw2_hgt,  fs_h, gcs_param[PID_HGT_HEIGHT_BW2_FC]);
-    bw2_init(&h.bw2_dhgt, fs_h, gcs_param[PID_HGT_HEIGHT_D_BW2_FC]);
-    bw2_init(&h.bw2_vel,  fs_v, gcs_param[PID_HGT_VEL_BW2_FC]);
-    bw2_init(&h.bw2_dvel, fs_v, gcs_param[PID_HGT_VEL_D_BW2_FC]);
+    filter_bw2_init(&h.bw2_hgt,  fs_h, gcs_param[PID_HGT_HEIGHT_BW2_FC]);
+    filter_bw2_init(&h.bw2_dhgt, fs_h, gcs_param[PID_HGT_HEIGHT_D_BW2_FC]);
+    filter_bw2_init(&h.bw2_vel,  fs_v, gcs_param[PID_HGT_VEL_BW2_FC]);
+    filter_bw2_init(&h.bw2_dvel, fs_v, gcs_param[PID_HGT_VEL_D_BW2_FC]);
 }
 
 void hgt_reset(void) {
@@ -58,12 +58,12 @@ void hgt_loop(const imu_data_t *imu) {
         t_hgt = 0;
         if (gcs_loop_enable & LOOP_HGT_HGT) {
         /* 观测器统一提供高度 + 速度, 不再直接读 TOF */
-        h.fb_hgt = bw2_calc(&h.bw2_hgt, vert_estimator_position());
+        h.fb_hgt = filter_bw2_calc(&h.bw2_hgt, vert_estimator_position());
         {
         float err = h.ref_hgt - h.fb_hgt;
         float raw = err - h.hgt.last_error;
         h.ref_vel = pid_run(&h.hgt, err,
-                            bw2_calc(&h.bw2_dhgt, raw));
+                            filter_bw2_calc(&h.bw2_dhgt, raw));
         }
         } else {
             pid_freeze(&h.hgt);
@@ -75,19 +75,19 @@ void hgt_loop(const imu_data_t *imu) {
         t_hgt = 0;
         tof_data_t tof = hal_tof_read();
         if (!tof.fresh) { h.ref_vel = 0.f; return; }
-        h.fb_hgt = bw2_calc(&h.bw2_hgt, HW_TOF_CEILING_CM - tof.height);
+        h.fb_hgt = filter_bw2_calc(&h.bw2_hgt, HW_TOF_CEILING_CM - tof.height);
         h.ref_vel = pid_run(&h.hgt, h.ref_hgt - h.fb_hgt,
-                            bw2_calc(&h.bw2_dhgt, -vert_estimator_velocity()));
+                            filter_bw2_calc(&h.bw2_dhgt, -vert_estimator_velocity()));
     }
 #endif
     if (++t_vel >= h.vel.param.period || !h.vel.param.period) {
         t_vel = 0;
         if (gcs_loop_enable & LOOP_HGT_VEL) {
-        h.fb_vel = bw2_calc(&h.bw2_vel, vert_estimator_velocity());
+        h.fb_vel = filter_bw2_calc(&h.bw2_vel, vert_estimator_velocity());
         float err = h.ref_vel - h.fb_vel;
         float raw = err - h.vel.last_error;
         h.out = pid_run(&h.vel, err,
-                        bw2_calc(&h.bw2_dvel, raw));
+                        filter_bw2_calc(&h.bw2_dvel, raw));
         } else {
             pid_freeze(&h.vel);
             h.out = 0.f;

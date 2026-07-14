@@ -62,13 +62,13 @@ void attitude_init(void)
     if (imu.ok) {
         float ia[3] = { imu.accel_x, imu.accel_y, imu.accel_z };
         for (int i = 0; i < 3; i++) {
-            bw2_init(&s_acc_lpf[i], 1000.0f, ATT_ACC_FC);
+            filter_bw2_init(&s_acc_lpf[i], 1000.0f, ATT_ACC_FC);
             s_acc_lpf[i].x1 = s_acc_lpf[i].x2 = ia[i];
             s_acc_lpf[i].y1 = s_acc_lpf[i].y2 = ia[i];
         }
     } else {
         for (int i = 0; i < 3; i++)
-            bw2_init(&s_acc_lpf[i], 1000.0f, ATT_ACC_FC);
+            filter_bw2_init(&s_acc_lpf[i], 1000.0f, ATT_ACC_FC);
     }
 }
 
@@ -86,9 +86,9 @@ void attitude_update(const imu_data_t *imu)
     if (!imu || !imu->ok) return;
 
     /* 加速度计低通 */
-    float ax = bw2_calc(&s_acc_lpf[0], imu->accel_x);
-    float ay = bw2_calc(&s_acc_lpf[1], imu->accel_y);
-    float az = bw2_calc(&s_acc_lpf[2], imu->accel_z);
+    float ax = filter_bw2_calc(&s_acc_lpf[0], imu->accel_x);
+    float ay = filter_bw2_calc(&s_acc_lpf[1], imu->accel_y);
+    float az = filter_bw2_calc(&s_acc_lpf[2], imu->accel_z);
 
     /* 陀螺去零偏 deg/s → rad/s */
     float gx = (imu->gyro_x - s_gyro_bias[0]) * DEG_TO_RAD_F;

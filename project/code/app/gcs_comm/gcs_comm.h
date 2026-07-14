@@ -11,7 +11,7 @@ typedef struct {
 enum {
     /* 平衡-角速度环 6 */    PID_BAL_GYRO_BW2_FC=0, PID_BAL_GYRO_D_ERR_BW2_FC, PID_BAL_GYRO_KP, PID_BAL_GYRO_KI, PID_BAL_GYRO_KD, PID_BAL_GYRO_PERIOD,
     /* 平衡-角度环 6 */      PID_BAL_ANGLE_D_BW2_FC,  PID_BAL_ANGLE_KP, PID_BAL_ANGLE_KI, PID_BAL_ANGLE_KD, PID_BAL_ANGLE_PERIOD, PID_BAL_ANG_REF_BW2_FC,
-    /* 平衡-速度环 7 */      PID_BAL_SPEED_BW2_FC,    PID_BAL_SPEED_D_ERR_BW2_FC, PID_BAL_SPEED_KP, PID_BAL_SPEED_KI, PID_BAL_SPEED_KD, PID_BAL_SPEED_PERIOD, PID_BAL_SPEED_LIMIT,
+    /* 平衡-速度环 P 8 */    PID_BAL_SPEED_BW2_FC,    PID_BAL_SPEED_D_ERR_BW2_FC, PID_BAL_SPEED_KP, PID_BAL_SPEED_KI, PID_BAL_SPEED_KD, PID_BAL_SPEED_PERIOD, PID_BAL_SPEED_LIMIT, PID_BAL_SPEED_I_LIMIT,
     /* 平衡-位置环 P 6 */    PID_BAL_POS_P_BW2_FC, PID_BAL_POS_P_D_BW2_FC, PID_BAL_POS_P_KP, PID_BAL_POS_P_KI, PID_BAL_POS_P_KD, PID_BAL_POS_P_PERIOD,
     /* 平衡-位置环 R 6 */    PID_BAL_POS_R_BW2_FC, PID_BAL_POS_R_D_BW2_FC, PID_BAL_POS_R_KP, PID_BAL_POS_R_KI, PID_BAL_POS_R_KD, PID_BAL_POS_R_PERIOD,
     /* 高度-高度环 6 */      PID_HGT_HEIGHT_BW2_FC,   PID_HGT_HEIGHT_D_BW2_FC, PID_HGT_HEIGHT_KP, PID_HGT_HEIGHT_KI, PID_HGT_HEIGHT_KD, PID_HGT_HEIGHT_PERIOD,
@@ -24,15 +24,22 @@ enum {
     /* 目标 1 */             PID_TARGET_HEIGHT,
     /* TD 滤波 3 */        PID_TD_R, PID_TD_H0, PID_TD_EMA,
     /* 相机安装 2 */       PID_CAM_A_ALPHA, PID_CAM_B_ALPHA,
-    /* 限幅 4 */           PID_BAL_POS_SPD_LIMIT,    /* 位置→速度 (°/s), 0=不限 */
+    /* 限幅 3 */           PID_BAL_POS_SPD_LIMIT,    /* 位置→速度 (°/s), 0=不限 */
                            PID_BAL_ANG_RATE_LIMIT,   /* 角度→角速度 (°/s), 0=不限 */
                            PID_BAL_RATE_DUTY_LIMIT,  /* 角速度→占空比 (0~1), 0=不限 */
-                           PID_BAL_SPEED_I_LIMIT,    /* 速度环 I 项限幅 (°), 0=不限 */
     /* 轨迹规划 5 */       PID_TRAJ_V_MAX,           /* 最大速度 (cm/s) */
                            PID_TRAJ_A_MAX,           /* 加速度 (cm/s²) */
                            PID_TRAJ_TARGET_N,        /* 目标北 (cm, world NWU) */
                            PID_TRAJ_TARGET_W,        /* 目标西 (cm, world NWU) */
                            PID_TRAJ_KFF,             /* 速度前馈系数 (0~2) */
+    /* TD 速度估计 4 */    PID_AB_TD_R_FWD,          /* TD 前向 r (cm/s²) */
+                           PID_AB_TD_H0_FWD,         /* TD 前向 h0 (s) */
+                           PID_AB_TD_R_LEFT,         /* TD 侧向 r (cm/s²) */
+                           PID_AB_TD_H0_LEFT,        /* TD 侧向 h0 (s) */
+    /* 速度环 R 8 */       PID_BAL_SPEED_R_BW2_FC,   /* roll速度 Bw2 fc */
+                           PID_BAL_SPEED_R_D_ERR_BW2_FC,
+                           PID_BAL_SPEED_R_KP, PID_BAL_SPEED_R_KI, PID_BAL_SPEED_R_KD,
+                           PID_BAL_SPEED_R_PERIOD, PID_BAL_SPEED_R_LIMIT, PID_BAL_SPEED_R_I_LIMIT,
     GCS_PARAM_COUNT
 };
 
@@ -49,12 +56,14 @@ void      gcs_send_imgb(uint8 online_a, uint8 online_b);
 void      gcs_send_vel(float vn, float vw);
 
 /* ── 环使能位掩码 (16b, 0=禁用 1=启用, 默认全开) ── */
-#define LOOP_BAL_RATE      0x0001
-#define LOOP_BAL_ANG       0x0002
-#define LOOP_BAL_SPD       0x0004
-#define LOOP_BAL_POS_PITCH 0x0008   /* 位置环 pitch */
-#define LOOP_BAL_POS_ROLL  0x0010   /* 位置环 roll */
-#define LOOP_BAL_POS       (LOOP_BAL_POS_PITCH | LOOP_BAL_POS_ROLL)
+#define LOOP_BAL_RATE       0x0001
+#define LOOP_BAL_ANG        0x0002
+#define LOOP_BAL_SPD_PITCH  0x0004   /* 速度环 pitch */
+#define LOOP_BAL_SPD_ROLL   0x0200   /* 速度环 roll */
+#define LOOP_BAL_SPD        (LOOP_BAL_SPD_PITCH | LOOP_BAL_SPD_ROLL)
+#define LOOP_BAL_POS_PITCH  0x0008   /* 位置环 pitch */
+#define LOOP_BAL_POS_ROLL   0x0010   /* 位置环 roll */
+#define LOOP_BAL_POS        (LOOP_BAL_POS_PITCH | LOOP_BAL_POS_ROLL)
 #define LOOP_HGT_HGT       0x0020
 #define LOOP_HGT_VEL       0x0040
 #define LOOP_TRN_ANG       0x0080

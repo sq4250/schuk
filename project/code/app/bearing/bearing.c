@@ -30,7 +30,7 @@ static uint8 s_has_v, s_circles_fed;
 void bearing_init(void) {
     yaw_est_init();
     tracker_init();
-    flow_vel_init(perception_get_R_c2b(IMGB_CH_A), 10.0f);  /* BW2 5Hz 截止 */
+    flow_vel_init(perception_get_R_c2b(IMGB_CH_A), 5.0f);  /* BW2 5Hz 截止 */
 }
 
 void bearing_update(const float gyro[3]) {

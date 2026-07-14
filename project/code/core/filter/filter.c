@@ -225,3 +225,46 @@ float filter_median_calc(volatile filter_median_t *filter, float input)
 
     return 0.5f * (temp[n / 2 - 1] + temp[n / 2]);
 }
+
+/******************************************************************************
+ * 跟踪微分器 (Tracking Differentiator — Han Jingqing ADRC)
+ *
+ * fhan: 时间最优控制综合函数
+ *   x1 = 位置误差, x2 = 当前速度, r = 加速度上限, h = 步长
+ ******************************************************************************/
+static float fhan(float x1, float x2, float r, float h) {
+    float d  = r * h;
+    float d0 = h * d;
+    float y  = x1 + h * x2;
+    float a0 = sqrtf(d * d + 8.0f * r * fabsf(y));
+    float a;
+    if (fabsf(y) > d0)
+        a = x2 + (a0 - d) * 0.5f * (y > 0.0f ? 1.0f : -1.0f);
+    else
+        a = x2 + y / h;
+    if (fabsf(a) > d)
+        return -r * (a > 0.0f ? 1.0f : -1.0f);
+    else
+        return -r * a / d;
+}
+
+void filter_td_init(filter_td_t *td, float r, float h, float h0) {
+    if (!td) return;
+    td->r  = r;
+    td->h  = h;
+    td->h0 = h0;
+    td->x1 = 0.0f;
+    td->x2 = 0.0f;
+}
+
+float filter_td_calc(filter_td_t *td, float input) {
+    if (!td) return input;
+    float u  = fhan(td->x1 - input, td->x2, td->r, td->h0);
+    td->x1  += td->h * td->x2;
+    td->x2  += td->h * u;
+    return td->x1;
+}
+
+float filter_td_get_vel(filter_td_t *td) {
+    return td ? td->x2 : 0.0f;
+}

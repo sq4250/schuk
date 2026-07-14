@@ -62,48 +62,48 @@ bool vision_pipeline_run(void) {
     /* ── 4. TFT 可视化 (以下全慢路径, 不影响飞控) ── */
 
     /* 灰度图背景 — mt9v03x_image 是 DMA 原始灰度, 未被修改 */
-    tft180_displayimage03x((const uint8 *)mt9v03x_image, 160, 128);
+    // tft180_displayimage03x((const uint8 *)mt9v03x_image, 160, 128);
 
-    if (det.v_found) {
-        /* V 凸包 — 蓝色 */
-        if (g_hull_len >= 3) {
-            for (uint16 i = 0; i < g_hull_len; i++) {
-                uint16 j = (i + 1) % g_hull_len;
-                int16 x1 = to_tft_x(g_hull[i].x), y1 = to_tft_y(g_hull[i].y);
-                int16 x2 = to_tft_x(g_hull[j].x), y2 = to_tft_y(g_hull[j].y);
-                tft180_draw_line((uint16)x1, (uint16)y1, (uint16)x2, (uint16)y2, RGB565_BLUE);
-            }
-        }
+    // if (det.v_found) {
+    //     /* V 凸包 — 蓝色 */
+    //     if (g_hull_len >= 3) {
+    //         for (uint16 i = 0; i < g_hull_len; i++) {
+    //             uint16 j = (i + 1) % g_hull_len;
+    //             int16 x1 = to_tft_x(g_hull[i].x), y1 = to_tft_y(g_hull[i].y);
+    //             int16 x2 = to_tft_x(g_hull[j].x), y2 = to_tft_y(g_hull[j].y);
+    //             tft180_draw_line((uint16)x1, (uint16)y1, (uint16)x2, (uint16)y2, RGB565_BLUE);
+    //         }
+    //     }
 
-        /* V 轮廓 — 红色 */
-        if (g_contour_len >= 2) {
-            for (uint16 i = 0; i < g_contour_len; i++) {
-                uint16 j = (i + 1) % g_contour_len;
-                int16 x1 = to_tft_x(g_contour[i].x), y1 = to_tft_y(g_contour[i].y);
-                int16 x2 = to_tft_x(g_contour[j].x), y2 = to_tft_y(g_contour[j].y);
-                tft180_draw_line((uint16)x1, (uint16)y1, (uint16)x2, (uint16)y2, RGB565_RED);
-            }
-        }
+    //     /* V 轮廓 — 红色 */
+    //     if (g_contour_len >= 2) {
+    //         for (uint16 i = 0; i < g_contour_len; i++) {
+    //             uint16 j = (i + 1) % g_contour_len;
+    //             int16 x1 = to_tft_x(g_contour[i].x), y1 = to_tft_y(g_contour[i].y);
+    //             int16 x2 = to_tft_x(g_contour[j].x), y2 = to_tft_y(g_contour[j].y);
+    //             tft180_draw_line((uint16)x1, (uint16)y1, (uint16)x2, (uint16)y2, RGB565_RED);
+    //         }
+    //     }
 
-        /* V 中心 + 方向线 — 绿色 */
-        {
-            int16 cx = to_tft_x((int16)det.v_center_px);
-            int16 cy = to_tft_y((int16)det.v_center_py);
-            tft180_draw_point((uint16)cx, (uint16)cy, RGB565_GREEN);
+    //     /* V 中心 + 方向线 — 绿色 */
+    //     {
+    //         int16 cx = to_tft_x((int16)det.v_center_px);
+    //         int16 cy = to_tft_y((int16)det.v_center_py);
+    //         tft180_draw_point((uint16)cx, (uint16)cy, RGB565_GREEN);
 
-            int16 ex = to_tft_x((int16)(det.v_center_px + det.v_dir_px * 15.0f));
-            int16 ey = to_tft_y((int16)(det.v_center_py + det.v_dir_py * 15.0f));
-            tft180_draw_line((uint16)cx, (uint16)cy, (uint16)ex, (uint16)ey, RGB565_GREEN);
-        }
-    }
+    //         int16 ex = to_tft_x((int16)(det.v_center_px + det.v_dir_px * 15.0f));
+    //         int16 ey = to_tft_y((int16)(det.v_center_py + det.v_dir_py * 15.0f));
+    //         tft180_draw_line((uint16)cx, (uint16)cy, (uint16)ex, (uint16)ey, RGB565_GREEN);
+    //     }
+    // }
 
-    /* 圆形目标 — 青色十字 */
-    for (uint16 i = 0; i < det.circle_count; i++) {
-        int16 cx = to_tft_x(det.circles[i].x);
-        int16 cy = to_tft_y(det.circles[i].y);
-        tft180_draw_line((uint16)cx, 0,         (uint16)cx, 127, RGB565_CYAN);
-        tft180_draw_line(0,         (uint16)cy, 159,         (uint16)cy, RGB565_CYAN);
-    }
+    // /* 圆形目标 — 青色十字 */
+    // for (uint16 i = 0; i < det.circle_count; i++) {
+    //     int16 cx = to_tft_x(det.circles[i].x);
+    //     int16 cy = to_tft_y(det.circles[i].y);
+    //     tft180_draw_line((uint16)cx, 0,         (uint16)cx, 127, RGB565_CYAN);
+    //     tft180_draw_line(0,         (uint16)cy, 159,         (uint16)cy, RGB565_CYAN);
+    // }
 
     return true;
 }

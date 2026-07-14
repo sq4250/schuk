@@ -34,7 +34,7 @@ function App() {
   const [targetAtt, setTargetAtt] = useState({ roll: 0, pitch: 0, yaw: 0 });
   const [joyHeight, setJoyHeight] = useState(100);
   const joyHgtRef = useRef(100);
-  const [loopMask, setLoopMask] = useState(0x1FF);
+  const [loopMask, setLoopMask] = useState(0x3FF);
   const [testActive, setTestActive] = useState<string | null>(null);
   const [testData, setTestData] = useState<Record<string, number> | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">(
