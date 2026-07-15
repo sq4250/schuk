@@ -15,7 +15,6 @@ static const vec2f_t g_beacon_list[BEACON_COUNT] = {
 static beacon_slot_t s_bk[BEACON_COUNT];
 static uint8   s_sel = 255;
 static vec2f_t s_target;
-static uint8   s_last_visited = 255;  /* 上一个到达的信标, search时排除 */
 
 void beacon_mgr_init(void) {
     memset(s_bk, 0, sizeof(s_bk));
@@ -64,7 +63,6 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
         float d = sqrtf(s_bk[s_sel].proj_body.x * s_bk[s_sel].proj_body.x
                       + s_bk[s_sel].proj_body.y * s_bk[s_sel].proj_body.y);
         if (d < BEACON_MIN_RANGE) {
-            s_last_visited = s_sel;
             s_bk[s_sel].state    = BK_UNVISITED;
             s_bk[s_sel].cooldown = BEACON_COOLDOWN_FRAMES;
             s_sel = 255;  /* 释放锁 */

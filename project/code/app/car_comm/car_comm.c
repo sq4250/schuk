@@ -9,7 +9,8 @@
 #define FRM_LEN   8
 #define FRM_SIZE  13
 
-/* 飞机→车 速度指令 帧: AA 55 | cmd(0x10) | len(8) | vn vw (2×f32) | xor */
+/* 飞机→车 速度指令 帧: AA 55 | cmd(0x10) | len(8) | vn(f32) vw(f32) | xor
+   vn: 世界北向速度 [cm/s], vw: 世界西向速度 [cm/s] */
 #define FRM_CMD_VEL  0x10
 #define FRM_VEL_LEN  8
 #define FRM_VEL_SIZE 13
