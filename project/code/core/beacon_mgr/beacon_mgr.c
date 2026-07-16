@@ -15,6 +15,7 @@ static const vec2f_t g_beacon_list[BEACON_COUNT] = {
 static beacon_slot_t s_bk[BEACON_COUNT];
 static uint8   s_sel = 255;
 static vec2f_t s_target;
+/* 到达排除已通过 BK_UNVISITED + cooldown 实现, 无需额外状态 */
 
 void beacon_mgr_init(void) {
     memset(s_bk, 0, sizeof(s_bk));

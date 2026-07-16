@@ -14,6 +14,19 @@
 /* ── 二值化/检测用快照 ── */
 static uint8 s_img[IMG_H][IMG_W];
 
+/* ── 像素坐标 → TFT 坐标: 暂未使用, TFT 叠加由 Python 上位机完成 ── */
+#if 0
+static inline int16 to_tft_x(int16 px) {
+    int16 x = (int16)((int32)px * 160 / IMG_W);
+    if (x < 0) x = 0; if (x >= 160) x = 159;
+    return x;
+}
+static inline int16 to_tft_y(int16 py) {
+    int16 y = (int16)((int32)py * 128 / IMG_H);
+    if (y < 0) y = 0; if (y >= 128) y = 127;
+    return y;
+}
+#endif
 
 void vision_pipeline_init(void) {
     vision_share_init();

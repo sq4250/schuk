@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <project>
     <fileVersion>4</fileVersion>
     <configuration>
@@ -402,6 +402,14 @@
                     <state>$PROJ_DIR$\..\..\code\hal\ipc_vision</state>
                     <state>$PROJ_DIR$\..\..\code\mid</state>
                     <state>$PROJ_DIR$\..\..\code\utils</state>
+                    <state>$PROJ_DIR$\..\..\code\core\car_utils</state>
+                    <state>$PROJ_DIR$\..\..\code\core\kinematics</state>
+                    <state>$PROJ_DIR$\..\..\code\core\nn_inference</state>
+                    <state>$PROJ_DIR$\..\..\code\core\tsp</state>
+                    <state>$PROJ_DIR$\..\..\code\core\waypoint_mgr</state>
+                    <state>$PROJ_DIR$\..\..\code\core\waypoint_gen</state>
+                    <state>$PROJ_DIR$\..\..\code\app\car_master</state>
+                    <state>$PROJ_DIR$\..\..\code\hal\ipc_beacon</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -1237,6 +1245,15 @@
             </group>
         </group>
         <group>
+            <name>car_master</name>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\app\car_master\car_master.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\app\car_master\car_master.h</name>
+            </file>
+        </group>
+        <group>
             <name>core</name>
             <group>
                 <name>attitude</name>
@@ -1348,6 +1365,63 @@
             </group>
         </group>
         <group>
+            <name>car_utils</name>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\core\car_utils\car_utils.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\core\car_utils\car_utils.h</name>
+            </file>
+        </group>
+        <group>
+            <name>kinematics</name>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\core\kinematics\kinematics.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\core\kinematics\kinematics.h</name>
+            </file>
+        </group>
+        <group>
+            <name>nn_inference</name>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\core\nn_inference\nn_inference.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\core\nn_inference\nn_inference.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\core\nn_inference\nn_weights.h</name>
+            </file>
+        </group>
+        <group>
+            <name>tsp</name>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\core\tsp\tsp.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\core\tsp\tsp.h</name>
+            </file>
+        </group>
+        <group>
+            <name>waypoint_mgr</name>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\core\waypoint_mgr\waypoint_mgr.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\core\waypoint_mgr\waypoint_mgr.h</name>
+            </file>
+        </group>
+        <group>
+            <name>waypoint_gen</name>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\core\waypoint_gen\waypoint_gen.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\..\code\core\waypoint_gen\waypoint_gen.h</name>
+            </file>
+        </group>
+        <group>
             <name>hal</name>
             <group>
                 <name>imu</name>
@@ -1419,6 +1493,15 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\hal\ipc_vision\ipc_vision.h</name>
+                </file>
+            </group>
+            <group>
+                <name>ipc_beacon</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\ipc_beacon\ipc_beacon.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\ipc_beacon\ipc_beacon.h</name>
                 </file>
             </group>
         </group>

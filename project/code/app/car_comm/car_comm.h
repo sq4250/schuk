@@ -11,7 +11,9 @@ void        car_init(void);
 void        car_feed(uint8 byte);
 car_state_t car_get(void);
 
-/* 飞机→车: 下发世界系速度指令 (CMD 0x10 发送)
-   vn: 世界北向速度 [cm/s]
-   vw: 世界西向速度 [cm/s] */
-void car_send_cmd_vel(float vn, float vw);
+/* 飞机→车: 下发动作指令 (CMD 0x10 发送)
+   a:     纵向加速度 [cm/s²]  ← ⚠️ 单位是 cm/s², 不是 m/s²!
+          小车端 (refactor/pure-executor) 做 ×0.01 → m/s²
+          飞机端 car_master 做 NN输出(m/s²) ×100 → cm/s² 再调用此函数
+   omega: 前轮转角角速度 [rad/s] (SI, 无需转换) */
+void car_send_cmd_action(float a, float omega);

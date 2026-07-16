@@ -22,11 +22,67 @@
 #include "app/test/test.h"
 #include "app/bearing/bearing.h"
 #include "core/beacon_mgr/beacon_mgr.h"
+#include "hal/ipc_beacon/ipc_beacon.h"
 #include "utils/phys_const.h"
+#include <math.h>
 #include <stdio.h>
 
 
 static imu_data_t g_imu;
+
+/* ═══════════════════════════════════════════════════════════════
+ *  IPC 写入: M7_0 → M7_1 信标状态 + 车位置
+ * ═══════════════════════════════════════════════════════════════ */
+
+static void ipc_beacon_publish(void) {
+    ipc_beacon_t data;
+    memset(&data, 0, sizeof(data));
+
+    /* ⚠️  单位转换: beacon_mgr 内部用 cm, IPC 全部用 m (SI)。
+     *    忘记 ×0.01 导致 NN 看到 100 倍大的坐标 → 输出垃圾动作。
+     *    车位置 car.world_x/y 也是 cm → ×0.01 → m。 */
+    const beacon_slot_t *slots = beacon_mgr_slots();
+    uint8 count = 0;
+    for (uint8 k = 0; k < BEACON_COUNT && count < IPC_BEACON_MAX; k++) {
+        ipc_beacon_entry_t *e = &data.beacons[count];
+        e->world_n  = slots[k].world.x * 0.01f;      /* cm → m */
+        e->world_w  = slots[k].world.y * 0.01f;
+        e->slot_id  = k;
+        e->state    = (slots[k].state == BK_LIT) ? BK_STATE_LIT : BK_STATE_UNVISITED;
+        e->in_view  = slots[k].matched;
+        e->body_dist = sqrtf(slots[k].proj_body.x * slots[k].proj_body.x
+                           + slots[k].proj_body.y * slots[k].proj_body.y) * 0.01f; /* cm → m */
+        count++;
+    }
+    data.beacon_count = count;
+
+    /* ── 当前选中 ── */
+    uint8 sel = beacon_mgr_selected();
+    data.selected_slot = sel;
+    if (sel != 255) {
+        // s_target is body coordinate (forward, left, cm)
+        // IPC carries body coordinate in meters
+        vec2f_t tgt = beacon_mgr_target_body();
+        data.target_body_fwd  = tgt.x * 0.01f;
+        data.target_body_left = tgt.y * 0.01f;
+    }
+
+    /* ── 搜索位置 ── */
+    vec2f_t sp = beacon_mgr_search_pos();
+    data.search_valid = isfinite(sp.x) && isfinite(sp.y);
+    if (data.search_valid) {
+        data.search_world_n = sp.x * 0.01f;  /* cm → m */
+        data.search_world_w = sp.y * 0.01f;
+    }
+
+    /* ── 车位置 (cm → m) ── */
+    car_state_t car = car_get();
+    data.car_world_n = car.world_x * 0.01f;
+    data.car_world_w = car.world_y * 0.01f;
+
+    data.timestamp++;
+    ipc_beacon_write(&data);
+}
 
 /* ═══════════════════════════════════════════════════════
  *  初始化
@@ -51,6 +107,7 @@ void tasks_init(void) {
     traj_init();
     mix_init();
     test_init();
+    ipc_beacon_init();
 
     state_set_flag(0);
 
@@ -163,30 +220,9 @@ void task_aux(void) {
     }
 
     /* ═══════════════════════════════════════════════════
-     *  3. 轨迹规划 → 车端世界速度指令
+     *  3. 轨迹规划 — 已迁移至 CM7_1 car_master
+     *     (阿克曼小车由 CM7_1 独立管理 vst + NN + 动作发送)
      * ═══════════════════════════════════════════════════ */
-    {
-        static float  origin_n, origin_w;
-        static uint8  was_patrol;
-
-        if (cmd.patrol) {
-            car_state_t car = car_get();
-            if (!was_patrol) {
-                origin_n = car.world_x;
-                origin_w = car.world_y;
-                traj_set_target(origin_n, origin_w,
-                    origin_n + gcs_param[PID_TRAJ_TARGET_N],
-                    origin_w + gcs_param[PID_TRAJ_TARGET_W]);
-            }
-            float vn, vw;
-            traj_update(0.02f, &vn, &vw);
-            car_send_cmd_vel(vn, vw);
-        } else if (was_patrol) {
-            traj_set_target(0.f, 0.f, 0.f, 0.f);
-            car_send_cmd_vel(0.f, 0.f);
-        }
-        was_patrol = cmd.patrol;
-    }
 
     /* ═══════════════════════════════════════════════════
      *  4. 测试调度
@@ -210,6 +246,9 @@ void task_aux(void) {
      * ═══════════════════════════════════════════════════ */
     tof_poll_req = 1;
 
+    /* IPC: M7_0 → M7_1 信标状态 + 车位置 (50Hz) */
+    ipc_beacon_publish();
+
     // {
     //     bal_dbg_t d; bal_get_dbg(&d);
     //     attitude_t *att = attitude_get();
@@ -220,7 +259,7 @@ void task_aux(void) {
     //            (double)att->yaw, (double)d.angle_ref,
     //            (double)fan, traj_phase());
     // }
-    beacon_mgr_print_csv();
+    // beacon_mgr_print_csv();  /* 暂时关闭, 调试 CM7_1 输出 */
 }
 
 /* ═══════════════════════════════════════════════════════

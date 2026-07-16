@@ -251,3 +251,52 @@
 #define BEACON_3_N   100.0f
 #define BEACON_3_W   300.0f
 
+/* ═══════════════════════════════════════════════════════════════
+ *  阿克曼小车 — 模型参数 (一切以SI单位, 与小车训练一致)
+ *
+ *  ⚠️  单位约定:
+ *    - config.h 宏: 全部 SI (m, m/s, m/s², rad, rad/s)
+ *    - beacon_mgr 内部: cm (历史原因)
+ *    - IPC ipc_beacon: m (在 tasks.c 中 ×0.01 转换)
+ *    - NN 输入/输出: SI (训练一致)
+ *    - CMD 0x10 线协议: a 为 cm/s² (小车端 ×0.01 转 m/s²), omega 为 rad/s
+ *    - CMD 0x20 线协议: x,y 为 cm (飞控端 ×0.01 转 m)
+ *    单位不一致的转换全部集中在两个地方:
+ *      tasks.c → ipc_beacon_publish() (cm→m)
+ *      car_master.c → car_send_cmd_action() (m/s²→cm/s² ×100)
+ * ═══════════════════════════════════════════════════════════════ */
+
+/* ── 车体几何 ── */
+#define CAR_WHEELBASE          0.15f      /* 轴距 L [m] */
+#define CAR_INV_WHEELBASE      6.6666667f /* 1/L */
+
+/* ── 4-clamp 限幅 ── */
+#define CAR_V_MAX              2.0f       /* 速度上限 [m/s] */
+#define CAR_DELTA_MAX          0.4636f    /* 前轮转角上限 [rad] (≈26.5°) */
+#define CAR_A_LONG_MAX         1.0f       /* 纵向加速度上限 [m/s²] */
+#define CAR_OMEGA_DELTA_MAX   14.0f       /* 前轮转角角速度上限 [rad/s] */
+
+/* ── 航点 ── */
+#define CAR_TOL_XY             0.20f      /* 到达容差 [m] */
+#define CAR_MAX_WAYPOINTS      16         /* 最大航点数 (TSP) */
+#define CAR_WINDOW_SIZE         4         /* waypoint_mgr 持有航点数 (前3进NN, 第4缓冲) */
+
+/* ── 控制器频率 ── */
+#define CAR_PLANNER_FREQ       20         /* 规划层频率 [Hz] */
+#define CAR_PLANNER_SUBSTEPS   10         /* 每规划周期子步数 (200Hz 运动学) */
+#define CAR_CTRL_DT            0.005f     /* 子步周期 = 1/(20×10) = 5ms, 与小车一致 */
+
+/* ── 航点生成 ── */
+#define WP_CONFIRM_MS          500        /* 目标点到达确认延时 [ms]
+                                             ⚠️  必须 > (信标灯灭物理时间 + IPC 延迟).
+                                             500ms 假设: 灯灭 <200ms + IPC 50Hz 最坏 20ms.
+                                             如果灯灭需要更久 → 增大此值.
+                                             如果灯灭很快 (<100ms) → 可减小, 减少绕回风险. */
+#define WP_EXTRAPOLATE_DIST     0.4f       /* 外推航点间距 [m]
+                                             ⚠️  太大: 外推点超出场地或 NN 分布外.
+                                             太小: 点太密, TSP 可能在相邻点间振荡.
+                                             当前值 ~2× CAR_TOL_XY, 合理. */
+#define WP_SEARCH_SLOT_ID      254        /* 探索点的特殊 slot_id
+                                             ⚠️  不要与任何 beacon slot_id (0..BEACON_COUNT-1)
+                                             冲突. BEACON_COUNT 目前=4, 254 安全. */
+

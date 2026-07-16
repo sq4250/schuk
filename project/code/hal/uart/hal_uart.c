@@ -20,6 +20,11 @@ void uart_init_ch(uint8 ch, uart_index_enum idx, uint32 baud,
     uart_rx_interrupt(idx, 1);
 }
 
+void uart_ch_bind(uint8 ch, uart_index_enum idx) {
+    if (ch >= MAX_CH) return;
+    s_ch[ch].idx = idx;
+}
+
 void uart_cb_add(uint8 ch, uart_cb_t cb) {
     if (ch >= MAX_CH) return;
     uart_ch_t *c = &s_ch[ch];

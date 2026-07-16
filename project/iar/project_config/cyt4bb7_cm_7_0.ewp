@@ -400,6 +400,7 @@
                     <state>$PROJ_DIR$\..\..\code\hal\tof</state>
                     <state>$PROJ_DIR$\..\..\code\hal\uart</state>
                     <state>$PROJ_DIR$\..\..\code\hal\ipc_vision</state>
+                    <state>$PROJ_DIR$\..\..\code\hal\ipc_beacon</state>
                     <state>$PROJ_DIR$\..\..\code\hal\imgb</state>
                     <state>$PROJ_DIR$\..\..\code\mid</state>
                     <state>$PROJ_DIR$\..\..\code\utils</state>
@@ -1456,6 +1457,15 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\hal\ipc_vision\ipc_vision.h</name>
+                </file>
+            </group>
+            <group>
+                <name>ipc_beacon</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\ipc_beacon\ipc_beacon.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\hal\ipc_beacon\ipc_beacon.h</name>
                 </file>
             </group>
             <group>

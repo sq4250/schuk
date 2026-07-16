@@ -9,8 +9,7 @@
 #define FRM_LEN   8
 #define FRM_SIZE  13
 
-/* 飞机→车 速度指令 帧: AA 55 | cmd(0x10) | len(8) | vn(f32) vw(f32) | xor
-   vn: 世界北向速度 [cm/s], vw: 世界西向速度 [cm/s] */
+/* 飞机→车 动作指令 帧: AA 55 | cmd(0x10) | len(8) | a(f32) omega(f32) | xor */
 #define FRM_CMD_VEL  0x10
 #define FRM_VEL_LEN  8
 #define FRM_VEL_SIZE 13
@@ -61,15 +60,15 @@ car_state_t car_get(void) {
     return out;
 }
 
-/* ── 飞机→车: 下发世界系速度指令 (CMD 0x10) ── */
-void car_send_cmd_vel(float vn, float vw) {
+/* ── 飞机→车: 下发动作指令 (CMD 0x10) ── */
+void car_send_cmd_action(float a, float omega) {
     uint8 buf[FRM_VEL_SIZE];
     buf[0] = FRM_HDR0;
     buf[1] = FRM_HDR1;
     buf[2] = FRM_CMD_VEL;
     buf[3] = FRM_VEL_LEN;
-    memcpy(&buf[4], &vn, sizeof(float));
-    memcpy(&buf[8], &vw, sizeof(float));
+    memcpy(&buf[4], &a, sizeof(float));
+    memcpy(&buf[8], &omega, sizeof(float));
 
     /* XOR 校验: CMD + LEN + PAYLOAD */
     uint8 x = 0;
