@@ -279,7 +279,6 @@
 /* ── 航点 ── */
 #define CAR_TOL_XY             0.20f      /* 到达容差 [m] */
 #define CAR_MAX_WAYPOINTS      16         /* 最大航点数 (TSP) */
-#define CAR_WINDOW_SIZE         4         /* waypoint_mgr 持有航点数 (前3进NN, 第4缓冲) */
 
 /* ── 控制器频率 ── */
 #define CAR_PLANNER_FREQ       20         /* 规划层频率 [Hz] */
@@ -287,16 +286,7 @@
 #define CAR_CTRL_DT            0.005f     /* 子步周期 = 1/(20×10) = 5ms, 与小车一致 */
 
 /* ── 航点生成 ── */
-#define WP_CONFIRM_MS          500        /* 目标点到达确认延时 [ms]
-                                             ⚠️  必须 > (信标灯灭物理时间 + IPC 延迟).
-                                             500ms 假设: 灯灭 <200ms + IPC 50Hz 最坏 20ms.
-                                             如果灯灭需要更久 → 增大此值.
-                                             如果灯灭很快 (<100ms) → 可减小, 减少绕回风险. */
-#define WP_EXTRAPOLATE_DIST     0.4f       /* 外推航点间距 [m]
-                                             ⚠️  太大: 外推点超出场地或 NN 分布外.
-                                             太小: 点太密, TSP 可能在相邻点间振荡.
-                                             当前值 ~2× CAR_TOL_XY, 合理. */
-#define WP_SEARCH_SLOT_ID      254        /* 探索点的特殊 slot_id
+#define WP_SEARCH_SLOT_ID      254        /* 搜索点的特殊 slot_id
                                              ⚠️  不要与任何 beacon slot_id (0..BEACON_COUNT-1)
                                              冲突. BEACON_COUNT 目前=4, 254 安全. */
 

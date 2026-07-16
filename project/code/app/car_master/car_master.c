@@ -67,7 +67,7 @@ void car_master_update(void) {
         car_kinematics_step(&s_vst, s_action.a, s_action.omega);
     }
 
-    /* ── 到达检测 (内部做窗口推进 + 确认延时) ── */
+    /* ── 到达检测 (只滑窗, 不消费航点) ── */
     waypoint_gen_check_hit(&s_vst_prev, &s_vst);
 
     /* ── 周期诊断: 每 500ms ── */
