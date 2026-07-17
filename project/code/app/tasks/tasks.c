@@ -113,7 +113,7 @@ void task_vert(void) {
  * ═══════════════════════════════════════════════════════ */
 
 void task_control(void) {
-    /* 非速度梯形波测试直驱电机 → 跳过混控; 速度梯形波走正常控制链 */
+    /* 测试期间跳过混控: 飞机在地面/车上, 不应出力 */
     if (test_active()) return;
     mix_loop(&g_imu);
 }
@@ -158,19 +158,8 @@ void task_aux(void) {
         trn_set(cmd.yaw_rate);
     }
 
-    /* ── 5. TOF + 诊断 ── */
+    /* ── 5. TOF ── */
     tof_poll_req = 1;
-    {
-        car_state_t car = car_get();
-        bal_dbg_t d; bal_get_dbg(&d);
-        attitude_t *att = attitude_get();
-        printf("y%03.0f fr%+.1f ca%+.2f cw%+.2f cx%+.0f cy%+.0f pt%d wp%d\r\n",
-               (double)att->yaw,
-               (double)d.ff_ang,
-               (double)car.a_n, (double)car.a_w,
-               (double)car.world_x, (double)car.world_y,
-               cmd.patrol, cmd.wp_patrol);
-    }
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -200,11 +189,27 @@ void task_car(void) {
         static uint8 was_wp;
         static float s_last[3][2];
 
-        if (cmd.wp_patrol) {
+        if (cmd.wp_patrol && !test_active()) {
             waypoint_t wp[3];
             waypoint_gen_window(wp);
             float fwp[3][2];
             for (int i = 0; i < 3; i++) { fwp[i][0] = wp[i].x * 100.0f; fwp[i][1] = wp[i].y * 100.0f; }
+
+            /* 0.5s 打印一次调试信息 */
+            {
+                static uint32 tick;
+                if (++tick >= 10) { tick = 0;
+                    float dx = car.world_x - fwp[0][0], dy = car.world_y - fwp[0][1];
+                    printf("WP:%d car(%.0f,%.0f) dst%.0f win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)\r\n",
+                           (int)waypoint_gen_lit_count(),
+                           (double)car.world_x, (double)car.world_y,
+                           (double)sqrtf(dx*dx + dy*dy),
+                           (double)fwp[0][0], (double)fwp[0][1],
+                           (double)fwp[1][0], (double)fwp[1][1],
+                           (double)fwp[2][0], (double)fwp[2][1]);
+                }
+            }
+
             if (!was_wp || memcmp(fwp, s_last, sizeof(fwp)) != 0) {
                 memcpy(s_last, fwp, sizeof(fwp));
                 car_send_cmd_wp(fwp);

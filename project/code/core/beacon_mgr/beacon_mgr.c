@@ -1,6 +1,7 @@
 #include "beacon_mgr.h"
 #include "fov_check.h"
 #include "config.h"
+#include "core/beacon_state.h"
 #include <string.h>
 #include <math.h>
 #include <stdio.h>
@@ -99,7 +100,8 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
         if (s_bk[k].state != BK_LIT) continue;
         /* 从 g_bk 读取 passed flag (waypoint_gen 写, beacon_mgr 读) */
         extern bk_shared_t g_bk;
-        if (k < g_bk.beacon_count && !g_bk.beacons[k].passed) continue;
+        /* DEBUG: passed 保护关闭 */
+        // if (k < g_bk.beacon_count && !g_bk.beacons[k].passed) continue;
         if (s_bk[k].matched) { s_bk[k].lost_frames = 0; continue; }
         if (!s_bk[k].visible) continue;
         s_bk[k].lost_frames++;

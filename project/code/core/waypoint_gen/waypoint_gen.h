@@ -11,5 +11,8 @@
 /* 获取当前窗口 3 点 (m, NWU) */
 void waypoint_gen_window(waypoint_t g[3]);
 
+/* 当前 LIT 信标数量 */
+uint8 waypoint_gen_lit_count(void);
+
 /* car 位置更新 (cm→m), 用于 TSP 起点 + 到达检测 */
 void waypoint_gen_set_car(float world_x_cm, float world_y_cm);

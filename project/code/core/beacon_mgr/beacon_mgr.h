@@ -4,19 +4,19 @@
 #include <stdbool.h>
 
 /* ═══════════════════════════════════════════════════════════════
- *  信标匹配 + 选点 + 状态机
+ *  信标匹配 + 状态机
  *
- *  状态: UNVISITED → LIT → VISITED
- *  导航: LIT中选最近的 → 全VISITED了 → search_pos()猜簇中心
- *
- *  路上看到新亮的 → 立即匹配 → 更新LIT → 切目标
+ *  状态: UNVISITED ⇄ LIT
+ *  全局贪心匹配 (B×C距离矩阵, 最小优先)
+ *  可见性: FOV多边形 ∩ 距离<200cm
+ *  灭灯: passed授权 + visible + 5帧未匹配 → UNVISITED
  * ═══════════════════════════════════════════════════════════════ */
 
 typedef enum { BK_UNVISITED=0, BK_LIT } bk_state_t;
 
 typedef struct {
     vec2f_t    world;          /* 已知 world 坐标 (cm) */
-    bk_state_t state;           /* UNVISITED / LIT / VISITED */
+    bk_state_t state;           /* UNVISITED / LIT */
     bool       matched;         /* 本帧匹配成功 */
     bool       visible;         /* 本帧在可见范围内 (FOV∩200cm) */
     uint8      circle_idx;     /* 匹配的 circle 序号 */

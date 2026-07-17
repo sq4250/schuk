@@ -19,6 +19,11 @@ static uint16 s_timer;
 static float s_acc_origin_n, s_acc_origin_w;
 static bool  s_acc_inited;
 
+/* ── TEST_WP_PATROL 前向声明 (test_stop 引用) ── */
+static void tw_clr(void);
+static uint8 s_tw_n;
+static bool  s_tw_inited;
+
 void test_init(void) {
     s_type = TEST_COUNT;
     s_step = 0;
@@ -49,7 +54,7 @@ void test_stop(void) {
 }
 
 bool test_active(void)  { return s_type != TEST_COUNT; }
-bool test_is_car(void)  { return s_type == TEST_ACCEL_CMD; }
+bool test_is_car(void)  { return s_type == TEST_ACCEL_CMD || s_type == TEST_WP_PATROL; }
 
 static void motor_tick(uint8 all) {
     float duty = gcs_param[PID_HOVER_DUTY];
@@ -114,10 +119,8 @@ static const tsp_point_t s_tw_wp[] = {
 #define TW_N (sizeof(s_tw_wp) / sizeof(s_tw_wp[0]))
 
 static float  s_tw_win[3][2];
-static uint8  s_tw_n;
 static bool   s_tw_need;
 static uint8  s_tw_cool;
-static bool   s_tw_inited;
 
 static void test_wp_tick(void) {
     car_state_t car = car_get();
@@ -161,6 +164,21 @@ static void test_wp_tick(void) {
         memcpy(s_tw_win, sorted, sizeof(s_tw_win));
         car_send_cmd_wp(s_tw_win); car_send_cmd_start();
         s_tw_need = false; s_tw_cool = 5;
+    }
+
+    /* debug: 0.5s */
+    {
+        static uint32 tick;
+        if (++tick >= 10) { tick = 0;
+            float dx = car.world_x - s_tw_win[0][0], dy = car.world_y - s_tw_win[0][1];
+            printf("TW:%d car(%.0f,%.0f) dst%.0f win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)\r\n",
+                   (int)s_tw_n,
+                   (double)car.world_x, (double)car.world_y,
+                   (double)sqrtf(dx*dx + dy*dy),
+                   (double)s_tw_win[0][0], (double)s_tw_win[0][1],
+                   (double)s_tw_win[1][0], (double)s_tw_win[1][1],
+                   (double)s_tw_win[2][0], (double)s_tw_win[2][1]);
+        }
     }
 }
 

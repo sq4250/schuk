@@ -1,8 +1,10 @@
 /**
- * beacon_state.h — 单核信标状态 (替代双核 ipc_beacon)
+ * beacon_state.h — 单核信标共享状态
  *
- * beacon_mgr (1kHz ISR) 写入, waypoint_gen / task_car (20Hz ISR) 读取.
- * 同核无 cache 问题, volatile 保证可见性.
+ * beacon_mgr (1kHz ISR) 写入 state/visible/explored
+ * waypoint_gen (20Hz ISR) 写入 passed, 读取全部
+ * task_car (20Hz ISR) 写入 car_world
+ * stamp 版本号同步读写
  */
 #pragma once
 #include "zf_common_typedef.h"

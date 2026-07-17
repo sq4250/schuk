@@ -12,7 +12,7 @@
 #include <stdio.h>
 
 #define WP_MAX 16
-#define PASS_RADIUS   0.15f
+#define PASS_RADIUS   1.00f
 #define PASS_RADIUS2  (PASS_RADIUS * PASS_RADIUS)
 #define SPEC_TIMEOUT  4
 #define CLUSTER_R2    (300.0f * 300.0f)
@@ -79,18 +79,20 @@ static void window_lit(waypoint_t g[3]) {
     if (s_lit_n == 0) return;
 
     /* ── 推测放行: 车穿过首点 → 跳过等视觉确认 ── */
-    if (!s_spec && s_lit_n > 1) {
+    if (!s_spec) {
         if (line_hits_circle(s_px, s_py, s_cx, s_cy,
                               s_lit_seq[0].x, s_lit_seq[0].y, PASS_RADIUS2)) {
-            s_spec = true; s_spec_timer = 0;
-            s_spec_bn = s_lit_seq[0].x; s_spec_bw = s_lit_seq[0].y;
             for (uint8 i = 0; i < g_bk.beacon_count && i < BK_MAX; i++) {
                 if (fabsf(g_bk.beacons[i].world_n - s_lit_seq[0].x) < 0.05f
                     && fabsf(g_bk.beacons[i].world_w - s_lit_seq[0].y) < 0.05f) {
                     g_bk.beacons[i].passed = true; break;
                 }
             }
-            printf("WP:spec advance\r\n");
+            if (s_lit_n > 1) {
+                s_spec = true; s_spec_timer = 0;
+                s_spec_bn = s_lit_seq[0].x; s_spec_bw = s_lit_seq[0].y;
+                printf("WP:spec advance\r\n");
+            }
         }
     }
 
@@ -108,22 +110,12 @@ static void window_lit(waypoint_t g[3]) {
         if (ok) {
             s_spec = false; lit_save();
             printf("WP:spec confirmed\r\n");
-            uint8 i1 = (1 < s_lit_n) ? 1 : s_lit_n - 1;
-            uint8 i2 = (2 < s_lit_n) ? 2 : s_lit_n - 1;
-            g[0] = s_lit_seq[0]; g[1] = s_lit_seq[i1]; g[2] = s_lit_seq[i2];
         } else if (++s_spec_timer > SPEC_TIMEOUT) {
             s_spec = false;
             printf("WP:spec timeout revert\r\n");
-            waypoint_t tmp[WP_MAX];
-            tmp[0].x = s_spec_bn; tmp[0].y = s_spec_bw;
-            for (uint8 i = 0; i < s_lit_n && i+1 < WP_MAX; i++) tmp[i+1] = s_lit_seq[i];
-            tsp_solve((tsp_point_t *)s_lit_seq, (const tsp_point_t *)tmp, s_lit_n + 1, s_cx, s_cy);
-            s_lit_n = s_lit_n + 1;
-            uint8 i1 = (1 < s_lit_n) ? 1 : s_lit_n - 1;
-            uint8 i2 = (2 < s_lit_n) ? 2 : s_lit_n - 1;
-            g[0] = s_lit_seq[0]; g[1] = s_lit_seq[i1]; g[2] = s_lit_seq[i2];
+        } else {
+            return;  /* 仍在推测中 */
         }
-        return;
     }
 
     /* 正常输出 */
@@ -137,6 +129,13 @@ static void window_lit(waypoint_t g[3]) {
  * ═══════════════════════════════════════════════════════════════ */
 static void window_search(waypoint_t g[3]) {
     uint8 n = (g_bk.beacon_count < BK_MAX) ? g_bk.beacon_count : BK_MAX;
+
+    /* 无信标 → 停在原位, 不输出垃圾坐标 */
+    if (n == 0) {
+        g[0].x = g[1].x = g[2].x = s_cx;
+        g[0].y = g[1].y = g[2].y = s_cy;
+        return;
+    }
 
     /* 探索中: 所有可见非LIT信标 → 标记explored */
     for (uint8 i = 0; i < n; i++) {
@@ -181,6 +180,8 @@ static void window_search(waypoint_t g[3]) {
  *  公开API
  * ═══════════════════════════════════════════════════════════════ */
 
+uint8 waypoint_gen_lit_count(void) { return s_lit_n; }
+
 void waypoint_gen_set_car(float wx_cm, float wy_cm) {
     s_px = s_cx; s_py = s_cy;
     s_cx = wx_cm * 0.01f; s_cy = wy_cm * 0.01f;
@@ -200,7 +201,6 @@ void waypoint_gen_window(waypoint_t g[3]) {
     if (g_bk.stamp != s_last_stamp) {
         if (lit_changed() || s_lit_n == 0) {
             lit_save(); lit_collect();
-            printf("WP:rebuild n=%u\r\n", s_lit_n);
         }
     }
     s_last_stamp = g_bk.stamp;
