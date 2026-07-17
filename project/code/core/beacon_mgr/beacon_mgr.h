@@ -37,4 +37,8 @@ void  beacon_mgr_update(const vec2f_t *circles, uint8 n,
 
 const beacon_slot_t *beacon_mgr_slots(void);
 
+/* 本帧 circle→world 后的圈世界坐标 (cm), 零匹配开销 */
+uint8        beacon_mgr_circle_count(void);
+const float *beacon_mgr_circle_world(uint8 i);  /* 返回 [n, w] */
+
 void beacon_mgr_print_csv(void);

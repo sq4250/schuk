@@ -228,15 +228,15 @@
 #define BEACON_LOST_FRAMES  2000   /* 2s, 位置删点优先(1ms) */
 #define PASS_RADIUS_CM      10.0f  /* 到达判定半径 cm */
 
-/* world NWU [cm], {1.21,0.50} {3.80,1.17} {2.63,-2.0} {4.28,-2.28} {4.53,-0.35} */
-#define BEACON_0_N   121.0f
-#define BEACON_0_W    50.0f
-#define BEACON_1_N   380.0f
-#define BEACON_1_W   117.0f
-#define BEACON_2_N   263.0f
-#define BEACON_2_W  -200.0f
-#define BEACON_3_N   428.0f
-#define BEACON_3_W  -228.0f
-#define BEACON_4_N   453.0f
-#define BEACON_4_W   -35.0f
+/* world NWU [cm], {1.09,0.115} {3.675,0.785} {4.40,-0.755} {4.17,-2.73} {2.50,-2.395} (m) */
+#define BEACON_0_N   109.0f
+#define BEACON_0_W    11.5f
+#define BEACON_1_N   367.5f
+#define BEACON_1_W    78.5f
+#define BEACON_2_N   440.0f
+#define BEACON_2_W   -75.5f
+#define BEACON_3_N   417.0f
+#define BEACON_3_W  -273.0f
+#define BEACON_4_N   250.0f
+#define BEACON_4_W  -239.5f
 

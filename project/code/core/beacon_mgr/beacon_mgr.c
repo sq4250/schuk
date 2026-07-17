@@ -16,6 +16,10 @@ static const vec2f_t g_beacon_list[BEACON_COUNT] = {
 
 static beacon_slot_t s_bk[BEACON_COUNT];
 
+/* circle→world 结果快照, 供外部打印 */
+static uint8  s_cw_n;
+static vec2f_t s_cw[TRACKER_MAX_POINTS];
+
 void beacon_mgr_init(void) {
     memset(s_bk, 0, sizeof(s_bk));
     for (uint8 i = 0; i < BEACON_COUNT; i++) s_bk[i].world = g_beacon_list[i];
@@ -43,6 +47,8 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
         cw[i].x = car_n + (dx * c - dy * s);   /* body→world 旋转 */
         cw[i].y = car_w + (dx * s + dy * c);
     }
+    s_cw_n = n;
+    for (uint8 i = 0; i < n; i++) s_cw[i] = cw[i];
 
     /* 2. 全局贪心匹配: 排 B×C 距离, 从小到大配对, 每对只用一次 */
     {
@@ -108,6 +114,14 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
 }
 
 const beacon_slot_t *beacon_mgr_slots(void) { return s_bk; }
+
+uint8 beacon_mgr_circle_count(void) { return s_cw_n; }
+const float *beacon_mgr_circle_world(uint8 i) {
+    static float out[2];
+    if (i < s_cw_n) { out[0] = s_cw[i].x; out[1] = s_cw[i].y; }
+    else { out[0] = 0; out[1] = 0; }
+    return out;
+}
 
 /* CSV */
 void beacon_mgr_print_csv(void) {

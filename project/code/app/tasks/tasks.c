@@ -15,6 +15,7 @@
 #include "core/trajectory/trajectory.h"
 #include "core/perception/perception.h"
 #include "core/waypoint_gen/waypoint_gen.h"
+#include "core/beacon_mgr/beacon_mgr.h"
 #include "core/beacon_state.h"
 #include "core/yaw_estimator/yaw_estimator.h"
 #include "app/controller/mixer.h"
@@ -197,19 +198,20 @@ void task_car(void) {
 
             /* 每帧打印 */
             {
-                printf("WP:%d INS(%.0f,%.0f)\r\n",
+                uint8 n = beacon_mgr_circle_count();
+                printf("WP:%d INS(%.0f,%.0f) cir%d",
                        (int)waypoint_gen_lit_count(),
-                       (double)car.world_x, (double)car.world_y);
-                for (uint8 i = 0; i < g_bk.beacon_count; i++) {
-                    if (g_bk.beacons[i].state != BK_ST_LIT) continue;
-                    printf("  BK%d hard(%.0f,%.0f) vis(%.0f,%.0f) d%.0f\r\n", i,
-                           (double)(g_bk.beacons[i].world_n*100.0f),
-                           (double)(g_bk.beacons[i].world_w*100.0f),
-                           (double)(g_bk.beacons[i].matched_n*100.0f),
-                           (double)(g_bk.beacons[i].matched_w*100.0f),
-                           (double)g_bk.beacons[i].body_dist*100.0f);
+                       (double)car.world_x, (double)car.world_y, n);
+                for (uint8 i = 0; i < n && i < 5; i++) {
+                    const float *c = beacon_mgr_circle_world(i);
+                    printf(" (%.0f,%.0f)", (double)c[0], (double)c[1]);
                 }
-                printf("  win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)\r\n",
+                for (uint8 i = 0; i < g_bk.beacon_count; i++) {
+                    printf(" BK%d(%.0f,%.0f)", i,
+                           (double)(g_bk.beacons[i].world_n*100.0f),
+                           (double)(g_bk.beacons[i].world_w*100.0f));
+                }
+                printf(" win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)\r\n",
                        (double)fwp[0][0], (double)fwp[0][1],
                        (double)fwp[1][0], (double)fwp[1][1],
                        (double)fwp[2][0], (double)fwp[2][1]);

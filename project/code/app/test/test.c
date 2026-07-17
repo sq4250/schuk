@@ -1,4 +1,5 @@
 #include "test.h"
+#include "config.h"
 #include "hal/motor/hal_motor.h"
 #include "hal/imu/hal_imu.h"
 #include "core/attitude/attitude.h"
@@ -114,7 +115,12 @@ static tsp_point_t tw_pop(void)     { tsp_point_t p = s_tw_q[s_tw_t]; s_tw_t = (
 static void  tw_clr(void)           { s_tw_h = s_tw_t = 0; }
 
 static const tsp_point_t s_tw_wp[] = {
-    {121, 50}, {380, 117}, {263, -200}, {428, -228}, {453, -35}, {0, 0},
+    {BEACON_0_N, BEACON_0_W},
+    {BEACON_1_N, BEACON_1_W},
+    {BEACON_2_N, BEACON_2_W},
+    {BEACON_3_N, BEACON_3_W},
+    {BEACON_4_N, BEACON_4_W},
+    {0, 0},
 };
 #define TW_N (sizeof(s_tw_wp) / sizeof(s_tw_wp[0]))
 
