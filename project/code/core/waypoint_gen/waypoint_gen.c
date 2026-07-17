@@ -59,65 +59,16 @@ static bool car_near(float x, float y) {
     return dx*dx + dy*dy < PASS_RADIUS2;
 }
 
-/* ── 位置删点: 车位到达 → 暂时排除该信标(视觉负责加回) ── */
-#define PASS_TIMEOUT  2   /* 100ms, 超时后信标可重入窗口 */
-
-static uint8 s_pass_slots[2];    /* 到达信标 slot */
-static uint8 s_pass_timers[2];   /* 倒计时 */
-
-static void pass_tick(void) {
-    for (uint8 i = 0; i < 2; i++)
-        if (s_pass_timers[i] > 0) s_pass_timers[i]--;
-}
-static bool pass_blocked(uint8 slot) {
-    for (uint8 i = 0; i < 2; i++)
-        if (s_pass_timers[i] > 0 && s_pass_slots[i] == slot) return true;
-    return false;
-}
-static void pass_mark(uint8 slot) {
-    for (uint8 i = 0; i < 2; i++) {
-        if (s_pass_timers[i] == 0) { s_pass_slots[i] = slot; s_pass_timers[i] = PASS_TIMEOUT; return; }
-    }
-    s_pass_slots[0] = slot; s_pass_timers[0] = PASS_TIMEOUT;  /* 覆盖最早的 */
-}
-static uint8 find_slot(float n, float w) {
-    for (uint8 i = 0; i < g_bk.beacon_count && i < BK_MAX; i++) {
-        if (fabsf(g_bk.beacons[i].world_n - n) < 0.05f
-            && fabsf(g_bk.beacons[i].world_w - w) < 0.05f)
-            return g_bk.beacons[i].slot_id;
-    }
-    return BK_SLOT_NONE;
-}
-
 /* ═══════════════════════════════════════════════════════════════
  *  window_lit — LIT巡点: TSP序列 → 3点窗口
  *
- *  删点: 车位接近信标 → 加入 pass 列表, 窗口跳过该信标
- *  加点: beacon_mgr 匹配新灯 → LIT → dispatcher重建序列
- *  重试: pass 超时后信标若仍 LIT → 自然重入窗口
+ *  beacon_mgr 独立确认灭灯, dispatcher 感知变更后重建序列.
+ *  无需到达检测/滑窗/冷却 — NN 驱车到精确点, 碾压即灭.
  * ═══════════════════════════════════════════════════════════════ */
 static void window_lit(waypoint_t g[3]) {
-    if (s_lit_n == 0) return;
-    pass_tick();
-
-    /* 位置到达: s_lit_seq[0] 为 TSP 最近信标 */
-    if (car_near(s_lit_seq[0].x, s_lit_seq[0].y)) {
-        uint8 slot = find_slot(s_lit_seq[0].x, s_lit_seq[0].y);
-        if (slot != BK_SLOT_NONE && !pass_blocked(slot)) {
-            pass_mark(slot);
-            printf("WP:arrived slot=%u\r\n", slot);
-        }
-    }
-
-    /* 构建窗口: 跳过 pass_blocked 的信标 */
-    uint8 out = 0;
-    for (uint8 i = 0; i < s_lit_n && out < 3; i++) {
-        uint8 slot = find_slot(s_lit_seq[i].x, s_lit_seq[i].y);
-        if (slot != BK_SLOT_NONE && pass_blocked(slot)) continue;
-        g[out++] = s_lit_seq[i];
-    }
-    for (uint8 i = out; i < 3 && i > 0; i--)
-        g[i] = g[i-1];
+    uint8 i1 = (1 < s_lit_n) ? 1 : s_lit_n - 1;
+    uint8 i2 = (2 < s_lit_n) ? 2 : s_lit_n - 1;
+    g[0] = s_lit_seq[0]; g[1] = s_lit_seq[i1]; g[2] = s_lit_seq[i2];
 }
 
 /* ═══════════════════════════════════════════════════════════════
