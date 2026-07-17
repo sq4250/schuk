@@ -68,19 +68,39 @@ static uint8 find_slot(float n, float w) {
     return BK_SLOT_NONE;
 }
 
+/* ── pass状态: 在范围内持续屏蔽信标, 离开后释放 ── */
+static uint8 s_pass_slot = BK_SLOT_NONE;  /* 当前屏蔽的信标 */
+
 /* ═══════════════════════════════════════════════════════════════
  *  window_lit — TSP序列 + 位置删点 → 3点窗口
  *
- *  删点: car_near→hidden=true→lit_collect重建→信标从窗口消失
- *  加点: 视觉重匹配→UNVISITED→LIT→lit_changed→lit_collect
- *        →s_lit_prev=0→hidden清→重新加入窗口
+ *  进入pass: car_near(A)→s_pass_slot=A→删A→窗口[B,C,C]
+ *  pass中:   碰撞检测锁定A, A被hidden屏蔽不许视觉加回
+ *  退出pass: 车离开A范围→s_pass_slot=NONE→碰撞检测切回窗口首点
+ *           →视觉just_matched可清hidden→A允许重新入池
  * ═══════════════════════════════════════════════════════════════ */
 static void window_lit(waypoint_t g[3]) {
     if (s_lit_n == 0) return;
 
-    if (car_near(s_lit_seq[0].x, s_lit_seq[0].y)) {
+    /* pass 中: 检查是否离开范围 */
+    if (s_pass_slot != BK_SLOT_NONE) {
+        if (car_near(g_bk.beacons[s_pass_slot].world_n,
+                     g_bk.beacons[s_pass_slot].world_w)) {
+            /* 仍在范围内: 持续屏蔽 */
+            if (!g_bk.beacons[s_pass_slot].hidden) {
+                g_bk.beacons[s_pass_slot].hidden = true;
+                lit_save(); lit_collect();
+            }
+        } else {
+            s_pass_slot = BK_SLOT_NONE;  /* 离开, 释放 */
+        }
+    }
+
+    /* 非pass: 碰撞检测当前窗口首点 */
+    if (s_pass_slot == BK_SLOT_NONE && car_near(s_lit_seq[0].x, s_lit_seq[0].y)) {
         uint8 slot = find_slot(s_lit_seq[0].x, s_lit_seq[0].y);
         if (slot != BK_SLOT_NONE && !g_bk.beacons[slot].hidden) {
+            s_pass_slot = slot;
             g_bk.beacons[slot].hidden = true;
             lit_save(); lit_collect();
             printf("WP:arrived slot=%u\r\n", slot);
