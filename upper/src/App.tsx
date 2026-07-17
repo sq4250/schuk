@@ -196,7 +196,7 @@ function App() {
   }, [sendAll, loopMask, addLog]);
 
   /* 测试类型 → CMD_TEST payload (与 MCU test.h enum 对齐) */
-  const TEST_TYPE: Record<string, number> = { "motor-seq":0, "tof":1, "att":2, "motor-all":3, "accel-cmd":4 };
+  const TEST_TYPE: Record<string, number> = { "motor-seq":0, "tof":1, "att":2, "motor-all":3, "accel-cmd":4, "wp-patrol":5 };
   const testStop = (t: number) => sendRaw([0xAA, 0x55, 0x3B, 0x01, t, 0x3B ^ 0x01 ^ t]);
   const testStart = (t: number) => sendRaw([0xAA, 0x55, 0x3A, 0x01, t, 0x3A ^ 0x01 ^ t]);
 

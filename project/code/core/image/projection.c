@@ -117,3 +117,10 @@ void ground_to_world(float *north_cm, float *west_cm,
     *north_cm = forward_cm * c - left_cm * s;
     *west_cm  = forward_cm * s + left_cm * c;
 }
+
+void world_to_ground(float *fwd_cm, float *left_cm,
+                     float dn_cm, float dw_cm, float yaw_rad) {
+    float c = cosf(yaw_rad), s = sinf(yaw_rad);
+    *fwd_cm  =  dn_cm * c + dw_cm * s;
+    *left_cm = -dn_cm * s + dw_cm * c;
+}

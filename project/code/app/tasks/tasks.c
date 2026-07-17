@@ -13,8 +13,9 @@
 #include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
 #include "core/trajectory/trajectory.h"
-#include "core/tsp/tsp.h"
 #include "core/perception/perception.h"
+#include "core/waypoint_gen/waypoint_gen.h"
+#include "core/beacon_state.h"
 #include "core/yaw_estimator/yaw_estimator.h"
 #include "app/controller/mixer.h"
 #include "app/controller/balance/balance.h"
@@ -173,124 +174,44 @@ void task_aux(void) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
- *  MODE 3 测试 — 硬编码航点序列, 后续替换为视觉检测输出
- *
- *  数据流:  航点源 → aw_queue → 滑动窗口(3点) → TSP → CMD 0x30 + 0x31
- *  到达检测: 车距窗口首点 < 20cm → 左移窗口 → 补新点 → 重发
- *  终止:    窗口耗尽 → CMD 0x32 自动停车
- *  启停:    上位机 "巡点" 按钮 → CMD 0x3E/0x3F → cmd.wp_patrol
- *
- *  接入视觉: ① 删 s_test_wp  ② ISR 调 aw_push() 填入视觉航点
- * ═══════════════════════════════════════════════════════════════ */
-
-/* ── [测试数据] 与车端 MODE2 相同的 5 点 + 回原点 (cm, NWU) ── */
-static const tsp_point_t s_test_wp[] = {
-    {121, 50}, {380, 117}, {263, -200}, {428, -228}, {453, -35}, {0, 0},
-};
-#define TEST_N (sizeof(s_test_wp) / sizeof(s_test_wp[0]))
-
-/* ── 航点队列 (SPSC, 16 槽). 视觉 ISR → aw_push, task_car → aw_pop ── */
-#define AW_Q_SIZE 16
-#define AW_MASK   (AW_Q_SIZE - 1)
-
-static tsp_point_t g_aw_queue[AW_Q_SIZE];
-static uint8 g_aw_head, g_aw_tail;
-
-static uint8 aw_count(void)          { return (g_aw_head - g_aw_tail) & AW_MASK; }
-static void  aw_push(tsp_point_t p)  { g_aw_queue[g_aw_head] = p; g_aw_head = (g_aw_head + 1) & AW_MASK; }
-static void  aw_pop(void)            { g_aw_tail = (g_aw_tail + 1) & AW_MASK; }
-static void  aw_clear(void)          { g_aw_head = g_aw_tail = 0; }
-static tsp_point_t aw_peek(uint8 o)  { return g_aw_queue[(g_aw_tail + o) & AW_MASK]; }
-
-/* ═══════════════════════════════════════════════════════════════
  *  task_car — 20Hz 飞机→车通信
+ *
+ *  测试: test_car_tick() → TEST_ACCEL_CMD / TEST_WP_PATROL
+ *  巡点: waypoint_gen (视觉) → CMD 0x30 + 0x31
  * ═══════════════════════════════════════════════════════════════ */
 void task_car(void) {
     car_state_t car = car_get();
     bal_set_car_ff(car.a_n, car.a_w);
 
-    /* ── 测试面板: 加速度直驱 (CMD 0x10) ── */
+    extern volatile float g_car_n_cm, g_car_w_cm;
+    g_car_n_cm = car.world_x;
+    g_car_w_cm = car.world_y;
+
+    extern bk_shared_t g_bk;
+    g_bk.car_world_n = car.world_x * 0.01f;
+    g_bk.car_world_w = car.world_y * 0.01f;
+    waypoint_gen_set_car(car.world_x, car.world_y);
+
     test_car_tick();
 
-    /* ═══════════════════════════════════════════════════════
-     *  巡点模式 (上位机 "巡点" 按钮 → cmd.wp_patrol)
-     * ═══════════════════════════════════════════════════════ */
+    /* ── 巡点 (上位机 "巡点" 按钮 → 视觉航点) ── */
     {
         gcs_cmd_t cmd = gcs_get_cmd();
         static uint8 was_wp;
-        static float s_win[3][2];  /* 滑动窗口 */
-        static uint8 s_win_n;       /* 窗口内唯一点数 */
-        static bool  s_need_send;
-        static uint8 s_cool;        /* 到达检测冷却 */
+        static float s_last[3][2];
 
         if (cmd.wp_patrol) {
-
-            /* ── 启动: 推入测试航点, 清窗口 ── */
-            if (!was_wp) {
-                aw_clear();
-                for (uint8 i = 0; i < TEST_N; i++) aw_push(s_test_wp[i]);  /* [测试] 后续改为视觉推送 */
-                memset(s_win, 0, sizeof(s_win));
-                s_win_n = 0;
-                s_need_send = true;
-            }
-
-            /* ── 窗口为空 → 从队列取 3 点 ── */
-            if (s_win_n == 0 && aw_count() > 0) {
-                for (uint8 i = 0; i < 3 && aw_count() > 0; i++) {
-                    tsp_point_t p = aw_peek(0); aw_pop();
-                    s_win[i][0] = p.x; s_win[i][1] = p.y;
-                    s_win_n++;
-                }
-                s_need_send = true;
-            }
-
-            /* ── 到达检测 (250ms 冷却防误判) ── */
-            if (s_cool > 0) { s_cool--; }
-            else if (s_win_n > 0) {
-                float dx = car.world_x - s_win[0][0];
-                float dy = car.world_y - s_win[0][1];
-                if (dx * dx + dy * dy < 400.0f) {        /* 20cm 阈值 */
-
-                    /* 窗口左移 */
-                    s_win[0][0] = s_win[1][0]; s_win[0][1] = s_win[1][1];
-                    s_win[1][0] = s_win[2][0]; s_win[1][1] = s_win[2][1];
-                    s_win_n--;
-
-                    /* 补新点 或 Pad 末点 */
-                    if (aw_count() > 0) {
-                        tsp_point_t p = aw_peek(0); aw_pop();
-                        s_win[2][0] = p.x; s_win[2][1] = p.y;
-                        s_win_n++;
-                    } else if (s_win_n > 0) {
-                        s_win[2][0] = s_win[s_win_n - 1][0];
-                        s_win[2][1] = s_win[s_win_n - 1][1];
-                    } else {
-                        s_win[2][0] = 0; s_win[2][1] = 0;
-                    }
-
-                    s_need_send = (s_win_n > 0);
-                    if (s_win_n == 0) car_send_cmd_stop();  /* 全部到达 → 停车 */
-                }
-            }
-
-            /* ── 发送窗口 (TSP 排序, 补满 3 点, CMD 0x30+0x31) ── */
-            if (s_need_send && s_win_n > 0) {
-                float wp[3][2]; memcpy(wp, s_win, sizeof(wp));
-                tsp_point_t sorted[3] = {{0}};
-                tsp_solve(sorted, (tsp_point_t *)wp, s_win_n, car.world_x, car.world_y);
-                for (uint8 i = s_win_n; i < 3; i++) sorted[i] = sorted[s_win_n - 1];
-                memcpy(s_win, sorted, sizeof(s_win));
-                car_send_cmd_wp(s_win);
+            waypoint_t wp[3];
+            waypoint_gen_window(wp);
+            float fwp[3][2];
+            for (int i = 0; i < 3; i++) { fwp[i][0] = wp[i].x * 100.0f; fwp[i][1] = wp[i].y * 100.0f; }
+            if (!was_wp || memcmp(fwp, s_last, sizeof(fwp)) != 0) {
+                memcpy(s_last, fwp, sizeof(fwp));
+                car_send_cmd_wp(fwp);
                 car_send_cmd_start();
-                s_need_send = false;
-                s_cool = 5;
             }
-
         } else if (was_wp) {
-            /* ── 停巡点: 清队列, 发 CMD 0x32 ── */
-            aw_clear();
-            memset(s_win, 0, sizeof(s_win));
-            s_win_n = 0;
+            memset(s_last, 0, sizeof(s_last));
             car_send_cmd_stop();
         }
         was_wp = cmd.wp_patrol;

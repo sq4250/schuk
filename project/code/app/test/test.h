@@ -3,7 +3,7 @@
 
 /* 测试类型 */
 enum { TEST_MOTOR_SEQ = 0, TEST_TOF, TEST_ATT, TEST_MOTOR_ALL,
-       TEST_ACCEL_CMD, TEST_COUNT };
+       TEST_ACCEL_CMD, TEST_WP_PATROL, TEST_COUNT };
 
 /* ── 20Hz 车端通信测试 ── */
 void test_car_tick(void);

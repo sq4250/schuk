@@ -219,3 +219,23 @@
 #define TRAJ_V_MAX    30.0f     /* 最大速度 (cm/s) */
 #define TRAJ_A_MAX    30.0f     /* 加速度 (cm/s²) */
 
+/* ═══════════════════════════════════════════════════════════════
+ *  地面信标 (world NWU, cm) — 与 beacon_mgr.c g_beacon_list 同步
+ * ═══════════════════════════════════════════════════════════════ */
+#define BEACON_COUNT            5
+#define BEACON_MATCH_GATE       50.0f
+#define BEACON_MAX_RANGE        200.0f  /* 分辨率极限 [cm] */
+#define BEACON_LOST_FRAMES     5   /* 连续 N 帧未匹配 → 灭灯 (1kHz) */
+
+/* world NWU [cm], {1.21,0.50} {3.80,1.17} {2.63,-2.0} {4.28,-2.28} {4.53,-0.35} */
+#define BEACON_0_N   121.0f
+#define BEACON_0_W    50.0f
+#define BEACON_1_N   380.0f
+#define BEACON_1_W   117.0f
+#define BEACON_2_N   263.0f
+#define BEACON_2_W  -200.0f
+#define BEACON_3_N   428.0f
+#define BEACON_3_W  -228.0f
+#define BEACON_4_N   453.0f
+#define BEACON_4_W   -35.0f
+

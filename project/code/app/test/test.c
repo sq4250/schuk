@@ -6,6 +6,7 @@
 #include "app/gcs_comm/gcs_comm.h"
 #include "app/car_comm/car_comm.h"
 #include "core/trajectory/trajectory.h"
+#include "core/tsp/tsp.h"
 
 /* 电机序号: mixer 定义 FL=3, FR=0, BR=1, BL=2 */
 static const uint8 s_order[4] = {3,0,1,2};
@@ -36,8 +37,12 @@ void test_start(uint8 type) {
 void test_stop(void) {
     if (s_type == TEST_ACCEL_CMD) {
         traj_set_target(0.f, 0.f, 0.f, 0.f);
-        car_send_cmd_accel(-2.0f, -2.0f);  /* 世界系制动: 车端投影后 clamp 到 -A_BRAKE_MAX */
+        car_send_cmd_accel(-2.0f, -2.0f);
         s_acc_inited = false;
+    }
+    if (s_type == TEST_WP_PATROL) {
+        tw_clr(); s_tw_n = 0; s_tw_inited = false;
+        car_send_cmd_stop();
     }
     s_type = TEST_COUNT;
     hal_motor_set_all(0,0,0,0);
@@ -78,24 +83,90 @@ static void att_test_tick(void) {
                  imu.gyro_x,  imu.gyro_y,  imu.gyro_z);
 }
 
-/* ── TEST_ACCEL_CMD: 梯形速度剖面 → CMD 0x10 直驱车端 (由 task_car 20Hz 调用) ── */
-void test_car_tick(void) {
-    if (s_type != TEST_ACCEL_CMD) return;
-
+/* ── TEST_ACCEL_CMD: 梯形速度剖面 → CMD 0x10 直驱 ── */
+static void test_accel_tick(void) {
+    car_state_t car = car_get();
     if (!s_acc_inited) {
-        car_state_t car = car_get();
-        s_acc_origin_n = car.world_x;
-        s_acc_origin_w = car.world_y;
+        s_acc_origin_n = car.world_x; s_acc_origin_w = car.world_y;
         traj_set_target(s_acc_origin_n, s_acc_origin_w,
             s_acc_origin_n + gcs_param[PID_TRAJ_TARGET_N],
             s_acc_origin_w + gcs_param[PID_TRAJ_TARGET_W]);
         s_acc_inited = true;
     }
-    float vn, vw;
-    traj_update(0.05f, &vn, &vw);  /* dt=50ms, 20Hz */
-    float an, aw;
-    traj_get_accel_nw(&an, &aw);
-    car_send_cmd_accel(an * 0.01f, aw * 0.01f);  /* cm/s² → m/s² */
+    float vn, vw; traj_update(0.05f, &vn, &vw);
+    float an, aw; traj_get_accel_nw(&an, &aw);
+    car_send_cmd_accel(an * 0.01f, aw * 0.01f);
+}
+
+/* ── TEST_WP_PATROL: 固定点序列 → 滑动窗口 → CMD 0x30,0x31 ── */
+#define TW_Q 16
+#define TW_M (TW_Q - 1)
+static tsp_point_t s_tw_q[TW_Q];
+static uint8 s_tw_h, s_tw_t;
+static uint8 tw_cnt(void)           { return (s_tw_h - s_tw_t) & TW_M; }
+static void  tw_psh(tsp_point_t p)  { s_tw_q[s_tw_h] = p; s_tw_h = (s_tw_h + 1) & TW_M; }
+static tsp_point_t tw_pop(void)     { tsp_point_t p = s_tw_q[s_tw_t]; s_tw_t = (s_tw_t + 1) & TW_M; return p; }
+static void  tw_clr(void)           { s_tw_h = s_tw_t = 0; }
+
+static const tsp_point_t s_tw_wp[] = {
+    {121, 50}, {380, 117}, {263, -200}, {428, -228}, {453, -35}, {0, 0},
+};
+#define TW_N (sizeof(s_tw_wp) / sizeof(s_tw_wp[0]))
+
+static float  s_tw_win[3][2];
+static uint8  s_tw_n;
+static bool   s_tw_need;
+static uint8  s_tw_cool;
+static bool   s_tw_inited;
+
+static void test_wp_tick(void) {
+    car_state_t car = car_get();
+
+    if (!s_tw_inited) {
+        tw_clr();
+        for (uint8 i = 0; i < TW_N; i++) tw_psh(s_tw_wp[i]);
+        memset(s_tw_win, 0, sizeof(s_tw_win));
+        s_tw_n = 0; s_tw_need = true; s_tw_inited = true;
+    }
+
+    if (s_tw_n == 0 && tw_cnt() > 0) {
+        for (uint8 i = 0; i < 3 && tw_cnt() > 0; i++) {
+            tsp_point_t p = tw_pop();
+            s_tw_win[i][0] = p.x; s_tw_win[i][1] = p.y; s_tw_n++;
+        }
+        s_tw_need = true;
+    }
+
+    if (s_tw_cool > 0) { s_tw_cool--; }
+    else if (s_tw_n > 0) {
+        float dx = car.world_x - s_tw_win[0][0], dy = car.world_y - s_tw_win[0][1];
+        if (dx*dx + dy*dy < 400.0f) {
+            s_tw_win[0][0]=s_tw_win[1][0]; s_tw_win[0][1]=s_tw_win[1][1];
+            s_tw_win[1][0]=s_tw_win[2][0]; s_tw_win[1][1]=s_tw_win[2][1];
+            s_tw_n--;
+            if (tw_cnt() > 0) {
+                tsp_point_t p = tw_pop(); s_tw_win[2][0]=p.x; s_tw_win[2][1]=p.y; s_tw_n++;
+            } else if (s_tw_n > 0) {
+                s_tw_win[2][0]=s_tw_win[s_tw_n-1][0]; s_tw_win[2][1]=s_tw_win[s_tw_n-1][1];
+            }
+            s_tw_need = (s_tw_n > 0);
+            if (s_tw_n == 0) car_send_cmd_stop();
+        }
+    }
+
+    if (s_tw_need && s_tw_n > 0) {
+        tsp_point_t sorted[3] = {{0}};
+        tsp_solve(sorted, (tsp_point_t *)s_tw_win, s_tw_n, car.world_x, car.world_y);
+        for (uint8 i = s_tw_n; i < 3; i++) sorted[i] = sorted[s_tw_n-1];
+        memcpy(s_tw_win, sorted, sizeof(s_tw_win));
+        car_send_cmd_wp(s_tw_win); car_send_cmd_start();
+        s_tw_need = false; s_tw_cool = 5;
+    }
+}
+
+void test_car_tick(void) {
+    if (s_type == TEST_ACCEL_CMD) test_accel_tick();
+    if (s_type == TEST_WP_PATROL) test_wp_tick();
 }
 
 /* ── 50Hz 飞控测试 (motor/TOF/att, 不包含 car 通信) ── */

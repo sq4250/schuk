@@ -9,7 +9,12 @@
 #include "core/flow_vel/flow_vel.h"
 #include "core/image/projection.h"
 #include "core/image/tracker.h"
+#include "core/beacon_mgr/beacon_mgr.h"
+#include "core/beacon_state.h"
 #include <math.h>
+
+/* ── 车世界位置 (cm, task_car 20Hz 写入, bearing 1kHz 读取) ── */
+volatile float g_car_n_cm, g_car_w_cm;
 
 /* ═══════════════════════════════════════════════════════════════
  *  bearing — 视觉融合 + α-β 滤波 (内嵌, 100Hz)
@@ -30,7 +35,9 @@ static uint8 s_has_v, s_circles_fed;
 void bearing_init(void) {
     yaw_est_init();
     tracker_init();
-    flow_vel_init(perception_get_R_c2b(IMGB_CH_A), 5.0f);  /* BW2 5Hz 截止 */
+    flow_vel_init(perception_get_R_c2b(IMGB_CH_A), 5.0f);
+    beacon_mgr_init();
+    bk_state_init();
 }
 
 void bearing_update(const float gyro[3]) {
@@ -104,6 +111,43 @@ void bearing_update(const float gyro[3]) {
     }
     tracker_update(wc, total);
     s_circles_fed = total;
+
+    /* ── 灯塔匹配 + 状态更新 (1kHz, V丢失时跳过) ── */
+    if (s_has_v) {
+        vec2f_t all_circles[TRACKER_MAX_POINTS * 2];
+        uint8   ac_n = 0;
+        for (uint8 ch = 0; ch < ch_max && ac_n < sizeof(all_circles)/sizeof(all_circles[0]); ch++) {
+            uint8 n = perception_circles_ground(ch, all_circles + ac_n, TRACKER_MAX_POINTS);
+            ac_n += n;
+        }
+        beacon_mgr_update(all_circles, ac_n,
+                          s_vc_fwd, s_vc_left,
+                          g_car_n_cm, g_car_w_cm,
+                          attitude_get()->yaw * DEG_TO_RAD_F,
+                          perception_get_R_c2b(IMGB_CH_A),
+                          perception_get_L(IMGB_CH_A),
+                          perception_get_p_lvl(IMGB_CH_A),
+                          gcs_param[PID_TARGET_HEIGHT]);
+
+        /* 填入 g_bk (cm→m) */
+        const beacon_slot_t *slots = beacon_mgr_slots();
+        g_bk.beacon_count = BEACON_COUNT;
+        for (uint8 i = 0; i < BEACON_COUNT; i++) {
+            g_bk.beacons[i].world_n   = slots[i].world.x * 0.01f;
+            g_bk.beacons[i].world_w   = slots[i].world.y * 0.01f;
+            g_bk.beacons[i].state     = (slots[i].state == BK_LIT) ? BK_ST_LIT : BK_ST_UNVISITED;
+            g_bk.beacons[i].in_view   = slots[i].matched;
+            g_bk.beacons[i].explored  = slots[i].explored;
+            g_bk.beacons[i].visible   = slots[i].visible;
+            g_bk.beacons[i].body_dist = slots[i].world_dist * 0.01f;
+            /* passed: waypoint_gen 写入, beacon_mgr 读取. 灭灯后清除. */
+            g_bk.beacons[i].slot_id   = i;
+        }
+        /* 车位置 (从 CMD 0x20, 在 task_car 中更新) */
+        /* g_bk.car_world_n/w 由 task_car 写入 */
+
+        g_bk.stamp++;
+    }
 }
 
 float  bearing_pos_pitch(void) { return s_vc_fwd; }

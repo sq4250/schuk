@@ -1365,6 +1365,54 @@
                 </file>
             </group>
             <group>
+                <name>beacon_mgr</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon_mgr\beacon_mgr.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon_mgr\beacon_mgr.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon_mgr\fov_check.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon_mgr\fov_check.h</name>
+                </file>
+            </group>
+            <group>
+                <name>waypoint_gen</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\waypoint_gen\waypoint_gen.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\waypoint_gen\waypoint_gen.h</name>
+                </file>
+            </group>
+            <group>
+                <name>car_utils</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\car_utils\car_utils.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\car_utils\car_utils.h</name>
+                </file>
+            </group>
+            <group>
+                <name>beacon_state</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon_state.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon_state.h</name>
+                </file>
+            </group>
+            <group>
+                <name>car_state</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\car_state.h</name>
+                </file>
+            </group>
+            <group>
                 <name>flow_vel</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\flow_vel\flow_vel.c</name>
