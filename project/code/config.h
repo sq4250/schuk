@@ -225,7 +225,7 @@
 #define BEACON_COUNT            5
 #define BEACON_MATCH_GATE       50.0f
 #define BEACON_MAX_RANGE        200.0f  /* 分辨率极限 [cm] */
-#define BEACON_LOST_FRAMES     5   /* 连续 N 帧未匹配 → 灭灯 (1kHz) */
+#define BEACON_LOST_FRAMES  2000   /* 2s, 位置删点优先(1ms) */
 
 /* world NWU [cm], {1.21,0.50} {3.80,1.17} {2.63,-2.0} {4.28,-2.28} {4.53,-0.35} */
 #define BEACON_0_N   121.0f

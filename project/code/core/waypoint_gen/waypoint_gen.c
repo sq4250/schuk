@@ -6,7 +6,6 @@
  */
 #include "waypoint_gen.h"
 #include "core/beacon_state.h"
-#include "core/beacon_mgr/beacon_mgr.h"
 #include "core/tsp/tsp.h"
 #include <string.h>
 #include <math.h>
@@ -41,11 +40,15 @@ static void lit_save(void) {
 static void lit_collect(void) {
     s_lit_n = 0;
     for (uint8 i = 0; i < g_bk.beacon_count && s_lit_n < WP_MAX; i++) {
-        if (g_bk.beacons[i].state == BK_ST_LIT) {
-            s_lit_seq[s_lit_n].x = g_bk.beacons[i].world_n;
-            s_lit_seq[s_lit_n].y = g_bk.beacons[i].world_w;
-            s_lit_n++;
+        if (g_bk.beacons[i].state != BK_ST_LIT) continue;
+        if (g_bk.beacons[i].hidden) {
+            if (s_lit_prev[i] == 0)        /* UNVISITED→LIT: 视觉重新匹配 */
+                g_bk.beacons[i].hidden = false;
+            else continue;                  /* 仍被排除 */
         }
+        s_lit_seq[s_lit_n].x = g_bk.beacons[i].world_n;
+        s_lit_seq[s_lit_n].y = g_bk.beacons[i].world_w;
+        s_lit_n++;
     }
     if (s_lit_n > 1) {
         waypoint_t sorted[WP_MAX];
@@ -70,21 +73,20 @@ static uint8 find_slot(float n, float w) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
- *  window_lit — TSP序列 → 3点窗口
+ *  window_lit — TSP序列 + 位置删点 → 3点窗口
  *
- *  删点: car_near(s_lit_seq[0])→beacon_mgr_force_unvisited
- *        →beacon_mgr状态变→bearing.g_bk变更→dispatcher重建+TSP
- *  加点: 视觉重新匹配→UNVISITED→LIT→同路径重新加入窗口
- *  无pass列表/窗口跳过/冷却——直接改beacon_mgr内部状态.
+ *  删点: car_near→hidden=true→lit_collect重建→信标从窗口消失
+ *  加点: 视觉重匹配→UNVISITED→LIT→lit_changed→lit_collect
+ *        →s_lit_prev=0→hidden清→重新加入窗口
  * ═══════════════════════════════════════════════════════════════ */
 static void window_lit(waypoint_t g[3]) {
     if (s_lit_n == 0) return;
 
-    /* 位置到达 s_lit_seq[0] → 直接删信标状态 */
     if (car_near(s_lit_seq[0].x, s_lit_seq[0].y)) {
         uint8 slot = find_slot(s_lit_seq[0].x, s_lit_seq[0].y);
-        if (slot != BK_SLOT_NONE) {
-            beacon_mgr_force_unvisited(slot);
+        if (slot != BK_SLOT_NONE && !g_bk.beacons[slot].hidden) {
+            g_bk.beacons[slot].hidden = true;
+            lit_save(); lit_collect();
             printf("WP:arrived slot=%u\r\n", slot);
         }
     }

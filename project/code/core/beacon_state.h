@@ -23,6 +23,7 @@ typedef struct {
     bool   in_view;
     bool   explored;   /* 探索过. 踩灭→全局复位. 探索时可见则标记 */
     bool   visible;    /* 本帧在可见范围内 (FOV∩距离) */
+    bool   hidden;     /* 位置删点标记. bearing不写, waypoint_gen写+视觉重添时清 */
     float  body_dist;
 } bk_entry_t;
 

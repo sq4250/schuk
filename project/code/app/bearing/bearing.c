@@ -133,6 +133,7 @@ void bearing_update(const float gyro[3]) {
         const beacon_slot_t *slots = beacon_mgr_slots();
         g_bk.beacon_count = BEACON_COUNT;
         for (uint8 i = 0; i < BEACON_COUNT; i++) {
+            bool was_unvisited = (g_bk.beacons[i].state == BK_ST_UNVISITED);
             g_bk.beacons[i].world_n   = slots[i].world.x * 0.01f;
             g_bk.beacons[i].world_w   = slots[i].world.y * 0.01f;
             g_bk.beacons[i].state     = (slots[i].state == BK_LIT) ? BK_ST_LIT : BK_ST_UNVISITED;
@@ -140,8 +141,10 @@ void bearing_update(const float gyro[3]) {
             g_bk.beacons[i].explored  = slots[i].explored;
             g_bk.beacons[i].visible   = slots[i].visible;
             g_bk.beacons[i].body_dist = slots[i].world_dist * 0.01f;
-            /* passed: waypoint_gen 写入, beacon_mgr 读取. 灭灯后清除. */
             g_bk.beacons[i].slot_id   = i;
+            /* 视觉重新匹配 → 清位置删点标记 */
+            if (was_unvisited && g_bk.beacons[i].state == BK_ST_LIT)
+                g_bk.beacons[i].hidden = false;
         }
         /* 车位置 (从 CMD 0x20, 在 task_car 中更新) */
         /* g_bk.car_world_n/w 由 task_car 写入 */

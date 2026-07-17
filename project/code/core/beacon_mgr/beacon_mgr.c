@@ -95,14 +95,20 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
                        && fov_contains(s_bk[k].world.x, s_bk[k].world.y);
     }
 
-    /* 3. 视觉不加删点: LIT→UNVISITED 已关闭, 删点由 waypoint_gen 位置驱动 */
+    /* 3. 视觉慢删点: 位置删点优先(1ms), 视觉2s后确认 */
+    for (uint8 k = 0; k < BEACON_COUNT; k++) {
+        if (s_bk[k].state != BK_LIT) continue;
+        if (s_bk[k].matched) { s_bk[k].lost_frames = 0; continue; }
+        if (!s_bk[k].visible) continue;
+        s_bk[k].lost_frames++;
+        if (s_bk[k].lost_frames >= BEACON_LOST_FRAMES) {
+            s_bk[k].state = BK_UNVISITED;
+            s_bk[k].lost_frames = 0;
+        }
+    }
 }
 
 const beacon_slot_t *beacon_mgr_slots(void) { return s_bk; }
-
-void beacon_mgr_force_unvisited(uint8 k) {
-    if (k < BEACON_COUNT) s_bk[k].state = BK_UNVISITED;
-}
 
 /* CSV */
 void beacon_mgr_print_csv(void) {

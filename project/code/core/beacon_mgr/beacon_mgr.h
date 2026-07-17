@@ -34,7 +34,4 @@ void  beacon_mgr_update(const vec2f_t *circles, uint8 n,
 
 const beacon_slot_t *beacon_mgr_slots(void);
 
-/* waypoint_gen 位置删点: 强制将信标置为未访问 */
-void beacon_mgr_force_unvisited(uint8 k);
-
 void beacon_mgr_print_csv(void);
