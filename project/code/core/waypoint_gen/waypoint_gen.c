@@ -53,37 +53,69 @@ static void lit_collect(void) {
     }
 }
 
-/* ── 位置驱动窗口滑窗 ── */
-static uint8 s_win_start;
-static uint8 s_win_cool;
+/* ── 位置删点: 车位到达 → 暂时排除该信标(视觉负责加回) ── */
+#define PASS_TIMEOUT  2   /* 100ms, 超时后信标可重入窗口 */
+
+static uint8 s_pass_slots[2];    /* 到达信标 slot */
+static uint8 s_pass_timers[2];   /* 倒计时 */
+
+static void pass_tick(void) {
+    for (uint8 i = 0; i < 2; i++)
+        if (s_pass_timers[i] > 0) s_pass_timers[i]--;
+}
+static bool pass_blocked(uint8 slot) {
+    for (uint8 i = 0; i < 2; i++)
+        if (s_pass_timers[i] > 0 && s_pass_slots[i] == slot) return true;
+    return false;
+}
+static void pass_mark(uint8 slot) {
+    for (uint8 i = 0; i < 2; i++) {
+        if (s_pass_timers[i] == 0) { s_pass_slots[i] = slot; s_pass_timers[i] = PASS_TIMEOUT; return; }
+    }
+    s_pass_slots[0] = slot; s_pass_timers[0] = PASS_TIMEOUT;  /* 覆盖最早的 */
+}
+static uint8 find_slot(float n, float w) {
+    for (uint8 i = 0; i < g_bk.beacon_count && i < BK_MAX; i++) {
+        if (fabsf(g_bk.beacons[i].world_n - n) < 0.05f
+            && fabsf(g_bk.beacons[i].world_w - w) < 0.05f)
+            return g_bk.beacons[i].slot_id;
+    }
+    return BK_SLOT_NONE;
+}
 
 /* ═══════════════════════════════════════════════════════════════
- *  window_lit — LIT巡点: TSP序列 + 位置滑窗 → 3点窗口
+ *  window_lit — LIT巡点: TSP序列 → 3点窗口
  *
- *  删点: 车位接近当前目标 → 立即滑窗 (纯位置, 不等视觉确认).
- *  加点: beacon_mgr 匹配到新灯 → LIT → dispatcher重建序列.
- *  重试: 若信标实际未灭, 依旧在LIT池中, 下轮TSP自然重入.
+ *  删点: 车位接近信标 → 加入 pass 列表, 窗口跳过该信标
+ *  加点: beacon_mgr 匹配新灯 → LIT → dispatcher重建序列
+ *  重试: pass 超时后信标若仍 LIT → 自然重入窗口
  * ═══════════════════════════════════════════════════════════════ */
 static void window_lit(waypoint_t g[3]) {
     if (s_lit_n == 0) return;
+    pass_tick();
 
-    /* 位置检测: 接近当前窗口首点 → 滑窗 */
-    if (s_win_cool > 0) {
-        s_win_cool--;
-    } else {
-        float dx = s_cx - s_lit_seq[s_win_start].x;
-        float dy = s_cy - s_lit_seq[s_win_start].y;
+    /* 位置到达: s_lit_seq[0] 为 TSP 最近信标 */
+    {
+        float dx = s_cx - s_lit_seq[0].x;
+        float dy = s_cy - s_lit_seq[0].y;
         if (dx*dx + dy*dy < PASS_RADIUS2) {
-            s_win_start = (s_win_start + 1) % s_lit_n;
-            s_win_cool = 10;  /* 0.5s */
-            printf("WP:arrived\r\n");
+            uint8 slot = find_slot(s_lit_seq[0].x, s_lit_seq[0].y);
+            if (slot != BK_SLOT_NONE && !pass_blocked(slot)) {
+                pass_mark(slot);
+                printf("WP:arrived slot=%u\r\n", slot);
+            }
         }
     }
 
-    uint8 i0 = s_win_start;
-    uint8 i1 = (i0 + 1 < s_lit_n) ? i0 + 1 : i0;
-    uint8 i2 = (i0 + 2 < s_lit_n) ? i0 + 2 : i1;
-    g[0] = s_lit_seq[i0]; g[1] = s_lit_seq[i1]; g[2] = s_lit_seq[i2];
+    /* 构建窗口: 跳过 pass_blocked 的信标 */
+    uint8 out = 0;
+    for (uint8 i = 0; i < s_lit_n && out < 3; i++) {
+        uint8 slot = find_slot(s_lit_seq[i].x, s_lit_seq[i].y);
+        if (slot != BK_SLOT_NONE && pass_blocked(slot)) continue;
+        g[out++] = s_lit_seq[i];
+    }
+    for (uint8 i = out; i < 3 && i > 0; i--)
+        g[i] = g[i-1];
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -162,7 +194,6 @@ void waypoint_gen_window(waypoint_t g[3]) {
     if (g_bk.stamp != s_last_stamp) {
         if (lit_changed() || s_lit_n == 0) {
             lit_save(); lit_collect();
-            s_win_start = 0;   /* 序列重建, 窗口回到首位 */
         }
     }
     s_last_stamp = g_bk.stamp;
