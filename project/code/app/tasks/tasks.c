@@ -196,19 +196,21 @@ void task_car(void) {
             for (int i = 0; i < 3; i++) { fwp[i][0] = wp[i].x * 100.0f; fwp[i][1] = wp[i].y * 100.0f; }
 
             /* 0.5s 打印一次调试信息 */
-            {
-                static uint32 tick;
-                if (++tick >= 10) { tick = 0;
-                    float dx = car.world_x - fwp[0][0], dy = car.world_y - fwp[0][1];
-                    printf("WP:%d car(%.0f,%.0f) dst%.0f win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)\r\n",
-                           (int)waypoint_gen_lit_count(),
-                           (double)car.world_x, (double)car.world_y,
-                           (double)sqrtf(dx*dx + dy*dy),
-                           (double)fwp[0][0], (double)fwp[0][1],
-                           (double)fwp[1][0], (double)fwp[1][1],
-                           (double)fwp[2][0], (double)fwp[2][1]);
-                }
-            }
+            float bn = 0, bw = 0;
+            bool has_lit = waypoint_gen_nearest_lit(&bn, &bw);
+            float dx = car.world_x - bn*100.0f, dy = car.world_y - bw*100.0f;
+            printf("WP:%d INS(%.0f,%.0f)", (int)waypoint_gen_lit_count(),
+                    (double)car.world_x, (double)car.world_y);
+            if (has_lit)
+                printf(" BCN(%.0f,%.0f) err%.0f",
+                        (double)(bn*100.0f), (double)(bw*100.0f),
+                        (double)sqrtf(dx*dx + dy*dy));
+            printf(" win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)\r\n",
+                    (double)fwp[0][0], (double)fwp[0][1],
+                    (double)fwp[1][0], (double)fwp[1][1],
+                    (double)fwp[2][0], (double)fwp[2][1]);
+                
+            
 
             if (!was_wp || memcmp(fwp, s_last, sizeof(fwp)) != 0) {
                 memcpy(s_last, fwp, sizeof(fwp));

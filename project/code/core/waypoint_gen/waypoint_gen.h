@@ -19,3 +19,6 @@ void waypoint_gen_set_car(float world_x_cm, float world_y_cm);
 
 /* 惯导偏移 (m), pass触发时校准, task_car/g_bk/g_car_n_cm 使用 */
 extern float g_ins_off_n, g_ins_off_w;
+
+/* 最近 LIT 信标坐标 (m), 无LIT返回 false */
+bool waypoint_gen_nearest_lit(float *n, float *w);

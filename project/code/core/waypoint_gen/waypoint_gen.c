@@ -161,6 +161,12 @@ static void window_search(waypoint_t g[3]) {
 
 uint8 waypoint_gen_lit_count(void) { return s_lit_n; }
 
+bool waypoint_gen_nearest_lit(float *n, float *w) {
+    if (s_lit_n == 0) { *n = 0; *w = 0; return false; }
+    *n = s_lit_seq[0].x; *w = s_lit_seq[0].y;
+    return true;
+}
+
 void waypoint_gen_set_car(float wx_cm, float wy_cm) {
     s_raw_n = wx_cm * 0.01f; s_raw_w = wy_cm * 0.01f;
     s_cx = s_raw_n + g_ins_off_n;

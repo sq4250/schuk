@@ -171,7 +171,7 @@ static void test_wp_tick(void) {
         static uint32 tick;
         if (++tick >= 10) { tick = 0;
             float dx = car.world_x - s_tw_win[0][0], dy = car.world_y - s_tw_win[0][1];
-            printf("TW:%d car(%.0f,%.0f) dst%.0f win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)\r\n",
+            printf("TW:%d INS(%.0f,%.0f) dst%.0f win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)\r\n",
                    (int)s_tw_n,
                    (double)car.world_x, (double)car.world_y,
                    (double)sqrtf(dx*dx + dy*dy),
