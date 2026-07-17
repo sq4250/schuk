@@ -95,16 +95,13 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
                        && fov_contains(s_bk[k].world.x, s_bk[k].world.y);
     }
 
-    /* 3. 视觉慢删点: 位置删点优先(1ms), 视觉2s后确认 */
+    /* 3. 匹配变化检测: 本帧新匹配 → just_matched (供bearing清hidden) */
     for (uint8 k = 0; k < BEACON_COUNT; k++) {
-        if (s_bk[k].state != BK_LIT) continue;
-        if (s_bk[k].matched) { s_bk[k].lost_frames = 0; continue; }
-        if (!s_bk[k].visible) continue;
-        s_bk[k].lost_frames++;
-        if (s_bk[k].lost_frames >= BEACON_LOST_FRAMES) {
-            s_bk[k].state = BK_UNVISITED;
-            s_bk[k].lost_frames = 0;
-        }
+        s_bk[k].just_matched = (s_bk[k].matched && s_bk[k].state == BK_UNVISITED);  /* UNVISITED→LIT */
+        /* 之前隐藏(位置删点)的信标重新匹配 → 也是 just_matched */
+        if (s_bk[k].matched && s_bk[k].state == BK_LIT && !s_bk[k].was_matched)
+            s_bk[k].just_matched = true;
+        s_bk[k].was_matched = s_bk[k].matched;
     }
 }
 

@@ -40,15 +40,11 @@ static void lit_save(void) {
 static void lit_collect(void) {
     s_lit_n = 0;
     for (uint8 i = 0; i < g_bk.beacon_count && s_lit_n < WP_MAX; i++) {
-        if (g_bk.beacons[i].state != BK_ST_LIT) continue;
-        if (g_bk.beacons[i].hidden) {
-            if (s_lit_prev[i] == 0)        /* UNVISITED→LIT: 视觉重新匹配 */
-                g_bk.beacons[i].hidden = false;
-            else continue;                  /* 仍被排除 */
+        if (g_bk.beacons[i].state == BK_ST_LIT && !g_bk.beacons[i].hidden) {
+            s_lit_seq[s_lit_n].x = g_bk.beacons[i].world_n;
+            s_lit_seq[s_lit_n].y = g_bk.beacons[i].world_w;
+            s_lit_n++;
         }
-        s_lit_seq[s_lit_n].x = g_bk.beacons[i].world_n;
-        s_lit_seq[s_lit_n].y = g_bk.beacons[i].world_w;
-        s_lit_n++;
     }
     if (s_lit_n > 1) {
         waypoint_t sorted[WP_MAX];

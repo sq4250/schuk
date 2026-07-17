@@ -17,12 +17,14 @@ typedef struct {
     vec2f_t    world;          /* 已知 world 坐标 (cm) */
     bk_state_t state;           /* UNVISITED / LIT */
     bool       matched;         /* 本帧匹配成功 */
+    bool       was_matched;     /* 上一帧 matched, 用于检测重匹配 */
+    bool       just_matched;    /* 本帧新匹配 (bear清hidden) */
     bool       visible;         /* 本帧在可见范围内 (FOV∩200cm) */
     uint8      circle_idx;     /* 匹配的 circle 序号 */
     float      match_dist;     /* 匹配距离 (cm) */
     float      world_dist;     /* 车→信标 world 距离 (cm) */
-    bool       explored;       /* 已知灭灯, 搜索排除. 踩灭→全局复位 */
-    uint8      lost_frames;    /* 连续未匹配帧数, >=LOST_FRAMES→灭灯 */
+    bool       explored;       /* 已知灭灯, 搜索排除 */
+    uint8      lost_frames;    /* 连续未匹配帧数 */
 } beacon_slot_t;
 
 void  beacon_mgr_init(void);
