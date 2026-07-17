@@ -4,12 +4,11 @@
 #include <stdbool.h>
 
 /* ═══════════════════════════════════════════════════════════════
- *  信标匹配 + 状态机
+ *  信标匹配
  *
- *  状态: UNVISITED ⇄ LIT
+ *  状态: UNVISITED → LIT (匹配即亮, 只加不删)
  *  全局贪心匹配 (B×C距离矩阵, 最小优先)
  *  可见性: FOV多边形 ∩ 距离<200cm
- *  灭灯: passed授权 + visible + 5帧未匹配 → UNVISITED
  * ═══════════════════════════════════════════════════════════════ */
 
 typedef enum { BK_UNVISITED=0, BK_LIT } bk_state_t;
@@ -34,5 +33,8 @@ void  beacon_mgr_update(const vec2f_t *circles, uint8 n,
                          const float p_lvl[3], float h_cm);
 
 const beacon_slot_t *beacon_mgr_slots(void);
+
+/* waypoint_gen 位置删点: 强制将信标置为未访问 */
+void beacon_mgr_force_unvisited(uint8 k);
 
 void beacon_mgr_print_csv(void);

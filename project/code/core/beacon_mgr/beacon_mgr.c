@@ -100,6 +100,10 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
 
 const beacon_slot_t *beacon_mgr_slots(void) { return s_bk; }
 
+void beacon_mgr_force_unvisited(uint8 k) {
+    if (k < BEACON_COUNT) s_bk[k].state = BK_UNVISITED;
+}
+
 /* CSV */
 void beacon_mgr_print_csv(void) {
     static const char *state_str[] = {"U","L"};
