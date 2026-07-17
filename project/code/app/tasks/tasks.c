@@ -173,12 +173,12 @@ void task_car(void) {
     bal_set_car_ff(car.a_n, car.a_w);
 
     extern volatile float g_car_n_cm, g_car_w_cm;
-    g_car_n_cm = car.world_x;
-    g_car_w_cm = car.world_y;
+    g_car_n_cm = car.world_x + g_ins_off_n * 100.0f;
+    g_car_w_cm = car.world_y + g_ins_off_w * 100.0f;
 
     extern bk_shared_t g_bk;
-    g_bk.car_world_n = car.world_x * 0.01f;
-    g_bk.car_world_w = car.world_y * 0.01f;
+    g_bk.car_world_n = car.world_x * 0.01f + g_ins_off_n;
+    g_bk.car_world_w = car.world_y * 0.01f + g_ins_off_w;
     waypoint_gen_set_car(car.world_x, car.world_y);
 
     test_car_tick();

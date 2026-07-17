@@ -16,3 +16,6 @@ uint8 waypoint_gen_lit_count(void);
 
 /* car 位置更新 (cm→m), 用于 TSP 起点 + 到达检测 */
 void waypoint_gen_set_car(float world_x_cm, float world_y_cm);
+
+/* 惯导偏移 (m), pass触发时校准, task_car/g_bk/g_car_n_cm 使用 */
+extern float g_ins_off_n, g_ins_off_w;
