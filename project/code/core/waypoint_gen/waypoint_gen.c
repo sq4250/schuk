@@ -53,6 +53,12 @@ static void lit_collect(void) {
     }
 }
 
+/* ── 到达检测: 车位距目标 < PASS_RADIUS ── */
+static bool car_near(float x, float y) {
+    float dx = s_cx - x, dy = s_cy - y;
+    return dx*dx + dy*dy < PASS_RADIUS2;
+}
+
 /* ── 位置删点: 车位到达 → 暂时排除该信标(视觉负责加回) ── */
 #define PASS_TIMEOUT  2   /* 100ms, 超时后信标可重入窗口 */
 
@@ -95,15 +101,11 @@ static void window_lit(waypoint_t g[3]) {
     pass_tick();
 
     /* 位置到达: s_lit_seq[0] 为 TSP 最近信标 */
-    {
-        float dx = s_cx - s_lit_seq[0].x;
-        float dy = s_cy - s_lit_seq[0].y;
-        if (dx*dx + dy*dy < PASS_RADIUS2) {
-            uint8 slot = find_slot(s_lit_seq[0].x, s_lit_seq[0].y);
-            if (slot != BK_SLOT_NONE && !pass_blocked(slot)) {
-                pass_mark(slot);
-                printf("WP:arrived slot=%u\r\n", slot);
-            }
+    if (car_near(s_lit_seq[0].x, s_lit_seq[0].y)) {
+        uint8 slot = find_slot(s_lit_seq[0].x, s_lit_seq[0].y);
+        if (slot != BK_SLOT_NONE && !pass_blocked(slot)) {
+            pass_mark(slot);
+            printf("WP:arrived slot=%u\r\n", slot);
         }
     }
 
@@ -161,9 +163,8 @@ static void window_search(waypoint_t g[3]) {
     /* ── fallback轮转: 全已探索, 遍历场地 ── */
     if (n > 0) {
         uint8 k = s_fb_idx % n;
-        float dx = s_cx - g_bk.beacons[k].world_n;
-        float dy = s_cy - g_bk.beacons[k].world_w;
-        if (dx*dx + dy*dy < PASS_RADIUS2) s_fb_idx++;
+        if (car_near(g_bk.beacons[k].world_n, g_bk.beacons[k].world_w))
+            s_fb_idx++;
         k = s_fb_idx % n;
         g[0].x = g[1].x = g[2].x = g_bk.beacons[k].world_n;
         g[0].y = g[1].y = g[2].y = g_bk.beacons[k].world_w;
