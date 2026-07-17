@@ -12,7 +12,7 @@
 #include <stdio.h>
 
 #define WP_MAX 16
-#define PASS_RADIUS   1.00f
+#define PASS_RADIUS   0.20f
 #define PASS_RADIUS2  (PASS_RADIUS * PASS_RADIUS)
 #define CLUSTER_R2    (300.0f * 300.0f)
 

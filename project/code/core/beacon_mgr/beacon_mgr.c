@@ -95,25 +95,7 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
                        && fov_contains(s_bk[k].world.x, s_bk[k].world.y);
     }
 
-    /* 3. 到达检测: LIT+在检测范围内+连续未匹配 → 灭灯 */
-    for (uint8 k = 0; k < BEACON_COUNT; k++) {
-        if (s_bk[k].state != BK_LIT) continue;
-        /* 从 g_bk 读取 passed flag (waypoint_gen 写, beacon_mgr 读) */
-        extern bk_shared_t g_bk;
-        /* DEBUG: passed 保护关闭 */
-        // if (k < g_bk.beacon_count && !g_bk.beacons[k].passed) continue;
-        if (s_bk[k].matched) { s_bk[k].lost_frames = 0; continue; }
-        if (!s_bk[k].visible) continue;
-        s_bk[k].lost_frames++;
-        if (s_bk[k].lost_frames >= BEACON_LOST_FRAMES) {
-            /* 踩灭 → 全局探索复位, 只有本信标标记已探索 */
-            for (uint8 j = 0; j < BEACON_COUNT; j++) s_bk[j].explored = false;
-            s_bk[k].explored   = true;
-            s_bk[k].state      = BK_UNVISITED;
-            s_bk[k].lost_frames = 0;
-            g_bk.beacons[k].passed = false;
-        }
-    }
+    /* 3. 视觉不加删点: LIT→UNVISITED 已关闭, 删点由 waypoint_gen 位置驱动 */
 }
 
 const beacon_slot_t *beacon_mgr_slots(void) { return s_bk; }
