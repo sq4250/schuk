@@ -8,6 +8,7 @@
 #include "app/car_comm/car_comm.h"
 #include "core/trajectory/trajectory.h"
 #include "core/tsp/tsp.h"
+#include <math.h>
 
 /* 电机序号: mixer 定义 FL=3, FR=0, BR=1, BL=2 */
 static const uint8 s_order[4] = {3,0,1,2};
@@ -114,12 +115,8 @@ static void  tw_psh(tsp_point_t p)  { s_tw_q[s_tw_h] = p; s_tw_h = (s_tw_h + 1) 
 static tsp_point_t tw_pop(void)     { tsp_point_t p = s_tw_q[s_tw_t]; s_tw_t = (s_tw_t + 1) & TW_M; return p; }
 static void  tw_clr(void)           { s_tw_h = s_tw_t = 0; }
 
-static const tsp_point_t s_tw_wp[] = {
-    {BEACON_0_N, BEACON_0_W},
-    {BEACON_1_N, BEACON_1_W},
-    {BEACON_2_N, BEACON_2_W},
-    {BEACON_3_N, BEACON_3_W},
-    {BEACON_4_N, BEACON_4_W},
+static const tsp_point_t s_tw_wp[BEACON_COUNT + 1] = {
+    {BK0_N, BK0_W}, {BK1_N, BK1_W}, {BK2_N, BK2_W}, {BK3_N, BK3_W}, {BK4_N, BK4_W},
     {0, 0},
 };
 #define TW_N (sizeof(s_tw_wp) / sizeof(s_tw_wp[0]))

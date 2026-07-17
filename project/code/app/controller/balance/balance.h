@@ -15,7 +15,7 @@ typedef struct {
     float angle_ref, angle_fb; /* 角度环 参考/反馈 (°) */
     float rate_ref, gyro_p;    /* 角速度环 参考/反馈 (°/s) */
     float out_p, out_r;        /* duty */
-    float ff_spd, ff_ang;      /* 前馈: 速度(cm/s) 角度(°) */
+    float ff_ang;              /* 前馈: 角度(°) */
 } bal_dbg_t;
 
 void  bal_init(void);

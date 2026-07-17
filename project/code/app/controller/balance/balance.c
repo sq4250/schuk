@@ -16,7 +16,6 @@ typedef struct {
     float  ref[2][N_LOOP], fb[2][N_LOOP];
     float  out[2];           /* pitch, roll */
     float  raw_vel[2];       /* 速度原始值, LPF前 (cm/s) */
-    float  ff_spd[2];        /* 前馈: 速度 (cm/s) */
     float  ff_ang[2];        /* 前馈: 角度 (°)   */
     filter_bw2_t bw2[2][8];  /* rate, drate, ang_d, spd, dspd, pos_d, pos, ang_ref */
 } bal_t;
@@ -96,33 +95,21 @@ void bal_loop(const imu_data_t *imu) {
     static uint16 tick[2][N_LOOP];
     int i;
 
-    /* ── 前馈: 轨迹 NWU → 机体 ── */
+    /* ── 前馈: 轨迹+车 → world加速度 → 机体倾角 ── */
     {
-        float vn, vw, an, aw;
-        traj_get_vel_nw(&vn, &vw);
+        float an, aw;
         traj_get_accel_nw(&an, &aw);
+        an += s_car_ff_n * 100.0f;   /* 车 m/s²→cm/s² */
+        aw += s_car_ff_w * 100.0f;
         if (gcs_loop_enable & LOOP_FF) {
             float yr = attitude_get()->yaw * DEG_TO_RAD_F;
             float cy = cosf(yr), sy = sinf(yr);
-            float ks = gcs_param[PID_TRAJ_KFF];
             float ka = gcs_param[PID_TRAJ_KFF_ACC] * (57.29578f / 981.0f);
-            b.ff_spd[0] = ( vn * cy + vw * sy) * ks;   /* fwd */
-            b.ff_spd[1] = (-vn * sy + vw * cy) * ks;   /* left */
-            b.ff_ang[0] = ( an * cy + aw * sy) * ka;   /* pitch */
-            b.ff_ang[1] = -(-an * sy + aw * cy) * ka;  /* roll */
+            b.ff_ang[0] = ( an * cy + aw * sy) * ka;
+            b.ff_ang[1] = -(-an * sy + aw * cy) * ka;
         } else {
-            b.ff_spd[0] = b.ff_spd[1] = 0.f;
             b.ff_ang[0] = b.ff_ang[1] = 0.f;
         }
-    }
-
-    /* ── 车端前馈叠加: 世界加速度(m/s²) → 机体 → 角度(°) ── */
-    if (gcs_loop_enable & LOOP_FF) {
-        float yr = attitude_get()->yaw * DEG_TO_RAD_F;
-        float cy = cosf(yr), sy = sinf(yr);
-        float ka = gcs_param[PID_TRAJ_KFF_ACC] * (57.29578f / 9.81f);  /* m/s² → ° */
-        b.ff_ang[0] += ( s_car_ff_n * cy + s_car_ff_w * sy) * ka;
-        b.ff_ang[1] -= (-s_car_ff_n * sy + s_car_ff_w * cy) * ka;
     }
 
     for (i = 0; i < 2; i++) {
@@ -145,7 +132,7 @@ void bal_loop(const imu_data_t *imu) {
                         if (out >  lim) out =  lim;
                         if (out < -lim) out = -lim;
                     }
-                    b.ref[i][P_SPD] = out + b.ff_spd[i];
+                    b.ref[i][P_SPD] = out;
                 }
             } else {
                 pid_freeze(&b.pid[i][P_POS]);
@@ -335,7 +322,6 @@ void bal_get_dbg(bal_dbg_t *d) {
     d->spd_i     = b.pid[1][P_SPD].i_out;
     d->spd_d     = b.pid[1][P_SPD].d_out;
     d->spd_raw   = b.raw_vel[1];
-    d->ff_spd    = b.ff_spd[1];
     d->ff_ang    = b.ff_ang[1];
     d->angle_ref = b.ref[1][P_ANG];
     d->angle_fb  = b.fb[1][P_ANG];

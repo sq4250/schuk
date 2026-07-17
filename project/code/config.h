@@ -229,14 +229,18 @@
 #define PASS_RADIUS_CM      10.0f  /* 到达判定半径 cm */
 
 /* world NWU [cm], {1.09,0.115} {3.675,0.785} {4.40,-0.755} {4.17,-2.73} {2.50,-2.395} (m) */
-#define BEACON_0_N   109.0f
-#define BEACON_0_W    11.5f
-#define BEACON_1_N   367.5f
-#define BEACON_1_W    78.5f
-#define BEACON_2_N   440.0f
-#define BEACON_2_W   -75.5f
-#define BEACON_3_N   417.0f
-#define BEACON_3_W  -273.0f
-#define BEACON_4_N   250.0f
-#define BEACON_4_W  -239.5f
+#define BK0_N 109.0f
+#define BK0_W  11.5f
+#define BK1_N 367.5f
+#define BK1_W  78.5f
+#define BK2_N 440.0f
+#define BK2_W -75.5f
+#define BK3_N 417.0f
+#define BK3_W -273.0f
+#define BK4_N 250.0f
+#define BK4_W -239.5f
+
+static const float g_beacon_world[BEACON_COUNT][2] = {
+    {BK0_N, BK0_W}, {BK1_N, BK1_W}, {BK2_N, BK2_W}, {BK3_N, BK3_W}, {BK4_N, BK4_W},
+};
 

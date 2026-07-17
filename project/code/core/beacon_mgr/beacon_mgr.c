@@ -6,14 +6,6 @@
 #include <math.h>
 #include <stdio.h>
 
-static const vec2f_t g_beacon_list[BEACON_COUNT] = {
-    {BEACON_0_N, BEACON_0_W},
-    {BEACON_1_N, BEACON_1_W},
-    {BEACON_2_N, BEACON_2_W},
-    {BEACON_3_N, BEACON_3_W},
-    {BEACON_4_N, BEACON_4_W},
-};
-
 static beacon_slot_t s_bk[BEACON_COUNT];
 
 /* circle→world 结果快照, 供外部打印 */
@@ -22,7 +14,10 @@ static vec2f_t s_cw[TRACKER_MAX_POINTS];
 
 void beacon_mgr_init(void) {
     memset(s_bk, 0, sizeof(s_bk));
-    for (uint8 i = 0; i < BEACON_COUNT; i++) s_bk[i].world = g_beacon_list[i];
+    for (uint8 i = 0; i < BEACON_COUNT; i++) {
+        s_bk[i].world.x = g_beacon_world[i][0];
+        s_bk[i].world.y = g_beacon_world[i][1];
+    }
     fov_init();
 }
 

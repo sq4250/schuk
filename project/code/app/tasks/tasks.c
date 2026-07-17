@@ -97,7 +97,7 @@ void task_attitude(void) {
     float gyro[3] = {g_imu.gyro_x - bx, g_imu.gyro_y - by, g_imu.gyro_z - bz};
     yaw_est_predict(att->q, gyro);
     att->yaw = yaw_est_get() * RAD_TO_DEG_F;
-    perception_update(att->q, gcs_param[PID_TARGET_HEIGHT]);
+    perception_update(att->q, 160); // 硬编码调好的数值。
     bearing_update(gyro);
 }
 
@@ -174,12 +174,12 @@ void task_car(void) {
     bal_set_car_ff(car.a_n, car.a_w);
 
     extern volatile float g_car_n_cm, g_car_w_cm;
-    g_car_n_cm = car.world_x + g_ins_off_n * 100.0f;
-    g_car_w_cm = car.world_y + g_ins_off_w * 100.0f;
+    g_car_n_cm = car.world_x;
+    g_car_w_cm = car.world_y;
 
     extern bk_shared_t g_bk;
-    g_bk.car_world_n = car.world_x * 0.01f + g_ins_off_n;
-    g_bk.car_world_w = car.world_y * 0.01f + g_ins_off_w;
+    g_bk.car_world_n = car.world_x * 0.01f;
+    g_bk.car_world_w = car.world_y * 0.01f;
     waypoint_gen_set_car(car.world_x, car.world_y);
 
     test_car_tick();
@@ -198,23 +198,23 @@ void task_car(void) {
 
             /* 每帧打印 */
             {
-                uint8 n = beacon_mgr_circle_count();
-                printf("WP:%d INS(%.0f,%.0f) cir%d",
-                       (int)waypoint_gen_lit_count(),
-                       (double)car.world_x, (double)car.world_y, n);
-                for (uint8 i = 0; i < n && i < 5; i++) {
-                    const float *c = beacon_mgr_circle_world(i);
-                    printf(" (%.0f,%.0f)", (double)c[0], (double)c[1]);
-                }
+                uint8 ps = waypoint_gen_pass_slot();
+                printf("WP:%d INS(%.0f,%.0f)", (int)waypoint_gen_lit_count(),
+                       (double)car.world_x, (double)car.world_y);
                 for (uint8 i = 0; i < g_bk.beacon_count; i++) {
-                    printf(" BK%d(%.0f,%.0f)", i,
+                    if (g_bk.beacons[i].state != BK_ST_LIT) continue;
+                    printf(" BK%d hard(%.0f,%.0f) vis(%.0f,%.0f)", i,
                            (double)(g_bk.beacons[i].world_n*100.0f),
-                           (double)(g_bk.beacons[i].world_w*100.0f));
+                           (double)(g_bk.beacons[i].world_w*100.0f),
+                           (double)(g_bk.beacons[i].matched_n*100.0f),
+                           (double)(g_bk.beacons[i].matched_w*100.0f));
                 }
-                printf(" win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)\r\n",
+                printf(" win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)",
                        (double)fwp[0][0], (double)fwp[0][1],
                        (double)fwp[1][0], (double)fwp[1][1],
                        (double)fwp[2][0], (double)fwp[2][1]);
+                if (ps != BK_SLOT_NONE) printf(" PASS%d", ps);
+                printf("\r\n");
             }
             
 

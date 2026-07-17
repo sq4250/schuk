@@ -18,9 +18,7 @@
 #define CLUSTER_R2    (300.0f * 300.0f)
 
 /* ── car位置 ── */
-static float s_cx, s_cy;           /* 校准后 (m) */
-static float s_raw_n, s_raw_w;     /* 原始惯导 (m) */
-float g_ins_off_n, g_ins_off_w;   /* 惯导偏移 (m), task_car 读取 */
+static float s_cx, s_cy;       /* 当前 (m) */
 
 /* ── LIT状态 ── */
 static waypoint_t s_lit_seq[WP_MAX];
@@ -90,12 +88,8 @@ static void window_lit(waypoint_t g[3]) {
         if (slot != BK_SLOT_NONE && !g_bk.beacons[slot].hidden) {
             s_pass_slot = slot;
             g_bk.beacons[slot].hidden = true;
-            /* 惯导校准: 信标真值 − 原始惯导 = 偏移 */
-            g_ins_off_n = g_bk.beacons[slot].world_n - s_raw_n;
-            g_ins_off_w = g_bk.beacons[slot].world_w - s_raw_w;
             lit_save(); lit_collect();
-            printf("WP:arrived slot=%u cal(%.2f,%.2f)\r\n", slot,
-                   (double)g_ins_off_n, (double)g_ins_off_w);
+            printf("WP:arrived slot=%u\r\n", slot);
         }
     }
 
@@ -161,6 +155,8 @@ static void window_search(waypoint_t g[3]) {
 
 uint8 waypoint_gen_lit_count(void) { return s_lit_n; }
 
+uint8 waypoint_gen_pass_slot(void) { return s_pass_slot; }
+
 bool waypoint_gen_nearest_lit(float *n, float *w) {
     if (s_lit_n == 0) { *n = 0; *w = 0; return false; }
     *n = s_lit_seq[0].x; *w = s_lit_seq[0].y;
@@ -168,9 +164,7 @@ bool waypoint_gen_nearest_lit(float *n, float *w) {
 }
 
 void waypoint_gen_set_car(float wx_cm, float wy_cm) {
-    s_raw_n = wx_cm * 0.01f; s_raw_w = wy_cm * 0.01f;
-    s_cx = s_raw_n + g_ins_off_n;
-    s_cy = s_raw_w + g_ins_off_w;
+    s_cx = wx_cm * 0.01f; s_cy = wy_cm * 0.01f;
 }
 
 void waypoint_gen_window(waypoint_t g[3]) {
