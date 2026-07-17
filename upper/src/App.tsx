@@ -30,6 +30,7 @@ function App() {
   const [activeGroup, setActiveGroup] = useState("");
   const [armed, setArmed] = useState(false);
   const [mode, setMode] = useState("手动");
+  const [wpPatrolling, setWpPatrolling] = useState(false);
   const [telem, setTelem] = useState({ roll: 0, pitch: 0, yaw: 0, height: 0 });
   const [targetAtt, setTargetAtt] = useState({ roll: 0, pitch: 0, yaw: 0 });
   const [joyHeight, setJoyHeight] = useState(100);
@@ -92,7 +93,7 @@ function App() {
   const handleArmRef = useRef<() => void>(() => {});
   handleArmRef.current = () => {
     const arm = !armed;
-    if (arm && testActive && testActive !== "pos-step") {
+    if (arm && testActive) {
       testStop(TEST_TYPE[testActive]);
       setTestActive(null);
       setTestData(null);
@@ -164,6 +165,18 @@ function App() {
   };
   const handlePatrol = useCallback(() => handlePatrolRef.current(), []);
 
+  const handleWpPatrolRef = useRef<() => void>(() => {});
+  handleWpPatrolRef.current = () => {
+    const on = !wpPatrolling;
+    setWpPatrolling(on);
+    const cmd = on ? 0x3E : 0x3F;
+    const bytes = [0xAA, 0x55, cmd, 0x00, cmd];
+    const hex = bytes.map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+    addLog("tx", hex);
+    invoke("send_raw", { data: bytes }).catch((e) => addLog("rx", `发送失败: ${e}`));
+  };
+  const handleWpPatrol = useCallback(() => handleWpPatrolRef.current(), []);
+
   const toggleLoop = useCallback((mask: number) => {
     setLoopMask((prev) => {
       const next = prev ^ mask;
@@ -182,8 +195,8 @@ function App() {
     invoke("send_raw", { data: bytes }).catch(() => {});
   }, [sendAll, loopMask, addLog]);
 
-  /* 测试类型 → CMD_TEST payload */
-  const TEST_TYPE: Record<string, number> = { "motor-seq":0, "tof":1, "att":2, "motor-all":3, "pos-step":4 };
+  /* 测试类型 → CMD_TEST payload (与 MCU test.h enum 对齐) */
+  const TEST_TYPE: Record<string, number> = { "motor-seq":0, "tof":1, "att":2, "motor-all":3, "accel-cmd":4 };
   const testStop = (t: number) => sendRaw([0xAA, 0x55, 0x3B, 0x01, t, 0x3B ^ 0x01 ^ t]);
   const testStart = (t: number) => sendRaw([0xAA, 0x55, 0x3A, 0x01, t, 0x3A ^ 0x01 ^ t]);
 
@@ -209,8 +222,10 @@ function App() {
         onSearchChange={setSearch}
         armed={armed}
         patrolling={mode === "跟踪中"}
+        wpPatrolling={wpPatrolling}
         onArm={handleArm}
         onPatrol={handlePatrol}
+        onWpPatrol={handleWpPatrol}
         onSendAll={handleSendAll}
         theme={theme}
         onToggleTheme={() => setTheme((t) => t === "dark" ? "light" : "dark")}

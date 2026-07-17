@@ -13,7 +13,7 @@ export const TESTS: TestDef[] = [
   { id: "motor-all", label: "电机齐转", desc: "四颗电机同时转",     icon: "⚡" },
   { id: "att",       label: "姿态回传", desc: "回传 IMU 原始数据",  icon: "✈" },
   { id: "tof",       label: "TOF 测试", desc: "回传 TOF + KF 状态", icon: "📡" },
-  { id: "pos-step",  label: "位置阶跃", desc: "方波位置目标 ±20cm", icon: "📈" },
+  { id: "accel-cmd", label: "加速度直驱", desc: "梯形剖面 → CMD 0x10 驱车", icon: "🚗" },
 ];
 
 /* ── 数据字段: 测试类型 → 显示字段 ── */

@@ -5,6 +5,7 @@ typedef struct {
     float roll, pitch, yaw_rate;
     float throttle;
     bool  armed, patrol, telem_en;
+    bool  wp_patrol;    /* 巡点模式: CMD 0x3E/0x3F */
 } gcs_cmd_t;
 
 /*

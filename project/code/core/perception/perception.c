@@ -69,9 +69,6 @@ static uint16          s_tick[2], s_interval[2];
 static float           s_dbg_px[2], s_dbg_py[2], s_dbg_h;
 static volatile uint8  s_dbg_new;
 
-/* 调试打印: 始终保留最后一次 V 检测值, 没看到就冻结 */
-static vision_pixel_t  s_last_v[2];
-
 void perception_init(void) {
     precompute_all();
     imgb_init(IMGB_CH_A, HW_IMGA_UART, HW_IMGA_BAUD, HW_IMGA_TX, HW_IMGA_RX);
@@ -175,7 +172,6 @@ void perception_update(const float q[4], float height) {
     if (ha) {
         s_interval[0] = s_tick[0]; s_tick[0] = 0; s_age[0] = 0; s_raw[0] = ra;
         project_one_ch(0, &ra, M, h);
-        if (ra.v_found) { s_last_v[0] = ra; }
         s_dbg_px[0] = s_raw[0].v_center_px; s_dbg_py[0] = s_raw[0].v_center_py;
         s_dbg_h = h; s_dbg_new = 1;
     } else {
@@ -190,7 +186,6 @@ void perception_update(const float q[4], float height) {
             s_vision_tick = 0;
             s_interval[1] = s_tick[1]; s_tick[1] = 0; s_age[1] = 0; s_raw[1] = rb;
             project_one_ch(1, &rb, M, h);
-            if (rb.v_found) { s_last_v[1] = rb; }
             s_dbg_px[1] = s_raw[1].v_center_px; s_dbg_py[1] = s_raw[1].v_center_py;
             s_dbg_h = h; s_dbg_new = 1;
         } else {
@@ -239,10 +234,3 @@ uint16 perception_frame_interval_ch(uint8 ch) {
     return (ch < 2) ? s_interval[ch] : 0;
 }
 
-/* 调试打印: task 层周期调用, 始终打印 s_last_v (有就更新, 没有就冻结) */
-void perception_print_dbg(void) {
-    printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\r\n",
-           (double)s_last_v[0].v_center_px, (double)s_last_v[0].v_center_py,
-           (double)s_last_v[1].v_center_px, (double)s_last_v[1].v_center_py,
-           (double)bearing_world_n(), (double)bearing_world_w());
-}

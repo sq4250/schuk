@@ -1356,6 +1356,15 @@
                 </file>
             </group>
             <group>
+                <name>tsp</name>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\tsp\tsp.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\tsp\tsp.h</name>
+                </file>
+            </group>
+            <group>
                 <name>flow_vel</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\flow_vel\flow_vel.c</name>

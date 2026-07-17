@@ -89,6 +89,9 @@ static inline const float *get_vel(void) {
     return v;
 }
 
+/* ── 车端世界加速度前馈 (task_car 20Hz 写入, bal_loop 1kHz 读取) ── */
+static float s_car_ff_n, s_car_ff_w;  /* m/s², world NWU */
+
 void bal_loop(const imu_data_t *imu) {
     static uint16 tick[2][N_LOOP];
     int i;
@@ -111,6 +114,15 @@ void bal_loop(const imu_data_t *imu) {
             b.ff_spd[0] = b.ff_spd[1] = 0.f;
             b.ff_ang[0] = b.ff_ang[1] = 0.f;
         }
+    }
+
+    /* ── 车端前馈叠加: 世界加速度(m/s²) → 机体 → 角度(°) ── */
+    if (gcs_loop_enable & LOOP_FF) {
+        float yr = attitude_get()->yaw * DEG_TO_RAD_F;
+        float cy = cosf(yr), sy = sinf(yr);
+        float ka = gcs_param[PID_TRAJ_KFF_ACC] * (57.29578f / 9.81f);  /* m/s² → ° */
+        b.ff_ang[0] += ( s_car_ff_n * cy + s_car_ff_w * sy) * ka;
+        b.ff_ang[1] -= (-s_car_ff_n * sy + s_car_ff_w * cy) * ka;
     }
 
     for (i = 0; i < 2; i++) {
@@ -292,6 +304,11 @@ void bal_add_spd_ff(float fwd, float left) {
 void bal_add_ang_ff(float pitch_deg, float roll_deg) {
     b.ref[0][P_ANG] += pitch_deg;
     b.ref[1][P_ANG] += roll_deg;
+}
+
+void bal_set_car_ff(float a_n, float a_w) {
+    s_car_ff_n = a_n;
+    s_car_ff_w = a_w;
 }
 
 void bal_freeze(void) {

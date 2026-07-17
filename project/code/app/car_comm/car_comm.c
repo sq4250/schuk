@@ -2,43 +2,59 @@
 #include "hal/uart/hal_uart.h"
 #include <string.h>
 
-/* 车→飞机 帧: AA 55 | cmd(0x20) | len(8) | world_x world_y (2×f32, 世界位置 cm) | xor */
+/* ═══════════════════════════════════════════════════════
+ *  帧常量
+ * ═══════════════════════════════════════════════════════ */
 #define FRM_HDR0  0xAA
 #define FRM_HDR1  0x55
-#define FRM_CMD   0x20
-#define FRM_LEN   8
-#define FRM_SIZE  13
 
-/* 飞机→车 速度指令 帧: AA 55 | cmd(0x10) | len(8) | vn vw (2×f32) | xor */
-#define FRM_CMD_VEL  0x10
-#define FRM_VEL_LEN  8
-#define FRM_VEL_SIZE 13
+/* 车→飞机: CMD 0x20 STATUS (16B payload: a_des, omega_des, wx, wy) */
+#define FRM_CMD_STATUS  0x20
+#define FRM_STATUS_LEN  16
+#define FRM_STATUS_SIZE (4 + FRM_STATUS_LEN + 1)   /* 21 */
 
-static volatile car_state_t s_car;   /* ISR ⇄ 主循环共享 */
+/* 飞机→车 */
+#define FRM_CMD_ACCEL   0x10
+#define FRM_ACCEL_LEN   8
+#define FRM_ACCEL_SIZE  (4 + FRM_ACCEL_LEN + 1)    /* 13 */
 
-static uint8  s_buf[FRM_SIZE];
+#define FRM_CMD_WP      0x30
+#define FRM_WP_LEN      24
+#define FRM_WP_SIZE     (4 + FRM_WP_LEN + 1)       /* 29 */
+
+#define FRM_CMD_START   0x31
+#define FRM_START_LEN   0
+#define FRM_START_SIZE  (4 + FRM_START_LEN + 1)    /* 5 */
+
+/* ═══════════════════════════════════════════════════════
+ *  接收: CMD 0x20 STATUS (车→飞机)
+ * ═══════════════════════════════════════════════════════ */
+
+static volatile car_state_t s_car;
+static uint8  s_buf[FRM_STATUS_SIZE];
 static uint8  s_len;
 
-/* ── UART ISR 逐字节送入, 滑动窗口解析 ── */
 void car_feed(uint8 byte) {
-    if (s_len < FRM_SIZE) {
+    if (s_len < FRM_STATUS_SIZE) {
         s_buf[s_len++] = byte;
     } else {
-        memmove(s_buf, s_buf + 1, FRM_SIZE - 1);
-        s_buf[FRM_SIZE - 1] = byte;
+        memmove(s_buf, s_buf + 1, FRM_STATUS_SIZE - 1);
+        s_buf[FRM_STATUS_SIZE - 1] = byte;
     }
-    if (s_len < FRM_SIZE) return;
+    if (s_len < FRM_STATUS_SIZE) return;
 
     if (s_buf[0] != FRM_HDR0 || s_buf[1] != FRM_HDR1) return;
-    if (s_buf[2] != FRM_CMD  || s_buf[3] != FRM_LEN)  return;
+    if (s_buf[2] != FRM_CMD_STATUS || s_buf[3] != FRM_STATUS_LEN) return;
 
     /* XOR 校验 */
     uint8 x = 0;
-    for (int j = 0; j < 2 + FRM_LEN; j++) x ^= s_buf[2 + j];
-    if (x != s_buf[FRM_SIZE - 1]) return;
+    for (int j = 0; j < 2 + FRM_STATUS_LEN; j++) x ^= s_buf[2 + j];
+    if (x != s_buf[FRM_STATUS_SIZE - 1]) return;
 
-    memcpy((void *)&s_car.world_x, &s_buf[4], 4);
-    memcpy((void *)&s_car.world_y, &s_buf[8], 4);
+    memcpy((void *)&s_car.a_n,     &s_buf[4],  4);
+    memcpy((void *)&s_car.a_w,     &s_buf[8],  4);
+    memcpy((void *)&s_car.world_x, &s_buf[12], 4);
+    memcpy((void *)&s_car.world_y, &s_buf[16], 4);
     s_car.seq++;
 }
 
@@ -48,7 +64,6 @@ void car_init(void) {
     uart_cb_add(UART_CH_CAR, car_feed);
 }
 
-/* ── 无锁一致性读: seq 前后一致才返回 ── */
 car_state_t car_get(void) {
     car_state_t out;
     uint32 s1, s2;
@@ -60,20 +75,69 @@ car_state_t car_get(void) {
     return out;
 }
 
-/* ── 飞机→车: 下发世界系速度指令 (CMD 0x10) ── */
-void car_send_cmd_vel(float vn, float vw) {
-    uint8 buf[FRM_VEL_SIZE];
+/* ═══════════════════════════════════════════════════════
+ *  发送: 飞机→车
+ * ═══════════════════════════════════════════════════════ */
+
+/* ── CMD 0x10: 世界加速度 [m/s²] ── */
+void car_send_cmd_accel(float a_n, float a_w) {
+    uint8 buf[FRM_ACCEL_SIZE];
     buf[0] = FRM_HDR0;
     buf[1] = FRM_HDR1;
-    buf[2] = FRM_CMD_VEL;
-    buf[3] = FRM_VEL_LEN;
-    memcpy(&buf[4], &vn, sizeof(float));
-    memcpy(&buf[8], &vw, sizeof(float));
+    buf[2] = FRM_CMD_ACCEL;
+    buf[3] = FRM_ACCEL_LEN;
+    memcpy(&buf[4], &a_n, sizeof(float));
+    memcpy(&buf[8], &a_w, sizeof(float));
 
-    /* XOR 校验: CMD + LEN + PAYLOAD */
     uint8 x = 0;
-    for (int j = 0; j < 2 + FRM_VEL_LEN; j++) x ^= buf[2 + j];
-    buf[FRM_VEL_SIZE - 1] = x;
+    for (int j = 0; j < 2 + FRM_ACCEL_LEN; j++) x ^= buf[2 + j];
+    buf[FRM_ACCEL_SIZE - 1] = x;
 
-    uart_write(UART_CH_CAR, buf, FRM_VEL_SIZE);
+    uart_write(UART_CH_CAR, buf, FRM_ACCEL_SIZE);
+}
+
+/* ── CMD 0x30: 3 目标点 (6×f32, cm NWU) ── */
+void car_send_cmd_wp(const float wp[3][2]) {
+    uint8 buf[FRM_WP_SIZE];
+    buf[0] = FRM_HDR0;
+    buf[1] = FRM_HDR1;
+    buf[2] = FRM_CMD_WP;
+    buf[3] = FRM_WP_LEN;
+
+    /* wp[0].x, wp[0].y, wp[1].x, wp[1].y, wp[2].x, wp[2].y */
+    for (int i = 0; i < 3; i++) {
+        memcpy(&buf[4 + i * 8 + 0], &wp[i][0], sizeof(float));
+        memcpy(&buf[4 + i * 8 + 4], &wp[i][1], sizeof(float));
+    }
+
+    uint8 x = 0;
+    for (int j = 0; j < 2 + FRM_WP_LEN; j++) x ^= buf[2 + j];
+    buf[FRM_WP_SIZE - 1] = x;
+
+    uart_write(UART_CH_CAR, buf, FRM_WP_SIZE);
+}
+
+/* ── CMD 0x31: 启动信号 ── */
+void car_send_cmd_start(void) {
+    uint8 buf[FRM_START_SIZE];
+    buf[0] = FRM_HDR0;
+    buf[1] = FRM_HDR1;
+    buf[2] = FRM_CMD_START;
+    buf[3] = FRM_START_LEN;
+
+    /* XOR: CMD ^ LEN */
+    buf[FRM_START_SIZE - 1] = buf[2] ^ buf[3];
+
+    uart_write(UART_CH_CAR, buf, FRM_START_SIZE);
+}
+
+/* ── CMD 0x32: 停止+复位 ── */
+void car_send_cmd_stop(void) {
+    uint8 buf[5];    /* AA 55 | 0x32 | 0 | XOR */
+    buf[0] = FRM_HDR0;
+    buf[1] = FRM_HDR1;
+    buf[2] = 0x32;
+    buf[3] = 0;
+    buf[4] = 0x32;   /* CMD ^ LEN = 0x32 ^ 0 */
+    uart_write(UART_CH_CAR, buf, 5);
 }

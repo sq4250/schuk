@@ -197,9 +197,8 @@ void tracker_print_csv(void) {
         if (!s_tg[i].active && s_tg[i].hit_cnt > 0) cand++;
     }
 
+    /* tracker debug disabled — uncomment when needed
     printf("%d,%d", n, cand);
-
-    /* 固定 4 个目标位, 不足补 -1,0,0 */
     for (uint8 i = 0; i < 4; i++) {
         vec2f_t pos; uint8 id;
         if (tracker_nth(i, &pos, &id)) {
@@ -208,4 +207,5 @@ void tracker_print_csv(void) {
             printf(",-1,0,0");
         }
     }
+    */
 }

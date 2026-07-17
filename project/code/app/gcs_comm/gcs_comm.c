@@ -13,10 +13,12 @@
 #define CMD_PARAM_WRITE  0x30
 #define CMD_ATTITUDE     0x34
 #define CMD_ARM          0x35
-#define CMD_PATROL_ON    0x36
-#define CMD_TELEM_TOGGLE 0x37
-#define CMD_DISARM       0x38
-#define CMD_PATROL_OFF   0x39
+#define CMD_PATROL_ON       0x36
+#define CMD_TELEM_TOGGLE    0x37
+#define CMD_DISARM          0x38
+#define CMD_PATROL_OFF      0x39
+#define CMD_WP_PATROL_ON    0x3E   /* 巡点模式启停 */
+#define CMD_WP_PATROL_OFF   0x3F
 #define CMD_TEST         0x3A   /* 启动测试: pay[0]=类型(0=电机) */
 #define CMD_TEST_STOP    0x3B   /* 停止测试 */
 #define CMD_LOOP_ENABLE  0x3C   /* 环使能: pay[0]=bitmask */
@@ -149,6 +151,8 @@ static void dispatch(uint8 cmd, const uint8 *pay, uint8 len) {
     case CMD_DISARM:        s_cmd.armed = false;  s_cmd_seq++; break;
     case CMD_PATROL_ON:     s_cmd.patrol = true;  s_cmd_seq++; break;
     case CMD_PATROL_OFF:    s_cmd.patrol = false; s_cmd_seq++; break;
+    case CMD_WP_PATROL_ON:  s_cmd.wp_patrol = true;  s_cmd_seq++; break;
+    case CMD_WP_PATROL_OFF: s_cmd.wp_patrol = false; s_cmd_seq++; break;
     case CMD_TELEM_TOGGLE:  s_cmd.telem_en = !s_cmd.telem_en; s_cmd_seq++; break;
     case CMD_TEST:
         if (len >= 1) test_start(pay[0]);

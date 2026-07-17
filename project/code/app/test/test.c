@@ -3,9 +3,9 @@
 #include "hal/imu/hal_imu.h"
 #include "core/attitude/attitude.h"
 #include "core/vert_estimator/vert_estimator.h"
-#include "core/ab_vel/ab_vel.h"
-#include "app/controller/balance/balance.h"
 #include "app/gcs_comm/gcs_comm.h"
+#include "app/car_comm/car_comm.h"
+#include "core/trajectory/trajectory.h"
 
 /* 电机序号: mixer 定义 FL=3, FR=0, BR=1, BL=2 */
 static const uint8 s_order[4] = {3,0,1,2};
@@ -14,44 +14,14 @@ static uint8  s_type;
 static uint8  s_step;
 static uint16 s_timer;
 
-/* ═══════════════════════════════════════════════════════
- *  速度环梯形波测试 (trapezoidal velocity profile)
- *
- *  速度剖面:
- *    +Vmax ─┐         ┌─────────┐         ┌──
- *           │         │         │         │
- *     0   ─┼─────────┼─────────┼─────────┼──
- *           │   ╱                  ╲      │
- *    -Vmax ─┘ ╱                    ╲     ─┘
- *        RAMP_UP  CRUISE  RAMP_DOWN  CRUISE  ...
- *
- *  物理约束: a = g·tan(θ)
- *    ACCEL=60  → θ≈3.5° (温和室内测试)
- *    ACCEL=150 → θ≈8.7° (中等)
- *    ACCEL=450 → θ≈24.7° (激进, 注意高度)
- *
- *  操作: LOOP_BAL_SPD 开, LOOP_BAL_POS 关
- *        BAL_SPEED_LIMIT ≥ 10° (速度→角度限幅)
- * ═══════════════════════════════════════════════════════ */
-#define SPD_TRAP_VMAX      15.0f   /* 最大速度 cm/s */
-#define SPD_TRAP_ACCEL     60.0f   /* 加速度 cm/s² (≈3.5°倾角) */
-#define SPD_TRAP_CRUISE_MS 800     /* 匀速段持续时间 ms */
-#define SPD_TRAP_AXIS      1       /* 0=fwd, 1=left */
-
-/* 梯形波状态机 */
-enum { TRAP_RAMP_UP=0, TRAP_CRUISE_FWD, TRAP_RAMP_DOWN, TRAP_CRUISE_REV };
-
-static uint8  s_trap_phase;
-static uint16 s_trap_timer;
-static float  s_trap_spd;
+/* ── TEST_ACCEL_CMD 状态 ── */
+static float s_acc_origin_n, s_acc_origin_w;
+static bool  s_acc_inited;
 
 void test_init(void) {
     s_type = TEST_COUNT;
     s_step = 0;
     s_timer = 0;
-    s_trap_phase = TRAP_RAMP_UP;
-    s_trap_timer = 0;
-    s_trap_spd   = 0.0f;
 }
 
 void test_start(uint8 type) {
@@ -60,20 +30,21 @@ void test_start(uint8 type) {
     s_type       = type;
     s_step       = 0;
     s_timer      = 0;
-    s_trap_phase = TRAP_RAMP_UP;
-    s_trap_timer = 0;
-    s_trap_spd   = 0.0f;
+    s_acc_inited = false;
 }
 
 void test_stop(void) {
-    if (s_type == TEST_SPD_TRAP) {
-        bal_set_spd(0.0f, 0.0f);
+    if (s_type == TEST_ACCEL_CMD) {
+        traj_set_target(0.f, 0.f, 0.f, 0.f);
+        car_send_cmd_accel(-2.0f, -2.0f);  /* 世界系制动: 车端投影后 clamp 到 -A_BRAKE_MAX */
+        s_acc_inited = false;
     }
     s_type = TEST_COUNT;
     hal_motor_set_all(0,0,0,0);
 }
 
-bool test_active(void) { return s_type != TEST_COUNT; }
+bool test_active(void)  { return s_type != TEST_COUNT; }
+bool test_is_car(void)  { return s_type == TEST_ACCEL_CMD; }
 
 static void motor_tick(uint8 all) {
     float duty = gcs_param[PID_HOVER_DUTY];
@@ -107,56 +78,33 @@ static void att_test_tick(void) {
                  imu.gyro_x,  imu.gyro_y,  imu.gyro_z);
 }
 
-/* ── 速度环梯形波 ── */
-static void spd_trap_tick(void) {
-    float dv = SPD_TRAP_ACCEL * 0.02f;  /* dt=0.02s, 50Hz */
+/* ── TEST_ACCEL_CMD: 梯形速度剖面 → CMD 0x10 直驱车端 (由 task_car 20Hz 调用) ── */
+void test_car_tick(void) {
+    if (s_type != TEST_ACCEL_CMD) return;
 
-    switch (s_trap_phase) {
-    case TRAP_RAMP_UP:
-        s_trap_spd += dv;
-        if (s_trap_spd >= SPD_TRAP_VMAX) {
-            s_trap_spd = SPD_TRAP_VMAX;
-            s_trap_phase = TRAP_CRUISE_FWD;
-            s_trap_timer = 0;
-        }
-        break;
-    case TRAP_CRUISE_FWD:
-        s_trap_timer++;
-        if (s_trap_timer >= (SPD_TRAP_CRUISE_MS / 20)) {
-            s_trap_phase = TRAP_RAMP_DOWN;
-        }
-        break;
-    case TRAP_RAMP_DOWN:
-        s_trap_spd -= dv;
-        if (s_trap_spd <= -SPD_TRAP_VMAX) {
-            s_trap_spd = -SPD_TRAP_VMAX;
-            s_trap_phase = TRAP_CRUISE_REV;
-            s_trap_timer = 0;
-        }
-        break;
-    case TRAP_CRUISE_REV:
-        s_trap_timer++;
-        if (s_trap_timer >= (SPD_TRAP_CRUISE_MS / 20)) {
-            s_trap_phase = TRAP_RAMP_UP;
-        }
-        break;
+    if (!s_acc_inited) {
+        car_state_t car = car_get();
+        s_acc_origin_n = car.world_x;
+        s_acc_origin_w = car.world_y;
+        traj_set_target(s_acc_origin_n, s_acc_origin_w,
+            s_acc_origin_n + gcs_param[PID_TRAJ_TARGET_N],
+            s_acc_origin_w + gcs_param[PID_TRAJ_TARGET_W]);
+        s_acc_inited = true;
     }
-
-    if (SPD_TRAP_AXIS == 0) bal_set_spd(s_trap_spd, 0.0f);
-    else                     bal_set_spd(0.0f, s_trap_spd);
+    float vn, vw;
+    traj_update(0.05f, &vn, &vw);  /* dt=50ms, 20Hz */
+    float an, aw;
+    traj_get_accel_nw(&an, &aw);
+    car_send_cmd_accel(an * 0.01f, aw * 0.01f);  /* cm/s² → m/s² */
 }
 
-bool  test_is_spd_test(void)  { return s_type == TEST_SPD_TRAP; }
-float test_ab_fwd(void)     { return (SPD_TRAP_AXIS == 0) ? s_trap_spd : 0.0f; }
-float test_ab_left(void)    { return (SPD_TRAP_AXIS == 1) ? s_trap_spd : 0.0f; }
-
+/* ── 50Hz 飞控测试 (motor/TOF/att, 不包含 car 通信) ── */
 void test_tick(void) {
     switch (s_type) {
     case TEST_MOTOR_SEQ: motor_tick(0); break;
     case TEST_MOTOR_ALL: motor_tick(1); break;
     case TEST_TOF:       tof_test_tick(); break;
     case TEST_ATT:       att_test_tick(); break;
-    case TEST_SPD_TRAP:   spd_trap_tick(); break;
     default: break;
     }
 }

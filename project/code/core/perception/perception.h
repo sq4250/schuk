@@ -30,7 +30,6 @@ const float *perception_get_R_c2b(uint8 ch);
 const float *perception_get_L(uint8 ch);
 const float *perception_get_p_lvl(uint8 ch);
 
-void perception_print_dbg(void);
 uint16 perception_frame_interval(void);
 uint16 perception_frame_interval_ch(uint8 ch);
 uint8  perception_frame_age(uint8 ch);  /* 0 = 本 tick 刚收到新帧 */

@@ -11,8 +11,10 @@ interface Props {
   onSearchChange: (v: string) => void;
   armed: boolean;
   patrolling: boolean;
+  wpPatrolling: boolean;
   onArm: () => void;
   onPatrol: () => void;
+  onWpPatrol: () => void;
   onSendAll: () => void;
   theme: string;
   onToggleTheme: () => void;
@@ -22,7 +24,7 @@ interface Props {
 
 export default function Header({
   connected, ports, onListPorts, onConnect, onDisconnect,
-  search, onSearchChange, armed, patrolling, onArm, onPatrol, onSendAll,
+  search, onSearchChange, armed, patrolling, wpPatrolling, onArm, onPatrol, onWpPatrol, onSendAll,
   theme, onToggleTheme, onSave, onLoad,
 }: Props) {
   const [showPorts, setShowPorts] = useState(false);
@@ -73,7 +75,8 @@ export default function Header({
         <button className={`cmd-btn ${armed ? "danger" : "primary"}`} onClick={onArm} disabled={!connected}>
           {armed ? "关闭飞机" : "开启飞机"}
         </button>
-        <button className="cmd-btn accent" onClick={onPatrol} disabled={!connected}>{patrolling ? "停止跟踪" : "开始跟踪"}</button>
+        <button className="cmd-btn accent" onClick={onPatrol} disabled={!connected}>{patrolling ? "停车" : "开车"}</button>
+        <button className="cmd-btn" onClick={onWpPatrol} disabled={!connected} style={{background: wpPatrolling ? "#e7512c" : "#00b4d8"}}>{wpPatrolling ? "停止巡点" : "巡点"}</button>
         <button className="cmd-btn send-all" onClick={onSendAll} disabled={!connected}>发送全部</button>
         <button className="icon-btn" onClick={onSave} title="保存">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>

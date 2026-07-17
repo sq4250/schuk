@@ -1,9 +1,11 @@
 #pragma once
 #include "types.h"
 
-/* 车→飞机: 车回传世界位置 (CMD 0x20 接收) */
+/* 车→飞机: 车回传状态 (CMD 0x20 接收) */
 typedef struct {
-    float  world_x, world_y;   /* 车世界位置 cm (NWU) */
+    float  a_n, a_w;     /* 世界加速度 NWU [m/s²] (体轴→世界, 20Hz) */
+    float  world_x;      /* 惯导世界位置 cm (NWU) */
+    float  world_y;
     uint32 seq;
 } car_state_t;
 
@@ -11,5 +13,16 @@ void        car_init(void);
 void        car_feed(uint8 byte);
 car_state_t car_get(void);
 
-/* 飞机→车: 下发世界系速度指令 (CMD 0x10 发送) */
-void car_send_cmd_vel(float vn, float vw);
+/* 飞机→车 下发 */
+
+/* CMD 0x10: 世界加速度指令 [m/s²] */
+void car_send_cmd_accel(float a_n, float a_w);
+
+/* CMD 0x30: 下发 3 个目标点 [cm, NWU] */
+void car_send_cmd_wp(const float wp[3][2]);
+
+/* CMD 0x31: 启动信号 */
+void car_send_cmd_start(void);
+
+/* CMD 0x32: 停止+复位 */
+void car_send_cmd_stop(void);
