@@ -2,7 +2,7 @@
  * beacon_state.h — 单核信标共享状态
  *
  * beacon_mgr (1kHz ISR) 写入 state/visible/explored
- * waypoint_gen (20Hz ISR) 写入 passed, 读取全部
+ * waypoint_gen (20Hz ISR) 读取全部
  * task_car (20Hz ISR) 写入 car_world
  * stamp 版本号同步读写
  */
@@ -21,7 +21,6 @@ typedef struct {
     uint8  slot_id;
     uint8  state;              /* 0=UNVISITED, 1=LIT */
     bool   in_view;
-    bool   passed;     /* waypoint_gen: 车已穿过, 永久授权灭灯 */
     bool   explored;   /* 探索过. 踩灭→全局复位. 探索时可见则标记 */
     bool   visible;    /* 本帧在可见范围内 (FOV∩距离) */
     float  body_dist;
