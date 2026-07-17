@@ -22,6 +22,7 @@ typedef struct {
     bool       visible;         /* 本帧在可见范围内 (FOV∩200cm) */
     uint8      circle_idx;     /* 匹配的 circle 序号 */
     float      match_dist;     /* 匹配距离 (cm) */
+    float      matched_nw[2];  /* 匹配圆的 world 坐标: 视觉推算信标位置 (cm) */
     float      world_dist;     /* 车→信标 world 距离 (cm) */
     bool       explored;       /* 已知灭灯, 搜索排除 */
     uint8      lost_frames;    /* 连续未匹配帧数 */

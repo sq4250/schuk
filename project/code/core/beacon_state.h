@@ -23,6 +23,7 @@ typedef struct {
     bool   in_view;
     bool   explored;   /* 探索过. 踩灭→全局复位. 探索时可见则标记 */
     bool   visible;    /* 本帧在可见范围内 (FOV∩距离) */
+    float  matched_n, matched_w;  /* 匹配圆的world坐标: 视觉推算信标位置 (m) */
     bool   hidden;     /* 位置删点标记. bearing不写, waypoint_gen写+视觉重添时清 */
     float  body_dist;
 } bk_entry_t;

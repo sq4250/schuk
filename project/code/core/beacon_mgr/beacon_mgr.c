@@ -78,6 +78,8 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
             s_bk[best_k].matched    = true;
             s_bk[best_k].circle_idx = (uint8)best_i;
             s_bk[best_k].match_dist = sqrtf(best_d2);
+            s_bk[best_k].matched_nw[0] = cw[best_i].x;
+            s_bk[best_k].matched_nw[1] = cw[best_i].y;
             s_bk[best_k].state = BK_LIT;
         }
     }

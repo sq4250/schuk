@@ -140,6 +140,8 @@ void bearing_update(const float gyro[3]) {
             g_bk.beacons[i].explored  = slots[i].explored;
             g_bk.beacons[i].visible   = slots[i].visible;
             g_bk.beacons[i].body_dist = slots[i].world_dist * 0.01f;
+            g_bk.beacons[i].matched_n = slots[i].matched_nw[0] * 0.01f;
+            g_bk.beacons[i].matched_w = slots[i].matched_nw[1] * 0.01f;
             g_bk.beacons[i].slot_id   = i;
             /* 视觉重新匹配 → 清位置删点标记 */
             if (slots[i].just_matched)

@@ -195,21 +195,25 @@ void task_car(void) {
             float fwp[3][2];
             for (int i = 0; i < 3; i++) { fwp[i][0] = wp[i].x * 100.0f; fwp[i][1] = wp[i].y * 100.0f; }
 
-            /* 0.5s 打印一次调试信息 */
-            float bn = 0, bw = 0;
-            bool has_lit = waypoint_gen_nearest_lit(&bn, &bw);
-            float dx = car.world_x - bn*100.0f, dy = car.world_y - bw*100.0f;
-            printf("WP:%d INS(%.0f,%.0f)", (int)waypoint_gen_lit_count(),
-                    (double)car.world_x, (double)car.world_y);
-            if (has_lit)
-                printf(" BCN(%.0f,%.0f) err%.0f",
-                        (double)(bn*100.0f), (double)(bw*100.0f),
-                        (double)sqrtf(dx*dx + dy*dy));
-            printf(" win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)\r\n",
-                    (double)fwp[0][0], (double)fwp[0][1],
-                    (double)fwp[1][0], (double)fwp[1][1],
-                    (double)fwp[2][0], (double)fwp[2][1]);
-                
+            /* 每帧打印 */
+            {
+                printf("WP:%d INS(%.0f,%.0f)\r\n",
+                       (int)waypoint_gen_lit_count(),
+                       (double)car.world_x, (double)car.world_y);
+                for (uint8 i = 0; i < g_bk.beacon_count; i++) {
+                    if (g_bk.beacons[i].state != BK_ST_LIT) continue;
+                    printf("  BK%d hard(%.0f,%.0f) vis(%.0f,%.0f) d%.0f\r\n", i,
+                           (double)(g_bk.beacons[i].world_n*100.0f),
+                           (double)(g_bk.beacons[i].world_w*100.0f),
+                           (double)(g_bk.beacons[i].matched_n*100.0f),
+                           (double)(g_bk.beacons[i].matched_w*100.0f),
+                           (double)g_bk.beacons[i].body_dist*100.0f);
+                }
+                printf("  win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)\r\n",
+                       (double)fwp[0][0], (double)fwp[0][1],
+                       (double)fwp[1][0], (double)fwp[1][1],
+                       (double)fwp[2][0], (double)fwp[2][1]);
+            }
             
 
             if (!was_wp || memcmp(fwp, s_last, sizeof(fwp)) != 0) {
