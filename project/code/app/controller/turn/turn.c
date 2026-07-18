@@ -49,7 +49,7 @@ void trn_reset(void) {
 void trn_loop(const imu_data_t *imu) {
     static uint16 ta, tr;
     attitude_t *att = attitude_get();
-    float gyro_z = imu->gyro_z;   /* 机体转向极性 */
+    float gyro_z = -imu->gyro_z;   /* 机体转向极性 */
 
     if (++ta >= t.ang.param.period || !t.ang.param.period) {
         ta = 0;

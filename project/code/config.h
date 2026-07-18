@@ -226,7 +226,6 @@
 #define BEACON_MATCH_GATE       50.0f
 #define BEACON_MAX_RANGE        200.0f  /* 分辨率极限 [cm] */
 #define BEACON_LOST_FRAMES  2000   /* 2s, 位置删点优先(1ms) */
-#define PASS_RADIUS_CM      10.0f  /* 到达判定半径 cm */
 
 /* world NWU [cm], {1.09,0.115} {3.675,0.785} {4.40,-0.755} {4.17,-2.73} {2.50,-2.395} (m) */
 #define BK0_N 109.0f

@@ -184,39 +184,30 @@ void task_car(void) {
 
     test_car_tick();
 
+    /* ── 开车 (上位机 "开车" 按钮 → MODE 4 本地TSP) ── */
+    {
+        gcs_cmd_t cmd = gcs_get_cmd();
+        static uint8 was_patrol;
+
+        if (cmd.patrol && !test_active() && !cmd.wp_patrol) {
+            if (!was_patrol) car_send_cmd_start();
+        } else if (was_patrol) {
+            car_send_cmd_stop();
+        }
+        was_patrol = cmd.patrol;
+    }
+
     /* ── 巡点 (上位机 "巡点" 按钮 → 视觉航点) ── */
     {
         gcs_cmd_t cmd = gcs_get_cmd();
         static uint8 was_wp;
         static float s_last[3][2];
 
-        if (cmd.wp_patrol && !test_active()) {
+        if (cmd.wp_patrol && !test_active() && !cmd.patrol) {
             waypoint_t wp[3];
             waypoint_gen_window(wp);
             float fwp[3][2];
             for (int i = 0; i < 3; i++) { fwp[i][0] = wp[i].x * 100.0f; fwp[i][1] = wp[i].y * 100.0f; }
-
-            /* 每帧打印 */
-            {
-                uint8 ps = waypoint_gen_pass_slot();
-                printf("WP:%d INS(%.0f,%.0f)", (int)waypoint_gen_lit_count(),
-                       (double)car.world_x, (double)car.world_y);
-                for (uint8 i = 0; i < g_bk.beacon_count; i++) {
-                    if (g_bk.beacons[i].state != BK_ST_LIT) continue;
-                    printf(" BK%d hard(%.0f,%.0f) vis(%.0f,%.0f)", i,
-                           (double)(g_bk.beacons[i].world_n*100.0f),
-                           (double)(g_bk.beacons[i].world_w*100.0f),
-                           (double)(g_bk.beacons[i].matched_n*100.0f),
-                           (double)(g_bk.beacons[i].matched_w*100.0f));
-                }
-                printf(" win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)",
-                       (double)fwp[0][0], (double)fwp[0][1],
-                       (double)fwp[1][0], (double)fwp[1][1],
-                       (double)fwp[2][0], (double)fwp[2][1]);
-                if (ps != BK_SLOT_NONE) printf(" PASS%d", ps);
-                printf("\r\n");
-            }
-            
 
             if (!was_wp || memcmp(fwp, s_last, sizeof(fwp)) != 0) {
                 memcpy(s_last, fwp, sizeof(fwp));
@@ -229,6 +220,12 @@ void task_car(void) {
         }
         was_wp = cmd.wp_patrol;
     }
+
+    /* ── 调试打印: 每帧输出 ── */
+    printf("WP:%d INS(%.0f,%.0f) acc(%.2f,%.2f)\r\n",
+           (int)waypoint_gen_lit_count(),
+           (double)car.world_x, (double)car.world_y,
+           (double)car.a_n, (double)car.a_w);
 }
 
 /* ═══════════════════════════════════════════════════════

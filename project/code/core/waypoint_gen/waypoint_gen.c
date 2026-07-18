@@ -12,10 +12,18 @@
 #include <math.h>
 #include <stdio.h>
 
-#define WP_MAX 16
-#define PASS_RADIUS   (PASS_RADIUS_CM * 0.01f)
-#define PASS_RADIUS2  (PASS_RADIUS * PASS_RADIUS)
-#define CLUSTER_R2    (300.0f * 300.0f)
+/* ── 可调参数 ── */
+#define WP_MAX                  16
+#define PASS_RADIUS_CM          10.0f   /* 到达判定半径 [cm] */
+#define VISUAL_ALIGN_DIST_CM    30.0f   /* 切视觉坐标的距离阈值 [cm] */
+#define BEACON_CLUSTER_RADIUS   300.0f  /* 簇判定半径 [cm] */
+#define VISUAL_FINE_ALIGN       0       /* 1=靠近时目标切视觉坐标 */
+
+/* ── 派生量 ── */
+#define PASS_RADIUS     (PASS_RADIUS_CM * 0.01f)
+#define PASS_RADIUS2    (PASS_RADIUS * PASS_RADIUS)
+#define VISUAL_ALIGN_R2 ((VISUAL_ALIGN_DIST_CM * 0.01f) * (VISUAL_ALIGN_DIST_CM * 0.01f))
+#define CLUSTER_R2      ((BEACON_CLUSTER_RADIUS * 0.01f) * (BEACON_CLUSTER_RADIUS * 0.01f))
 
 /* ── car位置 ── */
 static float s_cx, s_cy;       /* 当前 (m) */
@@ -82,7 +90,7 @@ static uint8 s_pass_slot = BK_SLOT_NONE;
 static void window_lit(waypoint_t g[3]) {
     if (s_lit_n == 0) return;
 
-    /* 非pass: 碰撞检测当前窗口首点 → 进入pass */
+    /* 非pass: 碰撞检测当前窗口首点 → 进入pass + 校准 */
     if (s_pass_slot == BK_SLOT_NONE && car_near(s_lit_seq[0].x, s_lit_seq[0].y)) {
         uint8 slot = find_slot(s_lit_seq[0].x, s_lit_seq[0].y);
         if (slot != BK_SLOT_NONE && !g_bk.beacons[slot].hidden) {
@@ -96,6 +104,20 @@ static void window_lit(waypoint_t g[3]) {
     uint8 i1 = (1 < s_lit_n) ? 1 : s_lit_n - 1;
     uint8 i2 = (2 < s_lit_n) ? 2 : s_lit_n - 1;
     g[0] = s_lit_seq[0]; g[1] = s_lit_seq[i1]; g[2] = s_lit_seq[i2];
+
+#if VISUAL_FINE_ALIGN
+    /* 靠近时切视觉坐标精对准 */
+    if (s_pass_slot == BK_SLOT_NONE) {
+        float dx = s_cx - s_lit_seq[0].x, dy = s_cy - s_lit_seq[0].y;
+        if (dx*dx + dy*dy < VISUAL_ALIGN_R2) {
+            uint8 slot = find_slot(s_lit_seq[0].x, s_lit_seq[0].y);
+            if (slot != BK_SLOT_NONE && g_bk.beacons[slot].in_view) {
+                g[0].x = g_bk.beacons[slot].matched_n;
+                g[0].y = g_bk.beacons[slot].matched_w;
+            }
+        }
+    }
+#endif
 }
 
 /* ═══════════════════════════════════════════════════════════════

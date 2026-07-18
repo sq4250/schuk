@@ -98,9 +98,9 @@ void bal_loop(const imu_data_t *imu) {
     /* ── 前馈: 轨迹+车 → world加速度 → 机体倾角 ── */
     {
         float an, aw;
-        traj_get_accel_nw(&an, &aw);
-        an += s_car_ff_n * 100.0f;   /* 车 m/s²→cm/s² */
-        aw += s_car_ff_w * 100.0f;
+        // traj_get_accel_nw(&an, &aw);
+        an = s_car_ff_n * 100.0f;   /* 车 m/s²→cm/s² */
+        aw = -s_car_ff_w * 100.0f;
         if (gcs_loop_enable & LOOP_FF) {
             float yr = attitude_get()->yaw * DEG_TO_RAD_F;
             float cy = cosf(yr), sy = sinf(yr);
