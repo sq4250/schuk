@@ -221,7 +221,6 @@ void task_car(void) {
     {
         gcs_cmd_t cmd = gcs_get_cmd();
         static uint8 was_wp;
-        static float s_last[3][2];
 
         if (cmd.wp_patrol && !test_active() && !cmd.patrol) {
             waypoint_t wp[3];
@@ -229,13 +228,9 @@ void task_car(void) {
             float fwp[3][2];
             for (int i = 0; i < 3; i++) { fwp[i][0] = wp[i].x * 100.0f; fwp[i][1] = wp[i].y * 100.0f; }
 
-            if (!was_wp || memcmp(fwp, s_last, sizeof(fwp)) != 0) {
-                memcpy(s_last, fwp, sizeof(fwp));
-                car_send_cmd_wp(fwp);
-                car_send_cmd_start();
-            }
+            car_send_cmd_wp(fwp);
+            car_send_cmd_start();
         } else if (was_wp) {
-            memset(s_last, 0, sizeof(s_last));
             car_send_cmd_stop();
         }
         was_wp = cmd.wp_patrol;
