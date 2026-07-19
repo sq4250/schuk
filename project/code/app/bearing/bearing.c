@@ -9,12 +9,14 @@
 #include "core/flow_vel/flow_vel.h"
 #include "core/image/projection.h"
 #include "core/image/tracker.h"
-#include "core/beacon_mgr/beacon_mgr.h"
-#include "core/beacon_state.h"
+#include "core/beacon/beacon_manager.h"
+#include "core/beacon/beacon_state.h"
 #include <math.h>
 
-/* ── 车世界位置 (cm, task_car 20Hz 写入, bearing 1kHz 读取) ── */
+/* ── 车 INS 状态 (task_car 20Hz 写入, bearing 1kHz 读取) ── */
 volatile float g_car_n_cm, g_car_w_cm;
+extern volatile float g_car_theta;
+extern volatile bool  g_car_theta_valid;
 
 /* ═══════════════════════════════════════════════════════════════
  *  bearing — 视觉融合 + α-β 滤波 (内嵌, 100Hz)
@@ -72,9 +74,10 @@ void bearing_update(const float gyro[3]) {
 
         s_alpha   = atan2f(va->dir_left, va->dir_fwd);
 
-        /* 方向 → yaw 观测 */
-        if (fabsf(cosf(s_alpha)) > 1e-6f || fabsf(sinf(s_alpha)) > 1e-6f) {
-            s_yaw_obs = wrap_pi(V_YAW_OFF - s_alpha);
+        /* 方向 → 世界 yaw 观测: ψ_drone = ψ_car + V_YAW_OFF − α */
+        if ((fabsf(cosf(s_alpha)) > 1e-6f || fabsf(sinf(s_alpha)) > 1e-6f)
+            && g_car_theta_valid) {
+            s_yaw_obs = wrap_pi(g_car_theta + V_YAW_OFF - s_alpha);
             yaw_est_correct(s_yaw_obs);
         }
 

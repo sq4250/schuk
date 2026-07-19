@@ -1,11 +1,12 @@
 #pragma once
 #include "types.h"
 
-/* 车→飞机: 车回传状态 (CMD 0x20 接收) */
+/* 车→飞机: 车回传状态 (CMD 0x20 接收, LEN=20) */
 typedef struct {
-    float  a_n, a_w;     /* 世界加速度 NWU [m/s²] (体轴→世界, 20Hz) */
-    float  world_x;      /* 惯导世界位置 cm (NWU) */
+    float  a_fwd, a_lat; /* 车身系加速度 [m/s²] (fwd, left) */
+    float  world_x;      /* 小车INS世界位置 cm (NWU) */
     float  world_y;
+    float  theta;        /* 小车INS航向 [rad] (共同世界系) */
     uint32 seq;
 } car_state_t;
 

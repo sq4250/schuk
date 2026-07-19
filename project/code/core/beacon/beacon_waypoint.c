@@ -1,23 +1,22 @@
 /**
- * waypoint_gen.c — 窗口生成
+ * beacon_waypoint.c — 窗口生成
  *
  * LIT池非空 → window_lit():  TSP序列 → 3点窗口
  * LIT池空   → window_search(): 簇 + fallback轮转
  */
-#include "waypoint_gen.h"
+#include "beacon_waypoint.h"
 #include "config.h"
-#include "core/beacon_state.h"
+#include "beacon_state.h"
 #include "core/tsp/tsp.h"
 #include <string.h>
 #include <math.h>
-#include <stdio.h>
 
 /* ── 可调参数 ── */
 #define WP_MAX                  16
 #define PASS_RADIUS_CM          10.0f   /* 到达判定半径 [cm] */
 #define VISUAL_ALIGN_DIST_CM    30.0f   /* 切视觉坐标的距离阈值 [cm] */
 #define BEACON_CLUSTER_RADIUS   300.0f  /* 簇判定半径 [cm] */
-#define VISUAL_FINE_ALIGN       0       /* 1=靠近时目标切视觉坐标 */
+#define VISUAL_FINE_ALIGN       1       /* 1=靠近时目标切视觉坐标 */
 
 /* ── 派生量 ── */
 #define PASS_RADIUS     (PASS_RADIUS_CM * 0.01f)
@@ -90,31 +89,43 @@ static uint8 s_pass_slot = BK_SLOT_NONE;
 static void window_lit(waypoint_t g[3]) {
     if (s_lit_n == 0) return;
 
-    /* 非pass: 碰撞检测当前窗口首点 → 进入pass + 校准 */
+    uint8 i1 = (1 < s_lit_n) ? 1 : s_lit_n - 1;
+    uint8 i2 = (2 < s_lit_n) ? 2 : s_lit_n - 1;
+    g[0] = s_lit_seq[0]; g[1] = s_lit_seq[i1]; g[2] = s_lit_seq[i2];
+
+#if VISUAL_FINE_ALIGN
+    /* 视觉对准: 到达检测 + 目标坐标统一用视觉匹配坐标 (INS抵消) */
+    if (s_pass_slot == BK_SLOT_NONE) {
+        uint8 slot = find_slot(s_lit_seq[0].x, s_lit_seq[0].y);
+        if (slot != BK_SLOT_NONE && !g_bk.beacons[slot].hidden) {
+            bool use_vis = g_bk.beacons[slot].in_view;
+
+            /* 到达检测: 视觉坐标优先 (INS漂移抵消), 硬编码兜底 */
+            float tx = use_vis ? g_bk.beacons[slot].matched_n : s_lit_seq[0].x;
+            float ty = use_vis ? g_bk.beacons[slot].matched_w : s_lit_seq[0].y;
+            if (car_near(tx, ty)) {
+                s_pass_slot = slot;
+                g_bk.beacons[slot].hidden = true;
+                lit_save(); lit_collect();
+                return;
+            }
+
+            /* 精对准: 靠近时目标切视觉坐标 */
+            float dx = s_cx - s_lit_seq[0].x, dy = s_cy - s_lit_seq[0].y;
+            if (use_vis && dx*dx + dy*dy < VISUAL_ALIGN_R2) {
+                g[0].x = g_bk.beacons[slot].matched_n;
+                g[0].y = g_bk.beacons[slot].matched_w;
+            }
+        }
+    }
+#else
+    /* 纯INS过点 */
     if (s_pass_slot == BK_SLOT_NONE && car_near(s_lit_seq[0].x, s_lit_seq[0].y)) {
         uint8 slot = find_slot(s_lit_seq[0].x, s_lit_seq[0].y);
         if (slot != BK_SLOT_NONE && !g_bk.beacons[slot].hidden) {
             s_pass_slot = slot;
             g_bk.beacons[slot].hidden = true;
             lit_save(); lit_collect();
-            printf("WP:arrived slot=%u\r\n", slot);
-        }
-    }
-
-    uint8 i1 = (1 < s_lit_n) ? 1 : s_lit_n - 1;
-    uint8 i2 = (2 < s_lit_n) ? 2 : s_lit_n - 1;
-    g[0] = s_lit_seq[0]; g[1] = s_lit_seq[i1]; g[2] = s_lit_seq[i2];
-
-#if VISUAL_FINE_ALIGN
-    /* 靠近时切视觉坐标精对准 */
-    if (s_pass_slot == BK_SLOT_NONE) {
-        float dx = s_cx - s_lit_seq[0].x, dy = s_cy - s_lit_seq[0].y;
-        if (dx*dx + dy*dy < VISUAL_ALIGN_R2) {
-            uint8 slot = find_slot(s_lit_seq[0].x, s_lit_seq[0].y);
-            if (slot != BK_SLOT_NONE && g_bk.beacons[slot].in_view) {
-                g[0].x = g_bk.beacons[slot].matched_n;
-                g[0].y = g_bk.beacons[slot].matched_w;
-            }
         }
     }
 #endif

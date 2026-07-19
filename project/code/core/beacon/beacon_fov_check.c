@@ -1,10 +1,10 @@
 /**
- * fov_check.c — FOV多边形 (world NWU, cm)
+ * beacon_fov_check.c — FOV多边形 (world NWU, cm)
  *
  * body 4角→ground → RotZ(yaw)+car_world → world 四边形
  * world_poly[i] = car_world + RotZ(yaw)×(body_poly[i] − V_body)
  */
-#include "fov_check.h"
+#include "beacon_fov_check.h"
 #include "config.h"
 #include "core/image/projection.h"
 #include <math.h>

@@ -1,5 +1,5 @@
 /**
- * waypoint_gen.h — LIT 信标序列 → 滑动窗口 3 航点
+ * beacon_waypoint.h — LIT 信标序列 → 滑动窗口 3 航点
  *
  * 自维护窗口: LIT 变更重建序列, 车到达即滑窗.
  * task_car 20Hz 调 window(), 结果直接 CMD 0x30 发车.

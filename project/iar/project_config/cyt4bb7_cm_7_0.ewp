@@ -1365,27 +1365,30 @@
                 </file>
             </group>
             <group>
-                <name>beacon_mgr</name>
+                <name>beacon</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\beacon_mgr\beacon_mgr.c</name>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon\beacon_manager.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\beacon_mgr\beacon_mgr.h</name>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon\beacon_manager.h</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\beacon_mgr\fov_check.c</name>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon\beacon_fov_check.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\beacon_mgr\fov_check.h</name>
-                </file>
-            </group>
-            <group>
-                <name>waypoint_gen</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\waypoint_gen\waypoint_gen.c</name>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon\beacon_fov_check.h</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\waypoint_gen\waypoint_gen.h</name>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon\beacon_waypoint.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon\beacon_waypoint.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon\beacon_state.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\core\beacon\beacon_state.h</name>
                 </file>
             </group>
             <group>
@@ -1395,15 +1398,6 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\car_utils\car_utils.h</name>
-                </file>
-            </group>
-            <group>
-                <name>beacon_state</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\beacon_state.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\beacon_state.h</name>
                 </file>
             </group>
             <group>

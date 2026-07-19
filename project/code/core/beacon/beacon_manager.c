@@ -1,10 +1,23 @@
-#include "beacon_mgr.h"
-#include "fov_check.h"
+#include "beacon_manager.h"
+#include "beacon_fov_check.h"
 #include "config.h"
-#include "core/beacon_state.h"
+#include "beacon_state.h"
 #include <string.h>
 #include <math.h>
-#include <stdio.h>
+
+/* ── 可调参数 ── */
+#define BEACON_MATCH_GATE   50.0f   /* 匹配门限 [cm] */
+#define BEACON_MAX_RANGE    200.0f  /* 可见距离极限 [cm] */
+#define BEACON_LOST_FRAMES  2000    /* 连续未匹配失锁帧数 (2s) */
+
+/* ── 信标世界坐标 (world NWU, cm) ── */
+static const float g_beacon_world[BEACON_COUNT][2] = {
+    { 109.0f,  11.5f },   /* BK0 */
+    { 367.5f,  78.5f },   /* BK1 */
+    { 440.0f, -75.5f },   /* BK2 */
+    { 417.0f, -273.0f },  /* BK3 */
+    { 250.0f, -239.5f },  /* BK4 */
+};
 
 static beacon_slot_t s_bk[BEACON_COUNT];
 
@@ -116,20 +129,4 @@ const float *beacon_mgr_circle_world(uint8 i) {
     if (i < s_cw_n) { out[0] = s_cw[i].x; out[1] = s_cw[i].y; }
     else { out[0] = 0; out[1] = 0; }
     return out;
-}
-
-/* CSV */
-void beacon_mgr_print_csv(void) {
-    static const char *state_str[] = {"U","L"};
-    for (uint8 k = 0; k < BEACON_COUNT; k++) {
-        printf("BK%d,%.0f,%.0f,%s,%c,%d,%.1f,%u%s",
-            k, (double)s_bk[k].world.x, (double)s_bk[k].world.y,
-            state_str[s_bk[k].state],
-            s_bk[k].matched ? 'Y' : 'N',
-            s_bk[k].matched ? (int)s_bk[k].circle_idx : -1,
-            (double)s_bk[k].match_dist,
-            (unsigned)s_bk[k].explored,
-            (k < BEACON_COUNT - 1) ? "  " : "");
-    }
-    printf("\r\n");
 }

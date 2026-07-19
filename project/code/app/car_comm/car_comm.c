@@ -8,10 +8,10 @@
 #define FRM_HDR0  0xAA
 #define FRM_HDR1  0x55
 
-/* 车→飞机: CMD 0x20 STATUS (16B payload: a_des, omega_des, wx, wy) */
+/* 车→飞机: CMD 0x20 STATUS (20B payload: a_fwd, a_lat, wx, wy, theta) */
 #define FRM_CMD_STATUS  0x20
-#define FRM_STATUS_LEN  16
-#define FRM_STATUS_SIZE (4 + FRM_STATUS_LEN + 1)   /* 21 */
+#define FRM_STATUS_LEN  20
+#define FRM_STATUS_SIZE (4 + FRM_STATUS_LEN + 1)   /* 25 */
 
 /* 飞机→车 */
 #define FRM_CMD_ACCEL   0x10
@@ -51,10 +51,11 @@ void car_feed(uint8 byte) {
     for (int j = 0; j < 2 + FRM_STATUS_LEN; j++) x ^= s_buf[2 + j];
     if (x != s_buf[FRM_STATUS_SIZE - 1]) return;
 
-    memcpy((void *)&s_car.a_n,     &s_buf[4],  4);
-    memcpy((void *)&s_car.a_w,     &s_buf[8],  4);
+    memcpy((void *)&s_car.a_fwd,   &s_buf[4],  4);
+    memcpy((void *)&s_car.a_lat,   &s_buf[8],  4);
     memcpy((void *)&s_car.world_x, &s_buf[12], 4);
     memcpy((void *)&s_car.world_y, &s_buf[16], 4);
+    memcpy((void *)&s_car.theta,   &s_buf[20], 4);
     s_car.seq++;
 }
 

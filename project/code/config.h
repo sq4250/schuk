@@ -219,27 +219,3 @@
 #define TRAJ_V_MAX    30.0f     /* 最大速度 (cm/s) */
 #define TRAJ_A_MAX    30.0f     /* 加速度 (cm/s²) */
 
-/* ═══════════════════════════════════════════════════════════════
- *  地面信标 (world NWU, cm) — 与 beacon_mgr.c g_beacon_list 同步
- * ═══════════════════════════════════════════════════════════════ */
-#define BEACON_COUNT            5
-#define BEACON_MATCH_GATE       50.0f
-#define BEACON_MAX_RANGE        200.0f  /* 分辨率极限 [cm] */
-#define BEACON_LOST_FRAMES  2000   /* 2s, 位置删点优先(1ms) */
-
-/* world NWU [cm], {1.09,0.115} {3.675,0.785} {4.40,-0.755} {4.17,-2.73} {2.50,-2.395} (m) */
-#define BK0_N 109.0f
-#define BK0_W  11.5f
-#define BK1_N 367.5f
-#define BK1_W  78.5f
-#define BK2_N 440.0f
-#define BK2_W -75.5f
-#define BK3_N 417.0f
-#define BK3_W -273.0f
-#define BK4_N 250.0f
-#define BK4_W -239.5f
-
-static const float g_beacon_world[BEACON_COUNT][2] = {
-    {BK0_N, BK0_W}, {BK1_N, BK1_W}, {BK2_N, BK2_W}, {BK3_N, BK3_W}, {BK4_N, BK4_W},
-};
-

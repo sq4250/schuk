@@ -3,6 +3,9 @@
 #include "types.h"
 #include <stdbool.h>
 
+/* ── 可调参数 ── */
+#define BEACON_COUNT  5  /* 场地信标总数 */
+
 /* ═══════════════════════════════════════════════════════════════
  *  信标匹配
  *
@@ -40,5 +43,3 @@ const beacon_slot_t *beacon_mgr_slots(void);
 /* 本帧 circle→world 后的圈世界坐标 (cm), 零匹配开销 */
 uint8        beacon_mgr_circle_count(void);
 const float *beacon_mgr_circle_world(uint8 i);  /* 返回 [n, w] */
-
-void beacon_mgr_print_csv(void);

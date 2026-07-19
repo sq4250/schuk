@@ -6,7 +6,6 @@
 #include "app/gcs_comm/gcs_comm.h"
 #include "config.h"
 #include <math.h>
-#include <stdio.h>
 #include <string.h>
 
 enum { P_RATE=0, P_ANG=1, P_SPD=2, P_POS=3, N_LOOP=4 };
@@ -88,25 +87,19 @@ static inline const float *get_vel(void) {
     return v;
 }
 
-/* ── 车端世界加速度前馈 (task_car 20Hz 写入, bal_loop 1kHz 读取) ── */
-static float s_car_ff_n, s_car_ff_w;  /* m/s², world NWU */
+/* ── 车端机体轴加速度前馈 (task_car 20Hz 写入, bal_loop 1kHz 读取) ── */
+static float s_car_ff_fwd, s_car_ff_lat;  /* m/s², 飞机机体轴 */
 
 void bal_loop(const imu_data_t *imu) {
     static uint16 tick[2][N_LOOP];
     int i;
 
-    /* ── 前馈: 轨迹+车 → world加速度 → 机体倾角 ── */
+    /* ── 前馈: 车体轴加速度 → 机体倾角 (task_car 已做相对航向旋转) ── */
     {
-        float an, aw;
-        // traj_get_accel_nw(&an, &aw);
-        an = s_car_ff_n * 100.0f;   /* 车 m/s²→cm/s² */
-        aw = -s_car_ff_w * 100.0f;
         if (gcs_loop_enable & LOOP_FF) {
-            float yr = attitude_get()->yaw * DEG_TO_RAD_F;
-            float cy = cosf(yr), sy = sinf(yr);
             float ka = gcs_param[PID_TRAJ_KFF_ACC] * (57.29578f / 981.0f);
-            b.ff_ang[0] = ( an * cy + aw * sy) * ka;
-            b.ff_ang[1] = -(-an * sy + aw * cy) * ka;
+            b.ff_ang[0] =  s_car_ff_fwd * 100.0f * ka;   /* 前向 → pitch */
+            b.ff_ang[1] =  -s_car_ff_lat * 100.0f * ka;   /* 左向 → roll  */
         } else {
             b.ff_ang[0] = b.ff_ang[1] = 0.f;
         }
@@ -293,9 +286,9 @@ void bal_add_ang_ff(float pitch_deg, float roll_deg) {
     b.ref[1][P_ANG] += roll_deg;
 }
 
-void bal_set_car_ff(float a_n, float a_w) {
-    s_car_ff_n = a_n;
-    s_car_ff_w = a_w;
+void bal_set_car_ff(float a_fwd, float a_lat) {
+    s_car_ff_fwd = a_fwd;
+    s_car_ff_lat = a_lat;
 }
 
 void bal_freeze(void) {
@@ -329,16 +322,4 @@ void bal_get_dbg(bal_dbg_t *d) {
     d->gyro_p    = b.fb[1][P_RATE];
     d->out_p     = b.out[1];
     d->out_r     = b.out[0];
-}
-
-/* BAL,pos_p_ref,pos_p_fb,pos_r_ref,pos_r_fb, spd_p_ref,spd_p_fb,spd_r_ref,spd_r_fb, ang_p_ref,ang_p_fb,ang_r_ref,ang_r_fb, rate_ref,rate_fb */
-void bal_print_csv(const attitude_t *att, const float gyro[2]) {
-    printf("%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\r\n",
-           (double)b.ref[0][P_POS], (double)b.fb[0][P_POS],
-           (double)b.ref[1][P_POS], (double)b.fb[1][P_POS],
-           (double)b.ref[0][P_SPD], (double)b.fb[0][P_SPD],
-           (double)b.ref[1][P_SPD], (double)b.fb[1][P_SPD],
-           (double)b.ref[0][P_ANG], (double)att->pitch,
-           (double)b.ref[1][P_ANG], (double)att->roll,
-           (double)b.ref[0][P_RATE], (double)gyro[1]);  /* rate_ref=pitch, gyro_fb=pitch */
 }

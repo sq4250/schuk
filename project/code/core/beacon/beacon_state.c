@@ -1,5 +1,5 @@
 /**
- * beacon_state.c — 单核信标状态
+ * beacon_state.c — beacon 共享状态初始化
  */
 #include "beacon_state.h"
 #include <string.h>

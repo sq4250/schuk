@@ -1,5 +1,5 @@
 /**
- * fov_check.h — FOV地面多边形 (world系) + 点在多边形内
+ * beacon_fov_check.h — FOV地面多边形 (world系) + 点在多边形内
  *
  * body 4角像素→ground → RotZ(yaw)+car_world → world 四边形
  */

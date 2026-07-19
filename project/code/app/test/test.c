@@ -1,5 +1,6 @@
 #include "test.h"
 #include "config.h"
+#include "core/beacon/beacon_manager.h"
 #include "hal/motor/hal_motor.h"
 #include "hal/imu/hal_imu.h"
 #include "core/attitude/attitude.h"
@@ -116,7 +117,11 @@ static tsp_point_t tw_pop(void)     { tsp_point_t p = s_tw_q[s_tw_t]; s_tw_t = (
 static void  tw_clr(void)           { s_tw_h = s_tw_t = 0; }
 
 static const tsp_point_t s_tw_wp[BEACON_COUNT + 1] = {
-    {BK0_N, BK0_W}, {BK1_N, BK1_W}, {BK2_N, BK2_W}, {BK3_N, BK3_W}, {BK4_N, BK4_W},
+    { 109.0f,  11.5f },   /* BK0 */
+    { 367.5f,  78.5f },   /* BK1 */
+    { 440.0f, -75.5f },   /* BK2 */
+    { 417.0f, -273.0f },  /* BK3 */
+    { 250.0f, -239.5f },  /* BK4 */
     {0, 0},
 };
 #define TW_N (sizeof(s_tw_wp) / sizeof(s_tw_wp[0]))
@@ -173,14 +178,9 @@ static void test_wp_tick(void) {
     {
         static uint32 tick;
         if (++tick >= 10) { tick = 0;
-            float dx = car.world_x - s_tw_win[0][0], dy = car.world_y - s_tw_win[0][1];
-            printf("TW:%d INS(%.0f,%.0f) dst%.0f win(%.0f,%.0f)(%.0f,%.0f)(%.0f,%.0f)\r\n",
-                   (int)s_tw_n,
-                   (double)car.world_x, (double)car.world_y,
-                   (double)sqrtf(dx*dx + dy*dy),
-                   (double)s_tw_win[0][0], (double)s_tw_win[0][1],
-                   (double)s_tw_win[1][0], (double)s_tw_win[1][1],
-                   (double)s_tw_win[2][0], (double)s_tw_win[2][1]);
+            printf("H:%.1f VZ:%.1f\r\n",
+                   (double)vert_estimator_position(),
+                   (double)vert_estimator_velocity());
         }
     }
 }

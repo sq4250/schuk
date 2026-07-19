@@ -14,9 +14,9 @@
 #include "core/vert_estimator/vert_estimator.h"
 #include "core/trajectory/trajectory.h"
 #include "core/perception/perception.h"
-#include "core/waypoint_gen/waypoint_gen.h"
-#include "core/beacon_mgr/beacon_mgr.h"
-#include "core/beacon_state.h"
+#include "core/beacon/beacon_waypoint.h"
+#include "core/beacon/beacon_manager.h"
+#include "core/beacon/beacon_state.h"
 #include "core/yaw_estimator/yaw_estimator.h"
 #include "app/controller/mixer.h"
 #include "app/controller/balance/balance.h"
@@ -97,7 +97,8 @@ void task_attitude(void) {
     float gyro[3] = {g_imu.gyro_x - bx, g_imu.gyro_y - by, g_imu.gyro_z - bz};
     yaw_est_predict(att->q, gyro);
     att->yaw = yaw_est_get() * RAD_TO_DEG_F;
-    perception_update(att->q, 160); // 硬编码调好的数值。
+    // perception_update(att->q, 160); // 硬编码调好的数值。
+    perception_update(att->q, 100);
     bearing_update(gyro);
 }
 
@@ -167,15 +168,34 @@ void task_aux(void) {
  *  task_car — 20Hz 飞机→车通信
  *
  *  测试: test_car_tick() → TEST_ACCEL_CMD / TEST_WP_PATROL
- *  巡点: waypoint_gen (视觉) → CMD 0x30 + 0x31
+ *  巡点: beacon_waypoint (视觉) → CMD 0x30 + 0x31
+ *
+ *  加速度前馈: 车体轴 → 相对航向旋转 → 飞机机体轴 → bal_set_car_ff
  * ═══════════════════════════════════════════════════════════════ */
+
+/* ── 小车 INS 航向 (task_car 20Hz 写入, bearing 1kHz 读取) ── */
+volatile float g_car_theta;
+volatile bool  g_car_theta_valid;
+
 void task_car(void) {
     car_state_t car = car_get();
-    bal_set_car_ff(car.a_n, car.a_w);
 
+    /* ── 小车 INS 数据共享 ── */
     extern volatile float g_car_n_cm, g_car_w_cm;
     g_car_n_cm = car.world_x;
     g_car_w_cm = car.world_y;
+
+    g_car_theta = car.theta;
+    g_car_theta_valid = true;
+
+    /* ── 加速度前馈: 车体轴 → 飞机机体轴 ── */
+    {
+        float theta_rel = g_car_theta - yaw_est_get();   /* θ_car − θ_plane */
+        float c_rel = cosf(theta_rel), s_rel = sinf(theta_rel);
+        float a_plane_fwd = car.a_fwd * c_rel - car.a_lat * s_rel;
+        float a_plane_lat = car.a_fwd * s_rel + car.a_lat * c_rel;
+        bal_set_car_ff(a_plane_fwd, a_plane_lat);
+    }
 
     extern bk_shared_t g_bk;
     g_bk.car_world_n = car.world_x * 0.01f;
@@ -222,10 +242,9 @@ void task_car(void) {
     }
 
     /* ── 调试打印: 每帧输出 ── */
-    printf("WP:%d INS(%.0f,%.0f) acc(%.2f,%.2f)\r\n",
-           (int)waypoint_gen_lit_count(),
-           (double)car.world_x, (double)car.world_y,
-           (double)car.a_n, (double)car.a_w);
+    printf("H:%.1f VZ:%.1f\r\n",
+           (double)vert_estimator_position(),
+           (double)vert_estimator_velocity());
 }
 
 /* ═══════════════════════════════════════════════════════
