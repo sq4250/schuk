@@ -11,6 +11,7 @@
 #include "core/image/tracker.h"
 #include "core/beacon/beacon_manager.h"
 #include "core/beacon/beacon_state.h"
+#include "core/beacon/beacon_waypoint.h"
 #include <math.h>
 
 /* ── 车 INS 状态 (task_car 20Hz 写入, bearing 1kHz 读取) ── */
@@ -115,7 +116,8 @@ void bearing_update(const float gyro[3]) {
     tracker_update(wc, total);
     s_circles_fed = total;
 
-    /* ── 灯塔匹配 + 状态更新 (1kHz, V丢失时跳过) ── */
+    /* ── 灯塔匹配 + 状态更新 (1kHz, V丢失时跳过).
+     *   丢视觉时不动 g_bk: stamp 冻结 → 窗口不变 → 车继续跑 ── */
     if (s_has_v) {
         vec2f_t all_circles[TRACKER_MAX_POINTS * 2];
         uint8   ac_n = 0;
@@ -146,15 +148,13 @@ void bearing_update(const float gyro[3]) {
             g_bk.beacons[i].matched_n = slots[i].matched_nw[0] * 0.01f;
             g_bk.beacons[i].matched_w = slots[i].matched_nw[1] * 0.01f;
             g_bk.beacons[i].slot_id   = i;
-            /* 视觉重新匹配 → 清位置删点标记 */
-            if (slots[i].just_matched)
-                g_bk.beacons[i].hidden = false;
+            /* hidden 已废弃: 过点判断移至飞机端, visited_last 管理 */
+            g_bk.beacons[i].hidden = false;
         }
-        /* 车位置 (从 CMD 0x20, 在 task_car 中更新) */
-        /* g_bk.car_world_n/w 由 task_car 写入 */
 
         g_bk.stamp++;
     }
+    /* 丢视觉时不动 g_bk: stamp 冻结 → 窗口不变 → 车继续跑 */
 }
 
 float  bearing_pos_pitch(void) { return s_vc_fwd; }

@@ -4,19 +4,22 @@
 #include "beacon_state.h"
 #include <string.h>
 #include <math.h>
+#include <stdio.h>
 
 /* ── 可调参数 ── */
 #define BEACON_MATCH_GATE   50.0f   /* 匹配门限 [cm] */
 #define BEACON_MAX_RANGE    200.0f  /* 可见距离极限 [cm] */
-#define BEACON_LOST_FRAMES  2000    /* 连续未匹配失锁帧数 (2s) */
+#define CIRCLE_SCALE        1.5f    /* circle体轴坐标比例系数, 不改速度观测 */
 
 /* ── 信标世界坐标 (world NWU, cm) ── */
 static const float g_beacon_world[BEACON_COUNT][2] = {
-    { 109.0f,  11.5f },   /* BK0 */
-    { 367.5f,  78.5f },   /* BK1 */
-    { 440.0f, -75.5f },   /* BK2 */
-    { 417.0f, -273.0f },  /* BK3 */
-    { 250.0f, -239.5f },  /* BK4 */
+    // { 109.0f,  11.5f },   /* BK0 */
+    // { 367.5f,  78.5f },   /* BK1 */
+    // { 440.0f, -75.5f },   /* BK2 */
+    // { 417.0f, -273.0f },  /* BK3 */
+    // { 250.0f, -239.5f },  /* BK4 */
+    {171.5f,  81.5f}, {344.5f, 143.0f}, {456.5f,   9.5f},
+    {296.5f,  -7.5f}, {370.0f,-148.0f}, {191.0f,-109.0f},
 };
 
 static beacon_slot_t s_bk[BEACON_COUNT];
@@ -50,8 +53,8 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
     /* 1. circle→world (以车为参考, 飞机位置消掉) */
     vec2f_t cw[TRACKER_MAX_POINTS];  /* circle 世界坐标 */
     for (uint8 i = 0; i < n; i++) {
-        float dx = circles[i].x - v_fwd;   /* circle 相对 V */
-        float dy = circles[i].y - v_left;
+        float dx = (circles[i].x - v_fwd) * CIRCLE_SCALE;   /* circle 相对 V */
+        float dy = (circles[i].y - v_left) * CIRCLE_SCALE;
         cw[i].x = car_n + (dx * c - dy * s);   /* body→world 旋转 */
         cw[i].y = car_w + (dx * s + dy * c);
     }
@@ -68,6 +71,7 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
         /* 计算所有距离 */
         for (uint8 k = 0; k < BEACON_COUNT; k++) {
             s_bk[k].matched = false;
+            s_bk[k].state   = BK_UNVISITED;
             for (uint8 i = 0; i < n; i++) {
                 float dx = cw[i].x - s_bk[k].world.x;
                 float dy = cw[i].y - s_bk[k].world.y;
@@ -98,6 +102,7 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
         }
     }
 
+
     /* 计算 world 距离 (全部信标) */
     for (uint8 k = 0; k < BEACON_COUNT; k++) {
         float dn = s_bk[k].world.x - car_n;
@@ -111,12 +116,9 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
                        && fov_contains(s_bk[k].world.x, s_bk[k].world.y);
     }
 
-    /* 3. 匹配变化检测: 本帧新匹配 → just_matched (供bearing清hidden) */
+    /* 3. 匹配变化: 本帧首次匹配 → just_matched */
     for (uint8 k = 0; k < BEACON_COUNT; k++) {
-        s_bk[k].just_matched = (s_bk[k].matched && s_bk[k].state == BK_UNVISITED);  /* UNVISITED→LIT */
-        /* 之前隐藏(位置删点)的信标重新匹配 → 也是 just_matched */
-        if (s_bk[k].matched && s_bk[k].state == BK_LIT && !s_bk[k].was_matched)
-            s_bk[k].just_matched = true;
+        s_bk[k].just_matched = (s_bk[k].matched && !s_bk[k].was_matched);
         s_bk[k].was_matched = s_bk[k].matched;
     }
 }

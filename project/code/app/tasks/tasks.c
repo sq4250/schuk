@@ -242,9 +242,10 @@ void task_car(void) {
     }
 
     /* ── 调试打印: 每帧输出 ── */
-    printf("H:%.1f VZ:%.1f\r\n",
-           (double)vert_estimator_position(),
-           (double)vert_estimator_velocity());
+    // printf("INS(%.0f,%.0f) yaw(%.1f) H:%.1f\r\n",
+    //        (double)car.world_x, (double)car.world_y,
+    //        (double)(car.theta * 57.29578f),
+    //        (double)vert_estimator_position());
 }
 
 /* ═══════════════════════════════════════════════════════
