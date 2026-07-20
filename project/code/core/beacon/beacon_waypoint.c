@@ -143,6 +143,26 @@ void waypoint_gen_set_car(float wx_cm, float wy_cm) {
     s_cx = wx_cm * 0.01f; s_cy = wy_cm * 0.01f;
 }
 
+/* ── 无条件调试打印: 匹配结果 + 可见信标世界坐标 ── */
+void waypoint_gen_debug(void) {
+    printf("BK[%u]:", (unsigned)g_bk.stamp & 0xFFFF);
+    for (uint8 i = 0; i < g_bk.beacon_count && i < BK_MAX; i++) {
+        if (g_bk.beacons[i].state == BK_ST_LIT) {
+            float dn = g_bk.beacons[i].matched_n - g_bk.beacons[i].world_n;
+            float dw = g_bk.beacons[i].matched_w - g_bk.beacons[i].world_w;
+            float dist = sqrtf(dn*dn + dw*dw);
+            printf(" #%u HW(%.0f,%.0f)<-C(%.0f,%.0f)d=%.0fcm",
+                   i, (double)g_bk.beacons[i].world_n, (double)g_bk.beacons[i].world_w,
+                   (double)g_bk.beacons[i].matched_n, (double)g_bk.beacons[i].matched_w,
+                   (double)(dist * 100.0f));
+        } else if (g_bk.beacons[i].visible) {
+            printf(" #%u HW(%.0f,%.0f)[vis]",
+                   i, (double)g_bk.beacons[i].world_n, (double)g_bk.beacons[i].world_w);
+        }
+    }
+    printf("\r\n");
+}
+
 void waypoint_gen_window(waypoint_t g[3]) {
     static uint32 s_last_stamp;
 
@@ -160,27 +180,9 @@ void waypoint_gen_window(waypoint_t g[3]) {
         lit_collect();
     }
 
-    /* debug: 匹配信标 + 模式 + 目标点 */
-    {
-        printf("BK:");
-        for (uint8 i = 0; i < g_bk.beacon_count && i < BK_MAX; i++) {
-            if (g_bk.beacons[i].state == BK_ST_LIT)
-                printf("#%u(%.0f,%.0f) ", i,
-                       (double)g_bk.beacons[i].world_n,
-                       (double)g_bk.beacons[i].world_w);
-        }
-    }
-
     if (s_lit_n > 0) {
         window_lit(g);
-        printf("| LIT(%u) WP0:(%.1f,%.1f) vst:(%.1f,%.1f) last:%c\r\n",
-               s_lit_n, (double)g[0].x, (double)g[0].y,
-               (double)s_cx, (double)s_cy,
-               s_visited_last_valid ? 'Y' : 'N');
         return;
     }
     window_search(g);
-    printf("| SRCH WP0:(%.1f,%.1f) vst:(%.1f,%.1f)\r\n",
-           (double)g[0].x, (double)g[0].y,
-           (double)s_cx, (double)s_cy);
 }

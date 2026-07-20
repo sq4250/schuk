@@ -236,11 +236,15 @@ void task_car(void) {
         was_wp = cmd.wp_patrol;
     }
 
-    /* ── 调试打印: 每帧输出 ── */
-    // printf("INS(%.0f,%.0f) yaw(%.1f) H:%.1f\r\n",
-    //        (double)car.world_x, (double)car.world_y,
-    //        (double)(car.theta * 57.29578f),
-    //        (double)vert_estimator_position());
+    /* ── 信标匹配调试: 20Hz 无条件输出 ── */
+    waypoint_gen_debug();
+
+    /* ── 车态调试: 20Hz 无条件输出 ── */
+    printf("CAR x=%.0f y=%.0f th=%.1f H=%.1f seq=%lu\r\n",
+           (double)car.world_x, (double)car.world_y,
+           (double)(car.theta * 57.29578f),
+           (double)vert_estimator_position(),
+           (unsigned long)car.seq);
 }
 
 /* ═══════════════════════════════════════════════════════

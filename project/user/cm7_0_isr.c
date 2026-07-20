@@ -25,9 +25,10 @@ void pit0_ch21_isr(void) { pit_isr_flag_clear(PIT_CH21); }
 void uart0_isr(void) { if (uart_isr_mask(UART_0)) uart_isr(UART_CH_GCS); }
 void uart1_isr(void) { if (uart_isr_mask(UART_1)) wireless_module_uart_handler(); }
 void uart2_isr(void) { if (uart_isr_mask(UART_2)) uart_isr(UART_CH_CAR); }
-void uart3_isr(void) { if (uart_isr_mask(UART_3)) uart_isr(UART_CH_IMGA); }
+/* cam1→UART_3→CH_B, cam2→UART_5→CH_A (接线反了) */
+void uart3_isr(void) { if (uart_isr_mask(UART_3)) uart_isr(UART_CH_IMGB); }
 void uart4_isr(void) { if (uart_isr_mask(UART_4)) uart_receiver_handler(); }
-void uart5_isr(void) { if (uart_isr_mask(UART_5)) uart_isr(UART_CH_IMGB); }
+void uart5_isr(void) { if (uart_isr_mask(UART_5)) uart_isr(UART_CH_IMGA); }
 void uart6_isr(void) { uart_isr_mask(UART_6); }
 
 /* ── GPIO ── */

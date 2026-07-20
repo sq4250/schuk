@@ -7,7 +7,7 @@
 #include <stdio.h>
 
 /* ── 可调参数 ── */
-#define BEACON_MATCH_GATE   50.0f   /* 匹配门限 [cm] */
+#define BEACON_MATCH_GATE   100.0f   /* 匹配门限 [cm] */
 #define BEACON_MAX_RANGE    200.0f  /* 可见距离极限 [cm] */
 #define CIRCLE_SCALE        1.5f    /* circle体轴坐标比例系数, 不改速度观测 */
 

@@ -3,6 +3,7 @@
 #include "hal/tof/hal_tof.h"
 
 
+
 int main(void) {
     clock_init(SYSTEM_CLOCK_250M);
     debug_init();

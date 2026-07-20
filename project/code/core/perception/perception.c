@@ -71,9 +71,10 @@ static volatile uint8  s_dbg_new;
 
 void perception_init(void) {
     precompute_all();
-    imgb_init(IMGB_CH_A, HW_IMGA_UART, HW_IMGA_BAUD, HW_IMGA_TX, HW_IMGA_RX);
+    /* cam1→UART_3 物理接 CH_B, cam2→UART_5 物理接 CH_A */
+    imgb_init(IMGB_CH_A, HW_IMGB_UART, HW_IMGB_BAUD, HW_IMGB_TX, HW_IMGB_RX);
 #ifndef SINGLE_CAM
-    imgb_init(IMGB_CH_B, HW_IMGB_UART, HW_IMGB_BAUD, HW_IMGB_TX, HW_IMGB_RX);
+    imgb_init(IMGB_CH_B, HW_IMGA_UART, HW_IMGA_BAUD, HW_IMGA_TX, HW_IMGA_RX);
 #endif
     imgb_start(IMGB_CH_A);
 #ifndef SINGLE_CAM
