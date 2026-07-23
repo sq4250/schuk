@@ -5,9 +5,9 @@
 #include "hal/uart/hal_uart.h"
 
 /* ── PIT ── */
-void pit0_ch0_isr(void)  { pit_isr_flag_clear(PIT_CH0);  task_attitude(); }
-void pit0_ch1_isr(void)  { pit_isr_flag_clear(PIT_CH1);  task_vert(); }
-void pit0_ch2_isr(void)  { pit_isr_flag_clear(PIT_CH2);  task_control(); }
+void pit0_ch0_isr(void)  { pit_isr_flag_clear(PIT_CH0);  task_est(); }
+void pit0_ch1_isr(void)  { pit_isr_flag_clear(PIT_CH1);  task_vis(); }
+void pit0_ch2_isr(void)  { pit_isr_flag_clear(PIT_CH2);  task_ctrl(); }
 void pit0_ch10_isr(void) { pit_isr_flag_clear(PIT_CH10); }
 void pit0_ch11_isr(void) { pit_isr_flag_clear(PIT_CH11); task_aux(); }
 void pit0_ch12_isr(void) { pit_isr_flag_clear(PIT_CH12); task_car(); }

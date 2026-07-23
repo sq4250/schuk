@@ -94,14 +94,7 @@ static const float s_default[GCS_PARAM_COUNT] = {
     30.0f,   /* PID_BAL_POS_SPD_LIMIT  — 位置→速度, 0=不限 */
     30.0f,   /* PID_BAL_ANG_RATE_LIMIT — 角度→角速度, 0=不限 */
     1.0f,    /* PID_BAL_RATE_DUTY_LIMIT — 角速度→占空比, 0=不限 */
-    /* 70-75: 轨迹规划 (6) */
-    TRAJ_V_MAX,          /* PID_TRAJ_V_MAX     — 最大速度 cm/s */
-    TRAJ_A_MAX,          /* PID_TRAJ_A_MAX     — 加速度 cm/s² */
-    0.0f,                /* PID_TRAJ_TARGET_N  — 目标北 cm */
-    0.0f,                /* PID_TRAJ_TARGET_W  — 目标西 cm */
-    1.0f,                /* PID_TRAJ_KFF       — 速度前馈系数 */
-    0.0f,                /* PID_TRAJ_KFF_ACC   — 加速度前馈系数 */
-    /* 76-79: TD 速度估计 (4) */
+    /* TD 速度估计 (4) */
     200.0f,              /* PID_AB_TD_R_FWD  — 前向加速度上限 cm/s² */
     0.05f,               /* PID_AB_TD_H0_FWD — 前向滤波因子 s */
     200.0f,              /* PID_AB_TD_R_LEFT — 侧向加速度上限 cm/s² */
@@ -115,6 +108,7 @@ static const float s_default[GCS_PARAM_COUNT] = {
     20.0f,               /* PID_BAL_SPEED_R_PERIOD */
     20.0f,               /* PID_BAL_SPEED_R_LIMIT */
     3.0f,                /* PID_BAL_SPEED_R_I_LIMIT */
+    0.0f,                /* PID_FF_ACC_K   — 加速度前馈增益 */
 };
 
 /* ── 内部状态 ── */

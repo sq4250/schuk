@@ -1,5 +1,5 @@
 #include "turn.h"
-#include "core/attitude/attitude.h"
+#include "app/est/attitude/attitude.h"
 #include "app/gcs_comm/gcs_comm.h"
 #include "config.h"
 #include <string.h>
@@ -54,7 +54,7 @@ void trn_loop(const imu_data_t *imu) {
     if (++ta >= t.ang.param.period || !t.ang.param.period) {
         ta = 0;
         if (gcs_loop_enable & LOOP_TRN_ANG) {
-        t.fb_ang = att->yaw;
+        t.fb_ang = att->yaw_rad * RAD_TO_DEG_F;  /* rad→deg, PID对标 */
         t.ref_rate = pid_run(&t.ang, t.ref_ang - t.fb_ang,
                              filter_bw2_calc(&t.bw2_ang_d, gyro_z));
         } else {

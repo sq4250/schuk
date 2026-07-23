@@ -1,4 +1,4 @@
-#include "ab_vel.h"
+#include "hvel.h"
 #include "app/gcs_comm/gcs_comm.h"
 #include "core/filter/filter.h"
 #include <string.h>
@@ -14,7 +14,7 @@ static filter_bw2_t s_bw2_fwd, s_bw2_left;  /* 输入带宽低通 */
 static filter_median_t s_median_fwd, s_median_left; /* 旋转补偿中值滤波 */
 static filter_td_t s_td_fwd, s_td_left;  /* 跟踪微分器 */
 
-void ab_vel_init(void)
+void hvel_init(void)
 {
     s_pos_f = s_pos_l = 0.0f;
     s_vel_f = s_vel_l = 0.0f;
@@ -41,12 +41,12 @@ void ab_vel_init(void)
 }
 
 
-void ab_vel_tick(void)
+void hvel_tick(void)
 {
     s_tick++;  /* 1kHz, bearing_update 调用 */
 }
 
-void ab_vel_update(float body_fwd, float body_left)
+void hvel_update(float body_fwd, float body_left)
 {
     s_tick = 0;  /* 有新视觉帧, 复位丢帧计数 */
 
@@ -66,7 +66,7 @@ void ab_vel_update(float body_fwd, float body_left)
     s_vel_l = filter_td_get_vel(&s_td_left);
 }
 
-void ab_vel_sync_params(void) {
+void hvel_sync_params(void) {
     float rf = gcs_param[PID_AB_TD_R_FWD];
     float hf = gcs_param[PID_AB_TD_H0_FWD];
     float rl = gcs_param[PID_AB_TD_R_LEFT];
@@ -77,7 +77,7 @@ void ab_vel_sync_params(void) {
     s_td_left.r = rl;  s_td_left.h0 = hl;
 }
 
-const drone_world_state_t *ab_vel_get(void)
+const drone_world_state_t *hvel_get(void)
 {
     static drone_world_state_t d;
     memset(&d, 0, sizeof(d));

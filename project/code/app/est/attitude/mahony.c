@@ -30,15 +30,15 @@ static void quat_normalize(float q[4])
     q[0] *= n; q[1] *= n; q[2] *= n; q[3] *= n;
 }
 
-/* ── 四元数 → roll/pitch (deg), yaw 由外部 yaw_estimator 提供 ── */
-static void q2e(const float q[4], float *r, float *p)
+/* ── 四元数 → roll/pitch (deg), yaw 由 attitude 模块统一管理 ── */
+static void q2e(const float q[4], float *r_rad, float *p_rad)
 {
     float q0 = q[0], q1 = q[1], q2 = q[2], q3 = q[3];
-    *r = atan2f(q0*q1 + q2*q3, 0.5f - q1*q1 - q2*q2) * RAD_TO_DEG_F;
+    *r_rad = atan2f(q0*q1 + q2*q3, 0.5f - q1*q1 - q2*q2);
     float sp = 2.0f * (q0*q2 - q1*q3);
     if (sp >  1.0f) sp =  1.0f;
     if (sp < -1.0f) sp = -1.0f;
-    *p = asinf(sp) * RAD_TO_DEG_F;
+    *p_rad = asinf(sp);
 }
 
 void mahony_init(mahony_t *f, float kp, float ki)
@@ -94,8 +94,8 @@ void mahony_update(mahony_t *f, float gx, float gy, float gz,
     f->q[3] += 0.5f * tmp[3];
     quat_normalize(f->q);
 
-    /* ── 欧拉角, yaw 由外部 yaw_estimator 提供 ── */
-    q2e(f->q, &f->roll, &f->pitch);
+    /* ── 欧拉角, yaw 由 attitude 模块统一管理 ── */
+    q2e(f->q, &f->roll_rad, &f->pitch_rad);
 
     /* ── 外部加速度估计 ── */
     float acc_mag = 1.0f / an;

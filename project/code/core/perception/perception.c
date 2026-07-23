@@ -1,10 +1,10 @@
 #include "perception.h"
 #include "config.h"
 #include "app/gcs_comm/gcs_comm.h"
-#include "app/bearing/bearing.h"
+/* bearing.h 不再在此处 include, 由 task_est 做路由 */
 #include "core/linalg/linalg.h"
 #include "core/image/projection.h"
-#include "core/attitude/attitude.h"
+#include "app/est/attitude/attitude.h"
 #include "hal/imgb/hal_imgb.h"
 #include <math.h>
 #include <stdio.h>
@@ -83,120 +83,6 @@ void perception_init(void) {
 }
 
 /* ================================================================
- *  单路相机 → ground 投影 (像素→ray→ground)
- * ================================================================ */
-
-static void project_one_ch(uint8 ch, const vision_pixel_t *vis,
-                           const float M[9], float h) {
-    s_v[ch].valid = false;
-    s_cir_n[ch] = 0;
-
-    /* L = M · R_c2b */
-    float L[9];
-    linalg_mat_mul(M, R_c2b[ch], L);
-    memcpy(s_L[ch], L, sizeof(L));
-
-    float p_lvl[3];
-    linalg_rot_apply(M, p_cam[ch], p_lvl);
-    memcpy(s_p_lvl[ch], p_lvl, sizeof(p_lvl));
-
-    /* 像素中心 → ray */
-    float pcx = vis->v_center_px - CAM_CX;
-    float pcy = vis->v_center_py - CAM_CY;
-    float crx, cry;
-    pixel_to_ray_vec(pcx, pcy, &crx, &cry);
-    s_v[ch].crx = crx;
-    s_v[ch].cry = cry;
-
-    /* V 中心 */
-    if (vis->v_found) {
-        float gr[2];
-        ray2_to_ground(gr, L, p_lvl, crx, cry, h);
-        s_v[ch].vc_fwd     = gr[0];
-        s_v[ch].vc_left    = gr[1];
-        s_v[ch].confidence = vis->v_confidence;
-        s_v[ch].valid      = true;
-
-        /* V 方向: 沿 v_dir 偏移 15px → tip ray → ground 差分 */
-        s_v[ch].dir_fwd = 0.0f; s_v[ch].dir_left = 0.0f;
-        float vn = sqrtf(vis->v_dir_px * vis->v_dir_px + vis->v_dir_py * vis->v_dir_py);
-        if (vn > 1e-6f) {
-            float step = 15.0f / vn;
-            float trx, try_;
-            pixel_to_ray_vec(pcx + step * vis->v_dir_px, pcy + step * vis->v_dir_py, &trx, &try_);
-            float gc[2], gt[2];
-            ray2_to_ground(gc, L, p_lvl, crx, cry, h);
-            ray2_to_ground(gt, L, p_lvl, trx, try_, h);
-            float dx = gt[0] - gc[0], dy = gt[1] - gc[1];
-            float dn = sqrtf(dx * dx + dy * dy);
-            if (dn > 1e-6f) { dx /= dn; dy /= dn; }
-            s_v[ch].dir_fwd = dx; s_v[ch].dir_left = dy;
-        }
-    }
-
-    /* circles: 像素 → ray → ground */
-    uint8 n = vis->circle_count;
-    if (n > TRACKER_MAX_POINTS) n = TRACKER_MAX_POINTS;
-    for (uint8 i = 0; i < n; i++) {
-        float ccx = (float)(vis->circles[i].x - (CAM_IMG_W / 2));
-        float ccy = (float)(vis->circles[i].y - (CAM_IMG_H / 2));
-        float rx, ry;
-        pixel_to_ray_vec(ccx, ccy, &rx, &ry);
-        ray2_to_ground(&s_circles[ch][i].x, L, p_lvl, rx, ry, h);
-    }
-    s_cir_n[ch] = n;
-}
-
-/* ================================================================
- *  主更新
- * ================================================================ */
-
-static uint16 s_vision_tick; /* 帧间隔计数 */
-
-void perception_update(const float q[4], float height) {
-    s_vision_tick++;
-
-    /* 从外部图像板(cam1) UART 拉取检测结果 */
-    vision_pixel_t ra = {0};
-    bool ha = imgb_poll(IMGB_CH_A, &ra);
-    if (ha) { s_vision_tick = 0; }
-
-
-    float h = height;
-    if (h < 20.0f) h = 20.0f;
-    if (h > 300.0f) h = 300.0f;
-
-    quat_t qq = {q[0], q[1], q[2], q[3]};
-    float M[9];
-    leveling_matrix_from_quat(M, &qq);
-
-    if (ha) {
-        s_interval[0] = s_tick[0]; s_tick[0] = 0; s_age[0] = 0; s_raw[0] = ra;
-        project_one_ch(0, &ra, M, h);
-        s_dbg_px[0] = s_raw[0].v_center_px; s_dbg_py[0] = s_raw[0].v_center_py;
-        s_dbg_h = h; s_dbg_new = 1;
-    } else {
-        s_tick[0]++; if (++s_age[0] > 200) { s_v[0].valid = false; s_cir_n[0] = 0; }
-    }
-
-#ifndef SINGLE_CAM
-    {
-        vision_pixel_t rb = {0};
-        bool hb = imgb_poll(IMGB_CH_B, &rb);
-        if (hb) {
-            s_vision_tick = 0;
-            s_interval[1] = s_tick[1]; s_tick[1] = 0; s_age[1] = 0; s_raw[1] = rb;
-            project_one_ch(1, &rb, M, h);
-            s_dbg_px[1] = s_raw[1].v_center_px; s_dbg_py[1] = s_raw[1].v_center_py;
-            s_dbg_h = h; s_dbg_new = 1;
-        } else {
-            s_tick[1]++; if (++s_age[1] > 200) { s_v[1].valid = false; s_cir_n[1] = 0; }
-        }
-    }
-#endif
-}
-
-/* ================================================================
  *  查询 API
  * ================================================================ */
 
@@ -233,5 +119,110 @@ uint8 perception_frame_age(uint8 ch) { return (uint8)s_age[ch]; }
 
 uint16 perception_frame_interval_ch(uint8 ch) {
     return (ch < 2) ? s_interval[ch] : 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ *  新 API — 纯几何投影 (供 task_est 使用)
+ * ═══════════════════════════════════════════════════════════════ */
+
+/* 图像板轮询 (薄封装, 解除 task_est 对 hal_imgb 的直接依赖) */
+bool perception_poll_ch(uint8 ch, vision_pixel_t *raw_out) {
+    return imgb_poll(ch, raw_out);
+}
+
+/* 一站式投影: 像素 → 机体地面坐标 (cm)
+ * 同时更新内部缓存, 使 perception_v_ground() 等旧查询 API 可用. */
+perception_frame_t perception_process_frame(const vision_pixel_t *raw,
+                                             const float q[4],
+                                             float height_cm) {
+    perception_frame_t f;
+    memset(&f, 0, sizeof(f));
+
+    /* 高度钳位 */
+    float h = height_cm;
+    if (h < 20.0f) h = 20.0f;
+    if (h > 300.0f) h = 300.0f;
+
+    /* 水平化矩阵 */
+    quat_t qq = { q[0], q[1], q[2], q[3] };
+    float M[9];
+    leveling_matrix_from_quat(M, &qq);
+
+    /* L = M · R_c2b */
+    float L[9];
+    linalg_mat_mul(M, R_c2b[0], L);
+    memcpy(s_L[0], L, sizeof(L));
+
+    float p_lvl[3];
+    linalg_rot_apply(M, p_cam[0], p_lvl);
+    memcpy(s_p_lvl[0], p_lvl, sizeof(p_lvl));
+
+    /* ── V 中心 ── */
+    float pcx = raw->v_center_px - CAM_CX;
+    float pcy = raw->v_center_py - CAM_CY;
+    float crx, cry;
+    pixel_to_ray_vec(pcx, pcy, &crx, &cry);
+    f.crx = crx;
+    f.cry = cry;
+
+    s_v[0].crx = crx;
+    s_v[0].cry = cry;
+    s_v[0].valid = false;
+    s_cir_n[0] = 0;
+
+    if (raw->v_found) {
+        float gr[2];
+        ray2_to_ground(gr, L, p_lvl, crx, cry, h);
+        f.v_found      = true;
+        f.v_confidence = raw->v_confidence;
+        f.v_fwd_cm     = gr[0];
+        f.v_left_cm    = gr[1];
+
+        s_v[0].vc_fwd     = gr[0];
+        s_v[0].vc_left    = gr[1];
+        s_v[0].confidence = raw->v_confidence;
+        s_v[0].valid      = true;
+
+        /* V 方向: 沿 v_dir 偏移 15px → tip ray → ground 差分 */
+        s_v[0].dir_fwd = 0.0f; s_v[0].dir_left = 0.0f;
+        float vn = sqrtf(raw->v_dir_px * raw->v_dir_px + raw->v_dir_py * raw->v_dir_py);
+        if (vn > 1e-6f) {
+            float step = 15.0f / vn;
+            float trx, try_;
+            pixel_to_ray_vec(pcx + step * raw->v_dir_px, pcy + step * raw->v_dir_py, &trx, &try_);
+            float gc[2], gt[2];
+            ray2_to_ground(gc, L, p_lvl, crx, cry, h);
+            ray2_to_ground(gt, L, p_lvl, trx, try_, h);
+            float dx = gt[0] - gc[0], dy = gt[1] - gc[1];
+            float dn = sqrtf(dx * dx + dy * dy);
+            if (dn > 1e-6f) { dx /= dn; dy /= dn; }
+            f.v_dir_fwd  = dx;
+            f.v_dir_left = dy;
+            s_v[0].dir_fwd = dx;
+            s_v[0].dir_left = dy;
+        }
+    }
+
+    /* ── 圆点 ── */
+    uint8 n = raw->circle_count;
+    if (n > PERC_MAX_CIRCLES) n = PERC_MAX_CIRCLES;
+    for (uint8 i = 0; i < n; i++) {
+        float ccx = (float)(raw->circles[i].x - (CAM_IMG_W / 2));
+        float ccy = (float)(raw->circles[i].y - (CAM_IMG_H / 2));
+        float rx, ry;
+        pixel_to_ray_vec(ccx, ccy, &rx, &ry);
+        ray2_to_ground(&f.circles[i].x, L, p_lvl, rx, ry, h);
+        s_circles[0][i] = f.circles[i];
+    }
+    f.circle_count = n;
+    s_cir_n[0] = n;
+
+    /* 帧计数 */
+    s_raw[0] = *raw;
+    s_interval[0] = s_tick[0];
+    s_tick[0] = 0;
+    s_age[0] = 0;
+
+    return f;
 }
 

@@ -382,17 +382,14 @@
                     <state>$PROJ_DIR$\..\..\code\app\car_comm</state>
                     <state>$PROJ_DIR$\..\..\code\app\gcs_comm</state>
                     <state>$PROJ_DIR$\..\..\code\app\tasks</state>
-                    <state>$PROJ_DIR$\..\..\code\core\attitude</state>
+                    <state>$PROJ_DIR$\..\..\code\app\est\attitude</state>
                     <state>$PROJ_DIR$\..\..\code\core\filter</state>
                     <state>$PROJ_DIR$\..\..\code\core\image</state>
-                    <state>$PROJ_DIR$\..\..\code\core\ab_vel</state>
+                    <state>$PROJ_DIR$\..\..\code\core\body_vel</state>
                     <state>$PROJ_DIR$\..\..\code\core\linalg</state>
                     <state>$PROJ_DIR$\..\..\code\core\perception</state>
                     <state>$PROJ_DIR$\..\..\code\core\pid</state>
-                    <state>$PROJ_DIR$\..\..\code\core\vert_estimator</state>
-                    <state>$PROJ_DIR$\..\..\code\core\world_estimator</state>
-                    <state>$PROJ_DIR$\..\..\code\core\yaw_estimator</state>
-                    <state>$PROJ_DIR$\..\..\code\core\vision</state>
+                    <state>$PROJ_DIR$\..\..\code\app\est\vvel</state>
                     <state>$PROJ_DIR$\..\..\code\hal\imu</state>
                     <state>$PROJ_DIR$\..\..\code\hal\motor</state>
                     <state>$PROJ_DIR$\..\..\code\hal\pmw3901</state>
@@ -1199,15 +1196,6 @@
                 </file>
             </group>
             <group>
-                <name>bearing</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\app\bearing\bearing.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\app\bearing\bearing.h</name>
-                </file>
-            </group>
-            <group>
                 <name>gcs_comm</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\app\gcs_comm\gcs_comm.c</name>
@@ -1240,16 +1228,22 @@
             <group>
                 <name>attitude</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\attitude.c</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\attitude\attitude.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\attitude.h</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\attitude\attitude.h</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\mahony.c</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\attitude\mahony.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\mahony.h</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\attitude\mahony.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\est\attitude\yaw.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\est\attitude\yaw.h</name>
                 </file>
             </group>
             <group>
@@ -1269,27 +1263,6 @@
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\image\projection.h</name>
                 </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\tracker.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\tracker.h</name>
-                </file>
-            </group>
-            <group>
-                <name>vision</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\vision\image_detect.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\vision\image_detect.h</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\vision\vision_pipeline.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\vision\vision_pipeline.h</name>
-                </file>
             </group>
             <group>
                 <name>pid</name>
@@ -1301,39 +1274,21 @@
                 </file>
             </group>
             <group>
-                <name>vert_estimator</name>
+                <name>vvel</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\vert_estimator\vert_estimator.c</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\vvel\vvel.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\vert_estimator\vert_estimator.h</name>
-                </file>
-            </group>
-            <group>
-                <name>world_estimator</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\world_estimator\world_estimator.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\world_estimator\world_estimator.h</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\vvel\vvel.h</name>
                 </file>
             </group>
             <group>
-                <name>ab_vel</name>
+                <name>body_vel</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\ab_vel\ab_vel.c</name>
+                    <name>$PROJ_DIR$\..\..\code\core\body_vel\body_vel.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\ab_vel\ab_vel.h</name>
-                </file>
-            </group>
-            <group>
-                <name>yaw_estimator</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\yaw_estimator\yaw_estimator.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\yaw_estimator\yaw_estimator.h</name>
+                    <name>$PROJ_DIR$\..\..\code\core\body_vel\body_vel.h</name>
                 </file>
             </group>
         </group>

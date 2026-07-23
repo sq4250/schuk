@@ -1,9 +1,8 @@
 #include "balance.h"
-#include "core/attitude/attitude.h"
-#include "core/ab_vel/ab_vel.h"
-#include "core/trajectory/trajectory.h"
-#include "app/bearing/bearing.h"
+#include "app/est/attitude/attitude.h"
+#include "app/est/hvel/hvel.h"
 #include "app/gcs_comm/gcs_comm.h"
+#include "core/perception/perception.h"
 #include "config.h"
 #include <math.h>
 #include <string.h>
@@ -75,34 +74,31 @@ void bal_reset(void) {
 
 static inline const float *get_pos(void) {
     static float p[2];
-    p[0] = -bearing_pos_pitch();   /* 感知投影原始值, 不经 α-β */
-    p[1] =  bearing_pos_roll();
+    const cam_v_ground_t *v = perception_v_ground(IMGB_CH_A);
+    p[0] = -v->vc_fwd;
+    p[1] =  v->vc_left;
     return p;
 }
 static inline const float *get_vel(void) {
     static float v[2];
-    const drone_world_state_t *ab = ab_vel_get();
+    const drone_world_state_t *ab = hvel_get();
     v[0] = -ab->body_vf;  /* TD 速度 (cm/s) */
     v[1] =  ab->body_vl;
     return v;
 }
 
-/* ── 车端机体轴加速度前馈 (task_car 20Hz 写入, bal_loop 1kHz 读取) ── */
-static float s_car_ff_fwd, s_car_ff_lat;  /* m/s², 飞机机体轴 */
+static float s_ff_a_fwd, s_ff_a_lat;  /* m/s² */
 
 void bal_loop(const imu_data_t *imu) {
     static uint16 tick[2][N_LOOP];
     int i;
 
-    /* ── 前馈: 车体轴加速度 → 机体倾角 (task_car 已做相对航向旋转) ── */
-    {
-        if (gcs_loop_enable & LOOP_FF) {
-            float ka = gcs_param[PID_TRAJ_KFF_ACC] * (57.29578f / 981.0f);
-            b.ff_ang[0] =  s_car_ff_fwd * 100.0f * ka;   /* 前向 → pitch */
-            b.ff_ang[1] =  -s_car_ff_lat * 100.0f * ka;   /* 左向 → roll  */
-        } else {
-            b.ff_ang[0] = b.ff_ang[1] = 0.f;
-        }
+    if (gcs_loop_enable & LOOP_FF) {
+        float ka = gcs_param[PID_FF_ACC_K] * (57.29578f / 981.0f);
+        b.ff_ang[0] =  s_ff_a_fwd * 100.0f * ka;
+        b.ff_ang[1] = -s_ff_a_lat * 100.0f * ka;
+    } else {
+        b.ff_ang[0] = b.ff_ang[1] = 0.f;
     }
 
     for (i = 0; i < 2; i++) {
@@ -159,7 +155,7 @@ void bal_loop(const imu_data_t *imu) {
     /* ang + rate */
     attitude_t *att = attitude_get();
     float gyro[2] = {imu->gyro_y, imu->gyro_x}; /* pitch, roll */
-    float ang[2]  = {att->pitch, att->roll};
+    float ang[2]  = {att->pitch_rad * RAD_TO_DEG_F, att->roll_rad * RAD_TO_DEG_F};
 
     for (i = 0; i < 2; i++) {
         if (++tick[i][P_ANG] >= b.pid[i][P_ANG].param.period || !b.pid[i][P_ANG].param.period) {
@@ -276,19 +272,9 @@ void bal_set_pos(float fwd_cm, float left_cm) {
     b.ref[1][P_POS] = left_cm;
 }
 
-void bal_add_spd_ff(float fwd, float left) {
-    b.ref[0][P_SPD] += fwd;
-    b.ref[1][P_SPD] += left;
-}
-
-void bal_add_ang_ff(float pitch_deg, float roll_deg) {
-    b.ref[0][P_ANG] += pitch_deg;
-    b.ref[1][P_ANG] += roll_deg;
-}
-
-void bal_set_car_ff(float a_fwd, float a_lat) {
-    s_car_ff_fwd = a_fwd;
-    s_car_ff_lat = a_lat;
+void bal_set_ang_ff(float a_fwd, float a_lat) { 
+    s_ff_a_fwd = a_fwd; 
+    s_ff_a_lat = -a_lat; 
 }
 
 void bal_freeze(void) {

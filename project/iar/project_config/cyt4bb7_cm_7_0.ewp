@@ -383,16 +383,14 @@
                     <state>$PROJ_DIR$\..\..\code\app\gcs_comm</state>
                     <state>$PROJ_DIR$\..\..\code\app\tasks</state>
                     <state>$PROJ_DIR$\..\..\code\app\test</state>
-                    <state>$PROJ_DIR$\..\..\code\core\attitude</state>
+                    <state>$PROJ_DIR$\..\..\code\app\est\attitude</state>
                     <state>$PROJ_DIR$\..\..\code\core\filter</state>
                     <state>$PROJ_DIR$\..\..\code\core\image</state>
-                    <state>$PROJ_DIR$\..\..\code\core\ab_vel</state>
+                    <state>$PROJ_DIR$\..\..\code\app\est\hvel</state>
                     <state>$PROJ_DIR$\..\..\code\core\linalg</state>
                     <state>$PROJ_DIR$\..\..\code\core\perception</state>
                     <state>$PROJ_DIR$\..\..\code\core\pid</state>
-                    <state>$PROJ_DIR$\..\..\code\core\vert_estimator</state>
-                    <state>$PROJ_DIR$\..\..\code\core\world_estimator</state>
-                    <state>$PROJ_DIR$\..\..\code\core\yaw_estimator</state>
+                    <state>$PROJ_DIR$\..\..\code\app\est\vvel</state>
                     <state>$PROJ_DIR$\..\..\code\hal\imu</state>
                     <state>$PROJ_DIR$\..\..\code\hal\motor</state>
                     <state>$PROJ_DIR$\..\..\code\hal\pmw3901</state>
@@ -1200,15 +1198,6 @@
                 </file>
             </group>
             <group>
-                <name>bearing</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\app\bearing\bearing.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\app\bearing\bearing.h</name>
-                </file>
-            </group>
-            <group>
                 <name>gcs_comm</name>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\app\gcs_comm\gcs_comm.c</name>
@@ -1250,16 +1239,22 @@
             <group>
                 <name>attitude</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\attitude.c</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\attitude\attitude.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\attitude.h</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\attitude\attitude.h</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\mahony.c</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\attitude\mahony.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\attitude\mahony.h</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\attitude\mahony.h</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\est\attitude\yaw.c</name>
+                </file>
+                <file>
+                    <name>$PROJ_DIR$\..\..\code\app\est\attitude\yaw.h</name>
                 </file>
             </group>
             <group>
@@ -1278,12 +1273,6 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\image\projection.h</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\tracker.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\image\tracker.h</name>
                 </file>
             </group>
             <group>
@@ -1320,39 +1309,21 @@
                 </file>
             </group>
             <group>
-                <name>vert_estimator</name>
+                <name>vvel</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\vert_estimator\vert_estimator.c</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\vvel\vvel.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\vert_estimator\vert_estimator.h</name>
-                </file>
-            </group>
-            <group>
-                <name>world_estimator</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\world_estimator\world_estimator.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\world_estimator\world_estimator.h</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\vvel\vvel.h</name>
                 </file>
             </group>
             <group>
-                <name>ab_vel</name>
+                <name>hvel</name>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\ab_vel\ab_vel.c</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\hvel\hvel.c</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\ab_vel\ab_vel.h</name>
-                </file>
-            </group>
-            <group>
-                <name>trajectory</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\trajectory\trajectory.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\trajectory\trajectory.h</name>
+                    <name>$PROJ_DIR$\..\..\code\app\est\hvel\hvel.h</name>
                 </file>
             </group>
             <group>
@@ -1373,12 +1344,6 @@
                     <name>$PROJ_DIR$\..\..\code\core\beacon\beacon_manager.h</name>
                 </file>
                 <file>
-                    <name>$PROJ_DIR$\..\..\code\core\beacon\beacon_fov_check.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\beacon\beacon_fov_check.h</name>
-                </file>
-                <file>
                     <name>$PROJ_DIR$\..\..\code\core\beacon\beacon_waypoint.c</name>
                 </file>
                 <file>
@@ -1389,39 +1354,6 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\core\beacon\beacon_state.h</name>
-                </file>
-            </group>
-            <group>
-                <name>car_utils</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\car_utils\car_utils.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\car_utils\car_utils.h</name>
-                </file>
-            </group>
-            <group>
-                <name>car_state</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\car_state.h</name>
-                </file>
-            </group>
-            <group>
-                <name>flow_vel</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\flow_vel\flow_vel.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\flow_vel\flow_vel.h</name>
-                </file>
-            </group>
-            <group>
-                <name>yaw_estimator</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\yaw_estimator\yaw_estimator.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\yaw_estimator\yaw_estimator.h</name>
                 </file>
             </group>
         </group>

@@ -6,7 +6,7 @@
 // ═══════════════════════════════════════════════════════════════
 
 /** Total parameter count (matches C enum GCS_PARAM_COUNT) */
-export const GCS_PARAM_COUNT = 88;
+export const GCS_PARAM_COUNT = 83;
 
 /** Parameter ID constants — keep in sync with gcs_comm.h enum.
  *  Use these instead of raw numbers in params.ts. */
@@ -81,24 +81,19 @@ export const PID = {
   PID_BAL_POS_SPD_LIMIT        = 67,
   PID_BAL_ANG_RATE_LIMIT       = 68,
   PID_BAL_RATE_DUTY_LIMIT      = 69,
-  PID_TRAJ_V_MAX               = 70,
-  PID_TRAJ_A_MAX               = 71,
-  PID_TRAJ_TARGET_N            = 72,
-  PID_TRAJ_TARGET_W            = 73,
-  PID_TRAJ_KFF                 = 74,
-  PID_TRAJ_KFF_ACC             = 75,
-  PID_AB_TD_R_FWD              = 76,
-  PID_AB_TD_H0_FWD             = 77,
-  PID_AB_TD_R_LEFT             = 78,
-  PID_AB_TD_H0_LEFT            = 79,
-  PID_BAL_SPEED_R_BW2_FC       = 80,
-  PID_BAL_SPEED_R_D_ERR_BW2_FC = 81,
-  PID_BAL_SPEED_R_KP           = 82,
-  PID_BAL_SPEED_R_KI           = 83,
-  PID_BAL_SPEED_R_KD           = 84,
-  PID_BAL_SPEED_R_PERIOD       = 85,
-  PID_BAL_SPEED_R_LIMIT        = 86,
-  PID_BAL_SPEED_R_I_LIMIT      = 87
+  PID_AB_TD_R_FWD              = 70,
+  PID_AB_TD_H0_FWD             = 71,
+  PID_AB_TD_R_LEFT             = 72,
+  PID_AB_TD_H0_LEFT            = 73,
+  PID_BAL_SPEED_R_BW2_FC       = 74,
+  PID_BAL_SPEED_R_D_ERR_BW2_FC = 75,
+  PID_BAL_SPEED_R_KP           = 76,
+  PID_BAL_SPEED_R_KI           = 77,
+  PID_BAL_SPEED_R_KD           = 78,
+  PID_BAL_SPEED_R_PERIOD       = 79,
+  PID_BAL_SPEED_R_LIMIT        = 80,
+  PID_BAL_SPEED_R_I_LIMIT      = 81,
+  PID_FF_ACC_K                 = 82
 } as const;
 
 export type ParamId = (typeof PID)[keyof typeof PID];

@@ -1,5 +1,5 @@
-#include "vert_estimator.h"
-#include "core/attitude/attitude.h"
+#include "vvel.h"
+#include "app/est/attitude/attitude.h"
 #include "core/filter/filter.h"
 #include "hal/tof/hal_tof.h"
 #include "utils/phys_const.h"
@@ -90,7 +90,7 @@ static void update(float y, float r_eff) {
     if (s.p11 < 1e-3f) s.p11 = 1e-3f;
 }
 
-void vert_estimator_init(float nv, float nb, float nt) {
+void vvel_init(float nv, float nb, float nt) {
     (void)nv; (void)nb; (void)nt;
     memset(&s, 0, sizeof(s));
     s.p00 = KF_P0_POS;
@@ -99,14 +99,14 @@ void vert_estimator_init(float nv, float nb, float nt) {
     filter_bw2_init(&s_fz_lp, 1000.0f, KF_FZ_LP_FC);
 }
 
-void vert_estimator_reset(void) {
+void vvel_reset(void) {
     memset(&s, 0, sizeof(s));
     s.p00 = KF_P0_POS;
     s.p11 = KF_P0_VEL;
     s.p22 = KF_P0_BIAS;
 }
 
-void vert_estimator_tick(const imu_data_t *imu) {
+void vvel_tick(const imu_data_t *imu) {
     attitude_t *att = attitude_get();
     float q0 = att->q[0], q1 = att->q[1], q2 = att->q[2], q3 = att->q[3];
 
@@ -159,9 +159,9 @@ void vert_estimator_tick(const imu_data_t *imu) {
     }
 }
 
-float vert_estimator_velocity(void)  { return s.vel; }
-float vert_estimator_position(void)  { return s.pos; }
-float vert_estimator_bias(void)      { return s.bias; }
-float vert_estimator_tof_raw_cm(void) { return s_tof_raw_cm; }
-uint8 vert_estimator_tof_n_inl(void)  { return s_tof_n_inl; }
-float vert_estimator_f_z_g(void)      { return s_f_z_g; }
+float vvel_velocity(void)  { return s.vel; }
+float vvel_position(void)  { return s.pos; }
+float vvel_bias(void)      { return s.bias; }
+float vvel_tof_raw_cm(void) { return s_tof_raw_cm; }
+uint8 vvel_tof_n_inl(void)  { return s_tof_n_inl; }
+float vvel_f_z_g(void)      { return s_f_z_g; }

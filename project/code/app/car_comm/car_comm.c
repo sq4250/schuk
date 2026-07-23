@@ -19,8 +19,8 @@
 #define FRM_ACCEL_SIZE  (4 + FRM_ACCEL_LEN + 1)    /* 13 */
 
 #define FRM_CMD_WP      0x30
-#define FRM_WP_LEN      24
-#define FRM_WP_SIZE     (4 + FRM_WP_LEN + 1)       /* 29 */
+#define FRM_WP_LEN      48                        /* 6路点 × 8B */
+#define FRM_WP_SIZE     (4 + FRM_WP_LEN + 1)      /* 53 */
 
 #define FRM_CMD_START   0x31
 #define FRM_START_LEN   0
@@ -97,25 +97,24 @@ void car_send_cmd_accel(float a_n, float a_w) {
     uart_write(UART_CH_CAR, buf, FRM_ACCEL_SIZE);
 }
 
-/* ── CMD 0x30: 3 目标点 (6×f32, cm NWU) ── */
-void car_send_cmd_wp(const float wp[3][2]) {
-    uint8 buf[FRM_WP_SIZE];
-    buf[0] = FRM_HDR0;
-    buf[1] = FRM_HDR1;
-    buf[2] = FRM_CMD_WP;
-    buf[3] = FRM_WP_LEN;
+/* ── CMD 0x30: n 个路点 (n×2×f32, cm NWU), n≤6 ── */
+void car_send_cmd_wp(const float wp[][2], uint8 n) {
+    if (n > 6) n = 6;
+    uint8 len = n * 8;
+    uint8 buf[53];  /* 4 + 48 + 1 */
+    buf[0] = FRM_HDR0; buf[1] = FRM_HDR1;
+    buf[2] = FRM_CMD_WP; buf[3] = len;
 
-    /* wp[0].x, wp[0].y, wp[1].x, wp[1].y, wp[2].x, wp[2].y */
-    for (int i = 0; i < 3; i++) {
-        memcpy(&buf[4 + i * 8 + 0], &wp[i][0], sizeof(float));
-        memcpy(&buf[4 + i * 8 + 4], &wp[i][1], sizeof(float));
+    for (uint8 i = 0; i < n; i++) {
+        memcpy(&buf[4 + i * 8],     &wp[i][0], 4);
+        memcpy(&buf[4 + i * 8 + 4], &wp[i][1], 4);
     }
 
     uint8 x = 0;
-    for (int j = 0; j < 2 + FRM_WP_LEN; j++) x ^= buf[2 + j];
-    buf[FRM_WP_SIZE - 1] = x;
+    for (uint8 j = 0; j < 2 + len; j++) x ^= buf[2 + j];
+    buf[4 + len] = x;
 
-    uart_write(UART_CH_CAR, buf, FRM_WP_SIZE);
+    uart_write(UART_CH_CAR, buf, (uint16)(5 + len));
 }
 
 /* ── CMD 0x31: 启动信号 ── */

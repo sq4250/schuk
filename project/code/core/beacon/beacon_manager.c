@@ -1,5 +1,4 @@
 #include "beacon_manager.h"
-#include "beacon_fov_check.h"
 #include "config.h"
 #include "beacon_state.h"
 #include <string.h>
@@ -8,7 +7,6 @@
 
 /* ── 可调参数 ── */
 #define BEACON_MATCH_GATE   100.0f   /* 匹配门限 [cm] */
-#define BEACON_MAX_RANGE    200.0f  /* 可见距离极限 [cm] */
 #define CIRCLE_SCALE        1.5f    /* circle体轴坐标比例系数, 不改速度观测 */
 
 /* ── 信标世界坐标 (world NWU, cm) ── */
@@ -34,7 +32,6 @@ void beacon_mgr_init(void) {
         s_bk[i].world.x = g_beacon_world[i][0];
         s_bk[i].world.y = g_beacon_world[i][1];
     }
-    fov_init();
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -47,10 +44,8 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
                          const float p_lvl[3], float h_cm) {
     if (n > TRACKER_MAX_POINTS) n = TRACKER_MAX_POINTS;
     float c = cosf(yaw), s = sinf(yaw);
-    fov_update(R_c2b, L, p_lvl, h_cm, v_fwd, v_left, car_n, car_w, yaw);
 
-
-    /* 1. circle→world (以车为参考, 飞机位置消掉) */
+    /* 1. circle→world (以车为参考) */
     vec2f_t cw[TRACKER_MAX_POINTS];  /* circle 世界坐标 */
     for (uint8 i = 0; i < n; i++) {
         float dx = (circles[i].x - v_fwd) * CIRCLE_SCALE;   /* circle 相对 V */
@@ -102,19 +97,6 @@ void beacon_mgr_update(const vec2f_t *circles, uint8 n,
         }
     }
 
-
-    /* 计算 world 距离 (全部信标) */
-    for (uint8 k = 0; k < BEACON_COUNT; k++) {
-        float dn = s_bk[k].world.x - car_n;
-        float dw = s_bk[k].world.y - car_w;
-        s_bk[k].world_dist = sqrtf(dn*dn + dw*dw);
-    }
-
-    /* 2.5 可见性标记 (匹配前) */
-    for (uint8 k = 0; k < BEACON_COUNT; k++) {
-        s_bk[k].visible = (s_bk[k].world_dist <= BEACON_MAX_RANGE)
-                       && fov_contains(s_bk[k].world.x, s_bk[k].world.y);
-    }
 
     /* 3. 匹配变化: 本帧首次匹配 → just_matched */
     for (uint8 k = 0; k < BEACON_COUNT; k++) {

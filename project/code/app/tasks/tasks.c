@@ -2,7 +2,6 @@
 #include "math.h"
 #include "config.h"
 #include "zf_driver_pit.h"
-#include "ab_vel.h"
 #include "app/state/state.h"
 #include "app/car_comm/car_comm.h"
 #include "app/gcs_comm/gcs_comm.h"
@@ -10,29 +9,42 @@
 #include "hal/motor/hal_motor.h"
 #include "hal/tof/hal_tof.h"
 #include "hal/uart/hal_uart.h"
-#include "core/attitude/attitude.h"
-#include "core/vert_estimator/vert_estimator.h"
-#include "core/trajectory/trajectory.h"
+#include "app/est/attitude/attitude.h"
+#include "app/est/vvel/vvel.h"
+#include "app/est/hvel/hvel.h"
 #include "core/perception/perception.h"
+#include "core/perception/perception_frame.h"
 #include "core/beacon/beacon_waypoint.h"
 #include "core/beacon/beacon_manager.h"
 #include "core/beacon/beacon_state.h"
-#include "core/yaw_estimator/yaw_estimator.h"
+#include "core/image/projection.h"
 #include "app/controller/mixer.h"
 #include "app/controller/balance/balance.h"
 #include "app/controller/turn/turn.h"
 #include "app/controller/height/height.h"
 #include "app/test/test.h"
-#include "app/bearing/bearing.h"
 #include "utils/phys_const.h"
 #include <stdio.h>
-
+#include <string.h>
 
 static imu_data_t g_imu;
 
-/* ═══════════════════════════════════════════════════════
+/* ── 跨 ISR: 小车 INS ── */
+volatile float g_car_theta_rad;
+volatile bool  g_car_theta_valid;
+volatile float g_car_n_cm, g_car_w_cm;
+
+static const float V_YAW_OFF_RAD = V_YAW_OFFSET_DEG * (PI_F / 180.0f);
+
+static float wrap_pi(float a) {
+    while (a >  PI_F) a -= 2.0f * PI_F;
+    while (a < -PI_F) a += 2.0f * PI_F;
+    return a;
+}
+
+/* ═══════════════════════════════════════════════════════════════
  *  初始化
- * ═══════════════════════════════════════════════════════ */
+ * ═══════════════════════════════════════════════════════════════ */
 
 void tasks_init(void) {
     hal_motor_init();
@@ -43,20 +55,20 @@ void tasks_init(void) {
     uart_init_ch(UART_CH_CAR, HW_CAR_UART_INDEX, HW_CAR_UART_BAUDRATE, HW_CAR_UART_TX, HW_CAR_UART_RX);
 
     attitude_init();
-    vert_estimator_init(100.0f, 0.01f, 4.0f);
+    vvel_init(100.0f, 0.01f, 4.0f);
+    perception_init();
+    beacon_mgr_init();
+    bk_state_init();
 
-    perception_init();   /* R_c2b + imgb 图像板初始化 */
-    bearing_init();
     car_init();
     gcs_init();
-    ab_vel_init();
-    traj_init();
+
+    hvel_init();
     mix_init();
     test_init();
 
     state_set_flag(0);
 
-    /* GCS 参数默认值 — 上位机未下发时使用 (与 params.ts 对齐) */
     gcs_param[PID_BAL_SPEED_BW2_FC]         = 25.0f;
     gcs_param[PID_BAL_SPEED_D_ERR_BW2_FC]   = 25.0f;
     gcs_param[PID_BAL_SPEED_PERIOD]         = 20.0f;
@@ -72,72 +84,118 @@ void tasks_init(void) {
     gcs_param[PID_AB_TD_R_LEFT]             = 200.0f;
     gcs_param[PID_AB_TD_H0_LEFT]            = 0.05f;
     gcs_param[PID_TARGET_HEIGHT]            = 100.0f;
-    gcs_param[PID_TRAJ_KFF_ACC]             = 0.0f;
 
     gcs_param_dirty = 1;
 
-    pit_ms_init(PIT_CH0, 1);   /* 1kHz: 姿态 + yaw + bearing */
-    pit_ms_init(PIT_CH1, 1);   /* 1kHz: 垂直估计 */
-    pit_ms_init(PIT_CH2, 1);   /* 1kHz: 控制 */
-    pit_ms_init(PIT_CH11, 20); /* 50Hz: GCS / 遥测 */
-    pit_ms_init(PIT_CH12, 50); /* 20Hz: 车端通信 */
+    pit_ms_init(PIT_CH0,  1);   /* 1kHz: 状态估计 (姿态+垂直)  */
+    pit_ms_init(PIT_CH1,  5);   /* 200Hz: 视觉管线              */
+    pit_ms_init(PIT_CH2,  1);   /* 1kHz: 控制+混控              */
+    pit_ms_init(PIT_CH11, 20);  /* 50Hz: 辅助/遥测              */
+    pit_ms_init(PIT_CH12, 50);  /* 20Hz: 车端通信               */
 }
 
-/* ═══════════════════════════════════════════════════════
- *  PIT_CH0 1kHz — IMU + 姿态解算
- * ═══════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════
+ *  task_est — 1kHz 纯估计
+ *
+ *  IMU → Mahony roll/pitch → yaw KF predict → 垂直 KF
+ *  全数学管线, 无视觉分支
+ * ═══════════════════════════════════════════════════════════════ */
 
-void task_attitude(void) {
+void task_est(void) {
     g_imu = hal_imu_read();
+
     attitude_update(&g_imu);
+    attitude_yaw_predict(&g_imu);
+    vvel_tick(&g_imu);
 
-    attitude_t *att = attitude_get();
-    float bx, by, bz;
-    attitude_get_gyro_bias(&bx, &by, &bz);
-    float gyro[3] = {g_imu.gyro_x - bx, g_imu.gyro_y - by, g_imu.gyro_z - bz};
-    yaw_est_predict(att->q, gyro);
-    att->yaw = yaw_est_get() * RAD_TO_DEG_F;
-    // perception_update(att->q, 160); // 硬编码调好的数值。
-    perception_update(att->q, 100);
-    bearing_update(gyro);
+    attitude_get()->yaw_rel_rad = attitude_get()->yaw_rad - g_car_theta_rad;
+
+    hvel_tick();
 }
 
-/* ═══════════════════════════════════════════════════════
- *  PIT_CH1 1kHz — 垂直估计
- * ═══════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════
+ *  task_vis — 200Hz 视觉管线
+ *
+ *  图像→感知→航向修正→速度→信标→g_bk
+ *  无帧时快速退出
+ * ═══════════════════════════════════════════════════════════════ */
 
-void task_vert(void) {
-    vert_estimator_tick(&g_imu);
+void task_vis(void) {
+    vision_pixel_t raw;
+    if (!perception_poll_ch(IMGB_CH_A, &raw)) return;
+
+    perception_frame_t f = perception_process_frame(&raw,
+        attitude_get()->q, vvel_position());
+
+    if (f.v_found) {
+        float alpha = atan2f(f.v_dir_left, f.v_dir_fwd);
+        if (g_car_theta_valid) {
+            attitude_yaw_correct(wrap_pi(g_car_theta_rad + V_YAW_OFF_RAD - alpha));
+        }
+
+        hvel_update(f.v_fwd_cm, f.v_left_cm);
+    }
+
+    /* 信标匹配 */
+    if (f.v_found) {
+        vec2f_t ac[TRACKER_MAX_POINTS * 2];
+        uint8 ac_n = f.circle_count;
+        if (ac_n > (uint8)(sizeof(ac)/sizeof(ac[0])))
+            ac_n = (uint8)(sizeof(ac)/sizeof(ac[0]));
+        memcpy(ac, f.circles, ac_n * sizeof(vec2f_t));
+
+        beacon_mgr_update(ac, ac_n, f.v_fwd_cm, f.v_left_cm,
+                          g_car_n_cm, g_car_w_cm,
+                          attitude_get()->yaw_rad,
+                          perception_get_R_c2b(IMGB_CH_A),
+                          perception_get_L(IMGB_CH_A),
+                          perception_get_p_lvl(IMGB_CH_A),
+                          gcs_param[PID_TARGET_HEIGHT]);
+
+        const beacon_slot_t *slots = beacon_mgr_slots();
+        extern bk_shared_t g_bk;
+        g_bk.beacon_count = BEACON_COUNT;
+        for (uint8 i = 0; i < BEACON_COUNT; i++) {
+            g_bk.beacons[i].world_n   = slots[i].world.x;
+            g_bk.beacons[i].world_w   = slots[i].world.y;
+            g_bk.beacons[i].state     = (slots[i].state == BK_LIT) ? BK_ST_LIT : BK_ST_UNVISITED;
+            g_bk.beacons[i].in_view   = slots[i].matched;
+            g_bk.beacons[i].explored  = slots[i].explored;
+            g_bk.beacons[i].matched_n = slots[i].matched_nw[0];
+            g_bk.beacons[i].matched_w = slots[i].matched_nw[1];
+            g_bk.beacons[i].slot_id   = i;
+            g_bk.beacons[i].hidden    = false;
+        }
+        g_bk.stamp++;
+    }
 }
 
-/* ═══════════════════════════════════════════════════════
- *  PIT_CH2 1kHz — 控制 + 混控输出
- * ═══════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════
+ *  task_ctrl — 1kHz 控制+混控
+ * ═══════════════════════════════════════════════════════════════ */
 
-void task_control(void) {
-    /* 测试期间跳过混控: 飞机在地面/车上, 不应出力 */
+void task_ctrl(void) {
     if (test_active()) return;
     mix_loop(&g_imu);
 }
 
-/*
- * task_aux — 50Hz 飞控辅助: 解锁·调参·测试·遥控·TOF·诊断
- */
+/* ═══════════════════════════════════════════════════════════════
+ *  task_aux — 50Hz: 解锁·调参·测试·遥控·TOF
+ * ═══════════════════════════════════════════════════════════════ */
+
 void task_aux(void) {
     gcs_cmd_t cmd = gcs_get_cmd();
     uint8 armed = state_get_flag();
 
-    /* ── 1. 解锁/上锁 ── */
     if (cmd.armed && !armed) {
         test_stop();
-        vert_estimator_reset();
+        vvel_reset();
         state_set_flag(1);
     }
     if (!cmd.armed && armed) {
         state_set_flag(0);
     }
 
-    /* ── 2. 调参同步 ── */
     if (gcs_param_dirty) {
         gcs_param_dirty = 0;
         bal_sync_params();
@@ -145,70 +203,45 @@ void task_aux(void) {
         hgt_sync_params();
         hal_imu_sync();
         perception_sync();
-        traj_set_v_max(gcs_param[PID_TRAJ_V_MAX]);
-        traj_set_accel(gcs_param[PID_TRAJ_A_MAX]);
-        ab_vel_sync_params();
+        hvel_sync_params();
     }
 
-    /* ── 3. 飞控测试 (车端测试不拦截, 交给 task_car) ── */
     if (test_active() && !test_is_car()) { test_tick(); return; }
 
-    /* ── 4. 遥控目标 ── */
     hgt_set(gcs_param[PID_TARGET_HEIGHT]);
     if (armed && gcs_rc_enable) {
         bal_set(cmd.pitch, cmd.roll);
         trn_set(cmd.yaw_rate);
     }
 
-    /* ── 5. TOF ── */
     tof_poll_req = 1;
 }
 
 /* ═══════════════════════════════════════════════════════════════
- *  task_car — 20Hz 飞机→车通信
- *
- *  测试: test_car_tick() → TEST_ACCEL_CMD / TEST_WP_PATROL
- *  巡点: beacon_waypoint (视觉) → CMD 0x30 + 0x31
- *
- *  加速度前馈: 车体轴 → 相对航向旋转 → 飞机机体轴 → bal_set_car_ff
+ *  task_car — 20Hz 车端通信
  * ═══════════════════════════════════════════════════════════════ */
-
-/* ── 小车 INS 航向 (task_car 20Hz 写入, bearing 1kHz 读取) ── */
-volatile float g_car_theta;
-volatile bool  g_car_theta_valid;
 
 void task_car(void) {
     car_state_t car = car_get();
 
-    /* ── 小车 INS 数据共享 ── */
-    extern volatile float g_car_n_cm, g_car_w_cm;
     g_car_n_cm = car.world_x;
     g_car_w_cm = car.world_y;
-
-    g_car_theta = car.theta;
+    g_car_theta_rad = car.theta;
     g_car_theta_valid = true;
 
-    /* ── 加速度前馈: 车体轴 → 飞机机体轴 ── */
+    /* 加速度前馈: 车体轴 → 飞机机体轴 (相对航向旋转) */
     {
-        float theta_rel = g_car_theta - yaw_est_get();   /* θ_car − θ_plane */
-        float c_rel = cosf(theta_rel), s_rel = sinf(theta_rel);
-        float a_plane_fwd = car.a_fwd * c_rel - car.a_lat * s_rel;
-        float a_plane_lat = car.a_fwd * s_rel + car.a_lat * c_rel;
-        bal_set_car_ff(a_plane_fwd, a_plane_lat);
+        float rel = -attitude_get()->yaw_rel_rad;
+        float c = cosf(rel), s = sinf(rel);
+        bal_set_ang_ff(car.a_fwd * c - car.a_lat * s,
+                       car.a_fwd * s + car.a_lat * c);
     }
-
-    extern bk_shared_t g_bk;
-    g_bk.car_world_n = car.world_x * 0.01f;
-    g_bk.car_world_w = car.world_y * 0.01f;
-    waypoint_gen_set_car(car.world_x, car.world_y);
 
     test_car_tick();
 
-    /* ── 开车 (上位机 "开车" 按钮 → MODE 4 本地TSP) ── */
     {
         gcs_cmd_t cmd = gcs_get_cmd();
         static uint8 was_patrol;
-
         if (cmd.patrol && !test_active() && !cmd.wp_patrol) {
             if (!was_patrol) car_send_cmd_start();
         } else if (was_patrol) {
@@ -217,39 +250,32 @@ void task_car(void) {
         was_patrol = cmd.patrol;
     }
 
-    /* ── 巡点 (上位机 "巡点" 按钮 → 视觉航点) ── */
     {
         gcs_cmd_t cmd = gcs_get_cmd();
         static uint8 was_wp;
 
         if (cmd.wp_patrol && !test_active() && !cmd.patrol) {
-            waypoint_t wp[3];
-            waypoint_gen_window(wp);
-            float fwp[3][2];
-            for (int i = 0; i < 3; i++) { fwp[i][0] = wp[i].x * 100.0f; fwp[i][1] = wp[i].y * 100.0f; }
-
-            car_send_cmd_wp(fwp);
-            car_send_cmd_start();
+            static uint16 dark_ticks;
+            waypoint_t wp[6];
+            uint8 n = waypoint_gen_all(wp);
+            if (n == 0) { dark_ticks++; } else { dark_ticks = 0; }
+            if (dark_ticks > WP_DARK_TIMEOUT) { wp[0].x = 0; wp[0].y = 0; n = 1; dark_ticks = 0; }
+            float fwp[6][2];
+            for (uint8 i = 0; i < n; i++) { fwp[i][0] = wp[i].x; fwp[i][1] = wp[i].y; }
+            car_send_cmd_wp(fwp, n);
+            if (!was_wp) car_send_cmd_start();
         } else if (was_wp) {
             car_send_cmd_stop();
         }
         was_wp = cmd.wp_patrol;
     }
 
-    /* ── 信标匹配调试: 20Hz 无条件输出 ── */
-    waypoint_gen_debug();
-
-    /* ── 车态调试: 20Hz 无条件输出 ── */
     printf("CAR x=%.0f y=%.0f th=%.1f H=%.1f seq=%lu\r\n",
            (double)car.world_x, (double)car.world_y,
            (double)(car.theta * 57.29578f),
-           (double)vert_estimator_position(),
+           (double)vvel_position(),
            (unsigned long)car.seq);
 }
-
-/* ═══════════════════════════════════════════════════════
- *  API
- * ═══════════════════════════════════════════════════════ */
 
 void tasks_arm(void)   { state_set_flag(1); }
 void tasks_disarm(void) { state_set_flag(0); }

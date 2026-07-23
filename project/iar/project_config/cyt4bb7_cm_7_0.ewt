@@ -1529,12 +1529,6 @@
                     <name>$PROJ_DIR$\..\..\code\core\ab_vel\ab_vel.c</name>
                 </file>
             </group>
-            <group>
-                <name>yaw_estimator</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\yaw_estimator\yaw_estimator.c</name>
-                </file>
-            </group>
         </group>
         <group>
             <name>hal</name>

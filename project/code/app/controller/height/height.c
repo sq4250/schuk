@@ -1,6 +1,6 @@
 #include "height.h"
-#include "core/attitude/attitude.h"
-#include "core/vert_estimator/vert_estimator.h"
+#include "app/est/attitude/attitude.h"
+#include "app/est/vvel/vvel.h"
 #include "app/gcs_comm/gcs_comm.h"
 #include "config.h"
 #include <math.h>
@@ -58,7 +58,7 @@ void hgt_loop(const imu_data_t *imu) {
         t_hgt = 0;
         if (gcs_loop_enable & LOOP_HGT_HGT) {
         /* 观测器统一提供高度 + 速度, 不再直接读 TOF */
-        h.fb_hgt = filter_bw2_calc(&h.bw2_hgt, vert_estimator_position());
+        h.fb_hgt = filter_bw2_calc(&h.bw2_hgt, vvel_position());
         {
         float err = h.ref_hgt - h.fb_hgt;
         float raw = err - h.hgt.last_error;
@@ -77,13 +77,13 @@ void hgt_loop(const imu_data_t *imu) {
         if (!tof.fresh) { h.ref_vel = 0.f; return; }
         h.fb_hgt = filter_bw2_calc(&h.bw2_hgt, HW_TOF_CEILING_CM - tof.height);
         h.ref_vel = pid_run(&h.hgt, h.ref_hgt - h.fb_hgt,
-                            filter_bw2_calc(&h.bw2_dhgt, -vert_estimator_velocity()));
+                            filter_bw2_calc(&h.bw2_dhgt, -vvel_velocity()));
     }
 #endif
     if (++t_vel >= h.vel.param.period || !h.vel.param.period) {
         t_vel = 0;
         if (gcs_loop_enable & LOOP_HGT_VEL) {
-        h.fb_vel = filter_bw2_calc(&h.bw2_vel, vert_estimator_velocity());
+        h.fb_vel = filter_bw2_calc(&h.bw2_vel, vvel_velocity());
         float err = h.ref_vel - h.fb_vel;
         float raw = err - h.vel.last_error;
         h.out = pid_run(&h.vel, err,

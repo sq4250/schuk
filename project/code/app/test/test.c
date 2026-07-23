@@ -3,11 +3,10 @@
 #include "core/beacon/beacon_manager.h"
 #include "hal/motor/hal_motor.h"
 #include "hal/imu/hal_imu.h"
-#include "core/attitude/attitude.h"
-#include "core/vert_estimator/vert_estimator.h"
+#include "app/est/attitude/attitude.h"
+#include "app/est/vvel/vvel.h"
 #include "app/gcs_comm/gcs_comm.h"
 #include "app/car_comm/car_comm.h"
-#include "core/trajectory/trajectory.h"
 #include "core/tsp/tsp.h"
 #include <math.h>
 
@@ -17,10 +16,6 @@ static const uint8 s_order[4] = {3,0,1,2};
 static uint8  s_type;
 static uint8  s_step;
 static uint16 s_timer;
-
-/* ── TEST_ACCEL_CMD 状态 ── */
-static float s_acc_origin_n, s_acc_origin_w;
-static bool  s_acc_inited;
 
 /* ── TEST_WP_PATROL 前向声明 (test_stop 引用) ── */
 static void tw_clr(void);
@@ -39,15 +34,9 @@ void test_start(uint8 type) {
     s_type       = type;
     s_step       = 0;
     s_timer      = 0;
-    s_acc_inited = false;
 }
 
 void test_stop(void) {
-    if (s_type == TEST_ACCEL_CMD) {
-        traj_set_target(0.f, 0.f, 0.f, 0.f);
-        car_send_cmd_accel(-2.0f, -2.0f);
-        s_acc_inited = false;
-    }
     if (s_type == TEST_WP_PATROL) {
         tw_clr(); s_tw_n = 0; s_tw_inited = false;
         car_send_cmd_stop();
@@ -57,7 +46,7 @@ void test_stop(void) {
 }
 
 bool test_active(void)  { return s_type != TEST_COUNT; }
-bool test_is_car(void)  { return s_type == TEST_ACCEL_CMD || s_type == TEST_WP_PATROL; }
+bool test_is_car(void)  { return s_type == TEST_WP_PATROL; }
 
 static void motor_tick(uint8 all) {
     float duty = gcs_param[PID_HOVER_DUTY];
@@ -76,34 +65,19 @@ static void motor_tick(uint8 all) {
 }
 
 static void tof_test_tick(void) {
-    gcs_send_tof(vert_estimator_tof_raw_cm(),
-                 vert_estimator_velocity(),
-                 vert_estimator_position(),
-                 vert_estimator_f_z_g());
+    gcs_send_tof(vvel_tof_raw_cm(),
+                 vvel_velocity(),
+                 vvel_position(),
+                 vvel_f_z_g());
 }
 
 static void att_test_tick(void) {
     imu_data_t imu = hal_imu_read();
     if (!imu.ok) return;
     attitude_t *att = attitude_get();
-    gcs_send_att(att->roll, att->pitch, att->yaw,
+    gcs_send_att(att->roll_rad * RAD_TO_DEG_F, att->pitch_rad * RAD_TO_DEG_F, att->yaw_rad * RAD_TO_DEG_F,
                  imu.accel_x, imu.accel_y, imu.accel_z,
                  imu.gyro_x,  imu.gyro_y,  imu.gyro_z);
-}
-
-/* ── TEST_ACCEL_CMD: 梯形速度剖面 → CMD 0x10 直驱 ── */
-static void test_accel_tick(void) {
-    car_state_t car = car_get();
-    if (!s_acc_inited) {
-        s_acc_origin_n = car.world_x; s_acc_origin_w = car.world_y;
-        traj_set_target(s_acc_origin_n, s_acc_origin_w,
-            s_acc_origin_n + gcs_param[PID_TRAJ_TARGET_N],
-            s_acc_origin_w + gcs_param[PID_TRAJ_TARGET_W]);
-        s_acc_inited = true;
-    }
-    float vn, vw; traj_update(0.05f, &vn, &vw);
-    float an, aw; traj_get_accel_nw(&an, &aw);
-    car_send_cmd_accel(an * 0.01f, aw * 0.01f);
 }
 
 /* ── TEST_WP_PATROL: 固定点序列 → 滑动窗口 → CMD 0x30,0x31 ── */
@@ -170,7 +144,7 @@ static void test_wp_tick(void) {
         tsp_solve(sorted, (tsp_point_t *)s_tw_win, s_tw_n, car.world_x, car.world_y);
         for (uint8 i = s_tw_n; i < 3; i++) sorted[i] = sorted[s_tw_n-1];
         memcpy(s_tw_win, sorted, sizeof(s_tw_win));
-        car_send_cmd_wp(s_tw_win); car_send_cmd_start();
+        car_send_cmd_wp(s_tw_win, s_tw_n); car_send_cmd_start();
         s_tw_need = false; s_tw_cool = 5;
     }
 
@@ -179,14 +153,13 @@ static void test_wp_tick(void) {
         static uint32 tick;
         if (++tick >= 10) { tick = 0;
             printf("H:%.1f VZ:%.1f\r\n",
-                   (double)vert_estimator_position(),
-                   (double)vert_estimator_velocity());
+                   (double)vvel_position(),
+                   (double)vvel_velocity());
         }
     }
 }
 
 void test_car_tick(void) {
-    if (s_type == TEST_ACCEL_CMD) test_accel_tick();
     if (s_type == TEST_WP_PATROL) test_wp_tick();
 }
 

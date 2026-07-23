@@ -42,12 +42,6 @@ enum {
     /* 限幅 3 */           PID_BAL_POS_SPD_LIMIT,    /* 位置→速度 (°/s), 0=不限 */
                            PID_BAL_ANG_RATE_LIMIT,   /* 角度→角速度 (°/s), 0=不限 */
                            PID_BAL_RATE_DUTY_LIMIT,  /* 角速度→占空比 (0~1), 0=不限 */
-    /* 轨迹规划 6 */       PID_TRAJ_V_MAX,           /* 最大速度 (cm/s) */
-                           PID_TRAJ_A_MAX,           /* 加速度 (cm/s²) */
-                           PID_TRAJ_TARGET_N,        /* 目标北 (cm, world NWU) */
-                           PID_TRAJ_TARGET_W,        /* 目标西 (cm, world NWU) */
-                           PID_TRAJ_KFF,             /* 速度前馈系数 (0~2) */
-                           PID_TRAJ_KFF_ACC,         /* 加速度前馈系数 (0~2) */
     /* TD 速度估计 4 */    PID_AB_TD_R_FWD,          /* TD 前向 r (cm/s²) */
                            PID_AB_TD_H0_FWD,         /* TD 前向 h0 (s) */
                            PID_AB_TD_R_LEFT,         /* TD 侧向 r (cm/s²) */
@@ -56,6 +50,7 @@ enum {
                            PID_BAL_SPEED_R_D_ERR_BW2_FC,
                            PID_BAL_SPEED_R_KP, PID_BAL_SPEED_R_KI, PID_BAL_SPEED_R_KD,
                            PID_BAL_SPEED_R_PERIOD, PID_BAL_SPEED_R_LIMIT, PID_BAL_SPEED_R_I_LIMIT,
+    /* 前馈 1 */            PID_FF_ACC_K,             /* 加速度→倾角增益 (0~2) */
     GCS_PARAM_COUNT
 };
 
@@ -84,7 +79,7 @@ void      gcs_send_vel(float vn, float vw);
 #define LOOP_HGT_VEL       0x0040
 #define LOOP_TRN_ANG       0x0080
 #define LOOP_TRN_RATE      0x0100
-#define LOOP_FF            0x0400   /* 前馈: 速度前馈 + 加速度前馈 */
+#define LOOP_FF            0x0400   /* 加速度前馈 */
 
 extern volatile uint16 gcs_loop_enable;
 extern volatile uint8  gcs_rc_enable;    /* 遥控开关: 0=关(默认), 1=开 */

@@ -1,7 +1,7 @@
 #pragma once
 #include "zf_common_typedef.h"
 #include "hal/imu/hal_imu.h"
-#include "core/attitude/attitude.h"
+#include "app/est/attitude/attitude.h"
 #include "pid.h"
 #include "filter.h"
 
@@ -27,9 +27,7 @@ float bal_roll(void);
 void  bal_set(float pitch_angle, float roll_angle);
 void  bal_set_spd(float fwd_spd, float left_spd);  /* 直设速度目标 */
 void  bal_set_pos(float fwd_cm, float left_cm);    /* 直设位置目标 (阶跃测试) */
-void  bal_add_spd_ff(float fwd, float left);
-void  bal_add_ang_ff(float pitch_deg, float roll_deg);
-void  bal_set_car_ff(float a_fwd, float a_lat);  /* 车端机体轴加速度 → 前馈角度 */
+void  bal_set_ang_ff(float a_fwd, float a_lat);  /* 机体轴加速度 → 前馈倾角 */
 void  bal_freeze(void);
 void  bal_thaw(void);
 void  bal_get_dbg(bal_dbg_t *d);
