@@ -268,11 +268,6 @@ void task_car(void) {
         was_wp = cmd.wp_patrol;
     }
 
-    printf("CAR x=%.0f y=%.0f th=%.1f H=%.1f seq=%lu\r\n",
-           (double)car.world_x, (double)car.world_y,
-           (double)(car.theta * 57.29578f),
-           (double)vvel_position(),
-           (unsigned long)car.seq);
 }
 
 void tasks_arm(void)   { state_set_flag(1); }

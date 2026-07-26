@@ -110,6 +110,10 @@ void car_send_cmd_wp(const uint8 *slot_ids, uint8 n) {
     for (uint8 j = 0; j < 2 + n; j++) x ^= buf[2 + j];
     buf[4 + n] = x;
 
+    printf("[TX]");
+    for (uint8 i = 0; i < n; i++) printf(" %u", (unsigned)slot_ids[i]);
+    printf("\r\n");
+
     uart_write(UART_CH_CAR, buf, (uint16)(5 + n));
 }
 

@@ -7,7 +7,7 @@
 
 /* ── 可调参数 ── */
 #define BEACON_MATCH_GATE   100.0f   /* 匹配门限 [cm] */
-#define CIRCLE_SCALE        1.5f    /* circle体轴坐标比例系数, 不改速度观测 */
+#define CIRCLE_SCALE        1.2f    /* circle体轴坐标比例系数, 不改速度观测 */
 
 /* ── 信标世界坐标 (world NWU, cm) ── */
 static const float g_beacon_world[BEACON_COUNT][2] = {
@@ -16,8 +16,9 @@ static const float g_beacon_world[BEACON_COUNT][2] = {
     // { 440.0f, -75.5f },   /* BK2 */
     // { 417.0f, -273.0f },  /* BK3 */
     // { 250.0f, -239.5f },  /* BK4 */
-    {171.5f,  81.5f}, {344.5f, 143.0f}, {456.5f,   9.5f},
-    {296.5f,  -7.5f}, {370.0f,-148.0f}, {191.0f,-109.0f},
+    {171.5f,  81.5f}, /* 最左下 */  {344.5f, 143.0f}, /* 最左 */
+    {456.5f,   9.5f}, /* 最上   */  {370.0f,-148.0f}, /* 最右 */
+    {191.0f,-109.0f}, /* 最右下 */  {296.5f,  -7.5f}, /* 最中间 */
 };
 
 static beacon_slot_t s_bk[BEACON_COUNT];
