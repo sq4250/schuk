@@ -26,15 +26,18 @@ void linalg_mat_transpose(const float A[9], float B[9]);
  *    J1:      θ₁    绕 body Z 旋转 (水平方位角, °)
  *             d₁    沿 body Z 平移 (光轴垂足高度, cm)
  *    光轴定位: a     沿 body XY 平面平移 (bodyZ→光轴水平距离, cm)
- *             α-90° 绕 body Y 旋转 (光轴离 bodyZ 角度, °)
- *            (α = bodyZ 与光轴夹角, nose=135° 即 45° tilt)
+ *             α     绕 body Y 旋转 (bodyZ 与光轴夹角, °)
+ *                    nose=135° 即前倾 45°
  *    J2:      θ₂    绕光轴旋转 (sensor roll, °)
  *             d₂    沿光轴平移 (垂足→sensor, cm)
  *
- *  光轴方向:  z_cam = RotZ(θ₁)·RotY(α)·(0,0,1)^T         (in body)
- *  cam位置:    p_cam = (a·cosθ₁, a·sinθ₁, d₁)^T + d₂·z_cam (in body)
- *  R_body→cam: RotZ(θ₁)·RotY(α)·RotZ(θ₂)
- *  T_body→cam: [R | -R·p_cam]
+ *  光轴方向:  z_cam = RotZ(θ₁)·RotY(α)·(0,0,1)^T                (in body)
+ *  cam位置:    p_cam = (0,0,d₁) + a·Y' + d₂·z_cam               (in body)
+ *                      Y' = RotZ(θ₁)·(0,1,0) = (-sinθ₁, cosθ₁, 0)
+ *
+ *  旋转:      R_cam→body = RotZ(θ₁)·RotY(α)·RotZ(θ₂)            (ZYZ 欧拉角)
+ *             R_body→cam = R_cam→body^T
+ *             T_body→cam = [R_body→cam | -R_body→cam·p_cam]
  * ═══════════════════════════════════════════════════════════════ */
 
 typedef struct {

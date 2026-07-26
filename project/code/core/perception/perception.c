@@ -20,9 +20,13 @@ static float s_p_lvl[2][3];  /* [ch][3] p_lvl = M·p_cam 缓存 */
 
 static void precompute_one(float th1_deg, float d1, float al_deg, float a,
                            float th2_deg, float d2, float R_c2b[9], float p[3]) {
-    /* DH: R_cam→body = RotZ(θ₁)·RotY(α)·RotZ(θ₂)  (直接就是cam→body!)
-     * 光轴方向 = R_cam→body·(0,0,1) = RotZ(θ₁)·RotY(α)第三列  (in body)
-     * p_cam_in_body = (a·cosθ₁, a·sinθ₁, d₁) + d₂·光轴方向 */
+    /* ZYZ + 同轴平移: 从 body-frame 出发, 每次基于变换后的轴
+     *  Group 1: TransZ(d₁), RotZ(θ₁)       (同轴可交换)
+     *  Group 2: TransY(a),  RotY(α)        (同轴可交换, Y'=RotZ(θ₁)·(0,1,0))
+     *  Group 3: TransZ(d₂), RotZ(θ₂)       (同轴可交换, Z''=光轴)
+     *
+     *  R_cam→body = RotZ(θ₁)·RotY(α)·RotZ(θ₂)
+     *  p_cam_in_body = (0,0,d₁) + a·Y' + d₂·Z'' */
     float t1 = th1_deg * DEG_TO_RAD_F, al = al_deg * DEG_TO_RAD_F, t2 = th2_deg * DEG_TO_RAD_F;
     float ct1 = cosf(t1), st1 = sinf(t1);
     float ca  = cosf(al),  sa  = sinf(al);
@@ -40,9 +44,9 @@ static void precompute_one(float th1_deg, float d1, float al_deg, float a,
 
     /* 光轴方向 in body + cam 位置 */
     float ox = ct1*sa, oy = st1*sa, oz = ca;
-    p[0] = a*ct1 + d2*ox;
-    p[1] = a*st1 + d2*oy;
-    p[2] = d1    + d2*oz;
+    p[0] = -a*st1 + d2*ox;    /* Y' = (-sinθ₁, cosθ₁, 0), 左方向 */
+    p[1] =  a*ct1 + d2*oy;
+    p[2] =  d1    + d2*oz;
 }
 
 static void precompute_all(void) {
@@ -190,10 +194,9 @@ perception_frame_t perception_process_frame(const vision_pixel_t *raw,
             float step = 15.0f / vn;
             float trx, try_;
             pixel_to_ray_vec(pcx + step * raw->v_dir_px, pcy + step * raw->v_dir_py, &trx, &try_);
-            float gc[2], gt[2];
-            ray2_to_ground(gc, L, p_lvl, crx, cry, h);
+            float gt[2];
             ray2_to_ground(gt, L, p_lvl, trx, try_, h);
-            float dx = gt[0] - gc[0], dy = gt[1] - gc[1];
+            float dx = gt[0] - gr[0], dy = gt[1] - gr[1];   /* gr 即 V 中心地面点, 已算 */
             float dn = sqrtf(dx * dx + dy * dy);
             if (dn > 1e-6f) { dx /= dn; dy /= dn; }
             f.v_dir_fwd  = dx;
