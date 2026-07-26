@@ -19,8 +19,8 @@ car_state_t car_get(void);
 /* CMD 0x10: 世界加速度指令 [m/s²] */
 void car_send_cmd_accel(float a_n, float a_w);
 
-/* CMD 0x30: 下发全部 LIT 信标路点 (最多 6 个) [cm, NWU] */
-void car_send_cmd_wp(const float wp[][2], uint8 n);
+/* CMD 0x30: 下发 LIT 信标 slot_id (最多 6 个) */
+void car_send_cmd_wp(const uint8 *slot_ids, uint8 n);
 
 /* CMD 0x31: 启动信号 */
 void car_send_cmd_start(void);

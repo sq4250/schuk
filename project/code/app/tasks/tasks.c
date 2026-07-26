@@ -256,13 +256,11 @@ void task_car(void) {
 
         if (cmd.wp_patrol && !test_active() && !cmd.patrol) {
             static uint16 dark_ticks;
-            waypoint_t wp[6];
-            uint8 n = waypoint_gen_all(wp);
+            uint8 slot_ids[6];
+            uint8 n = waypoint_gen_all(slot_ids);
             if (n == 0) { dark_ticks++; } else { dark_ticks = 0; }
-            if (dark_ticks > WP_DARK_TIMEOUT) { wp[0].x = 0; wp[0].y = 0; n = 1; dark_ticks = 0; }
-            float fwp[6][2];
-            for (uint8 i = 0; i < n; i++) { fwp[i][0] = wp[i].x; fwp[i][1] = wp[i].y; }
-            car_send_cmd_wp(fwp, n);
+            if (dark_ticks > WP_DARK_TIMEOUT) { slot_ids[0] = 0; n = 1; dark_ticks = 0; }
+            car_send_cmd_wp(slot_ids, n);
             if (!was_wp) car_send_cmd_start();
         } else if (was_wp) {
             car_send_cmd_stop();

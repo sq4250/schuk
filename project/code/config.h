@@ -82,7 +82,7 @@
 
 #define CAM_A_THETA1_DEG   0.0f     /* 方位角: 0=前方 */
 #define CAM_A_D1_CM        7.0f     /* bodyZ上垂足高度 (cm) */
-#define CAM_A_ALPHA_DEG    180.0f   /* bodyZ→光轴角度 (°), 135=前倾45° */
+#define CAM_A_ALPHA_DEG    150.0f   /* bodyZ→光轴角度 (°), 135=前倾45° */
 #define CAM_A_A_CM         0.0f     /* bodyZ→光轴距离 (cm), 中轴线=0 */
 #define CAM_A_THETA2_DEG   180.0f   /* sensor 绕光轴旋转 (°) */
 #define CAM_A_D2_CM        12.0f    /* 垂足→sensor 沿光轴 (cm) */

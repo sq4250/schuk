@@ -97,24 +97,20 @@ void car_send_cmd_accel(float a_n, float a_w) {
     uart_write(UART_CH_CAR, buf, FRM_ACCEL_SIZE);
 }
 
-/* ── CMD 0x30: n 个路点 (n×2×f32, cm NWU), n≤6 ── */
-void car_send_cmd_wp(const float wp[][2], uint8 n) {
+/* ── CMD 0x30: n 个 slot_id (u8×n), n≤6 ── */
+void car_send_cmd_wp(const uint8 *slot_ids, uint8 n) {
     if (n > 6) n = 6;
-    uint8 len = n * 8;
-    uint8 buf[53];  /* 4 + 48 + 1 */
+    uint8 buf[11];  /* 4 + 6 + 1 */
     buf[0] = FRM_HDR0; buf[1] = FRM_HDR1;
-    buf[2] = FRM_CMD_WP; buf[3] = len;
+    buf[2] = FRM_CMD_WP; buf[3] = n;
 
-    for (uint8 i = 0; i < n; i++) {
-        memcpy(&buf[4 + i * 8],     &wp[i][0], 4);
-        memcpy(&buf[4 + i * 8 + 4], &wp[i][1], 4);
-    }
+    for (uint8 i = 0; i < n; i++) buf[4 + i] = slot_ids[i];
 
     uint8 x = 0;
-    for (uint8 j = 0; j < 2 + len; j++) x ^= buf[2 + j];
-    buf[4 + len] = x;
+    for (uint8 j = 0; j < 2 + n; j++) x ^= buf[2 + j];
+    buf[4 + n] = x;
 
-    uart_write(UART_CH_CAR, buf, (uint16)(5 + len));
+    uart_write(UART_CH_CAR, buf, (uint16)(5 + n));
 }
 
 /* ── CMD 0x31: 启动信号 ── */

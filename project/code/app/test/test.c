@@ -140,11 +140,9 @@ static void test_wp_tick(void) {
     }
 
     if (s_tw_need && s_tw_n > 0) {
-        tsp_point_t sorted[3] = {{0}};
-        tsp_solve(sorted, (tsp_point_t *)s_tw_win, s_tw_n, car.world_x, car.world_y);
-        for (uint8 i = s_tw_n; i < 3; i++) sorted[i] = sorted[s_tw_n-1];
-        memcpy(s_tw_win, sorted, sizeof(s_tw_win));
-        car_send_cmd_wp(s_tw_win, s_tw_n); car_send_cmd_start();
+            uint8 slot_ids[6];
+            for (uint8 i = 0; i < s_tw_n && i < 6; i++) slot_ids[i] = i;
+            car_send_cmd_wp(slot_ids, s_tw_n); car_send_cmd_start();
         s_tw_need = false; s_tw_cool = 5;
     }
 
