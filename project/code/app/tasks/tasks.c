@@ -254,7 +254,7 @@ void task_car(void) {
         gcs_cmd_t cmd = gcs_get_cmd();
         static uint8 was_wp;
 
-        if (cmd.wp_patrol && !test_active() && !cmd.patrol) {
+        if (!test_active() && !cmd.patrol) {
             static uint16 dark_ticks;
             uint8 slot_ids[6];
             uint8 n = waypoint_gen_all(slot_ids);
@@ -265,7 +265,7 @@ void task_car(void) {
         } else if (was_wp) {
             car_send_cmd_stop();
         }
-        was_wp = cmd.wp_patrol;
+        was_wp = !test_active() && !cmd.patrol;
     }
 
 }
