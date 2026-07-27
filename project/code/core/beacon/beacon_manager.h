@@ -1,37 +1,60 @@
 #pragma once
 
 #include "types.h"
-#include <stdbool.h>
 
-/* ── 可调参数 ── */
-#define BEACON_COUNT  6  /* 场地信标总数 */
+/* ═══════════════════════════════════════════════════════════════
+ *  beacon_manager — 信标图像空间匹配
+ *
+ *  职责:
+ *    1. 维护信标世界坐标 (场地先验, 编译期固定)
+ *    2. 每帧把信标 world→pixel 投影到图像平面
+ *    3. 在图像空间与检测圆就近匹配
+ *
+ *  依赖: projection.h (world_to_pixel), config.h (图像尺寸/内参)
+ *
+ *  约定:
+ *    世界 NWU (cm), 相机外参来自 perception
+ *    circles 输入: cam直传绝对像素 (int16, 0~IMG_W-1, 0~IMG_H-1)
+ *    匹配距离: 图像像素距离
+ * ═══════════════════════════════════════════════════════════════ */
 
-/* 信标匹配 — 全局贪心 (B×C距离矩阵, 最小优先). UNVISITED→LIT (只加不删). */
+#define BEACON_COUNT         6     /* 场地信标总数 */
+#define BEACON_MATCH_PX_GATE 15.0f /* 匹配门限 (像素) */
 
-typedef enum { BK_UNVISITED=0, BK_LIT } bk_state_t;
+typedef enum { BK_UNVISITED = 0, BK_LIT = 1 } bk_state_t;
 
 typedef struct {
-    vec2f_t    world;          /* 已知 world 坐标 (cm) */
-    bk_state_t state;           /* UNVISITED / LIT */
-    bool       matched;         /* 本帧匹配成功 */
-    bool       was_matched;     /* 上一帧 matched, 用于检测重匹配 */
-    bool       just_matched;    /* 本帧新匹配 (bear清hidden) */
-    uint8      circle_idx;     /* 匹配的 circle 序号 */
-    float      match_dist;     /* 匹配距离 (cm) */
-    float      matched_nw[2];  /* 匹配圆的 world 坐标 (cm) */
-    bool       explored;       /* 已知灭灯, 搜索排除 */
-    uint8      lost_frames;    /* 连续未匹配帧数 */
+    vec2f_t    world;           /* 信标世界 NWU (cm), 编译期固定    */
+    bk_state_t state;            /* UNVISITED / LIT                 */
+    bool       matched;          /* 本帧匹配成功                    */
+    bool       was_matched;      /* 上帧 matched                    */
+    bool       just_matched;     /* 本帧新匹配 (从 UNVISITED→LIT)   */
+    uint8      circle_idx;      /* 匹配的检测圆序号                 */
+    float      match_dist_px;   /* 匹配距离 (像素)                  */
+    float      matched_nw[2];   /* 匹配圆的 world 坐标 (cm)         */
+    bool       explored;        /* 已知灭灯, 搜索排除               */
+    uint8      lost_frames;     /* 连续未匹配帧数                   */
 } beacon_slot_t;
 
-void  beacon_mgr_init(void);
-void  beacon_mgr_update(const vec2f_t *circles, uint8 n,
-                         float v_fwd, float v_left,
-                         float car_n, float car_w, float yaw,
-                         const float R_c2b[9], const float L[9],
-                         const float p_lvl[3], float h_cm);
+/* ── 初始化 ── */
+void beacon_mgr_init(void);
+
+/* ── 主匹配 — 图像空间就近匹配 ──
+ *   circles    : 检测圆像素 (cam直传, 绝对坐标, int16)
+ *   n          : 检测圆数量
+ *   car_n/w    : 飞机世界位置 NWU (cm)
+ *   h_cm       : 飞机距地面高度 (cm)
+ *   q[4]       : 飞机姿态四元数 body→world (w,x,y,z)
+ *   R_c2b      : cam→body 旋转 (3×3 列主序)
+ *   p_cam      : cam 在 body 系位置 (cm, 3分量) */
+void beacon_mgr_update(const vec2i16_t *circles, uint8 n,
+                       float car_n, float car_w, float h_cm,
+                       const float q[4],
+                       const float R_c2b[9], const float p_cam[3]);
 
 const beacon_slot_t *beacon_mgr_slots(void);
 
-/* 本帧 circle→world 后的圈世界坐标 (cm), 零匹配开销 */
-uint8        beacon_mgr_circle_count(void);
-const float *beacon_mgr_circle_world(uint8 i);  /* 返回 [n, w] */
+/* ── 调试: 仅投影打印, 不依赖图像帧 ── */
+void beacon_mgr_print_proj(float car_n, float car_w, float h_cm,
+                           const float q[4],
+                           const float R_c2b[9], const float p_cam[3]);

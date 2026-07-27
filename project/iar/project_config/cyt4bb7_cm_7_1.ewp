@@ -385,7 +385,6 @@
                     <state>$PROJ_DIR$\..\..\code\app\est\attitude</state>
                     <state>$PROJ_DIR$\..\..\code\core\filter</state>
                     <state>$PROJ_DIR$\..\..\code\core\image</state>
-                    <state>$PROJ_DIR$\..\..\code\core\body_vel</state>
                     <state>$PROJ_DIR$\..\..\code\core\linalg</state>
                     <state>$PROJ_DIR$\..\..\code\core\perception</state>
                     <state>$PROJ_DIR$\..\..\code\core\pid</state>
@@ -1280,15 +1279,6 @@
                 </file>
                 <file>
                     <name>$PROJ_DIR$\..\..\code\app\est\vvel\vvel.h</name>
-                </file>
-            </group>
-            <group>
-                <name>body_vel</name>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\body_vel\body_vel.c</name>
-                </file>
-                <file>
-                    <name>$PROJ_DIR$\..\..\code\core\body_vel\body_vel.h</name>
                 </file>
             </group>
         </group>

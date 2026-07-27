@@ -136,22 +136,16 @@ void task_vis(void) {
         hvel_update(f.v_fwd_cm, f.v_left_cm);
     }
 
-    /* 信标匹配 */
-    if (f.v_found) {
-        vec2f_t ac[TRACKER_MAX_POINTS * 2];
-        uint8 ac_n = f.circle_count;
-        if (ac_n > (uint8)(sizeof(ac)/sizeof(ac[0])))
-            ac_n = (uint8)(sizeof(ac)/sizeof(ac[0]));
-        memcpy(ac, f.circles, ac_n * sizeof(vec2f_t));
+    /* 信标匹配 — 独立于 V-shape, 有图像帧就跑 */
+    beacon_mgr_update(raw.circles, (uint8)raw.circle_count,
+                      g_car_n_cm, g_car_w_cm,
+                      gcs_param[PID_TARGET_HEIGHT],
+                      attitude_get()->q,
+                      perception_get_R_c2b(IMGB_CH_A),
+                      perception_get_p_cam(IMGB_CH_A));
 
-        beacon_mgr_update(ac, ac_n, f.v_fwd_cm, f.v_left_cm,
-                          g_car_n_cm, g_car_w_cm,
-                          attitude_get()->yaw_rad,
-                          perception_get_R_c2b(IMGB_CH_A),
-                          perception_get_L(IMGB_CH_A),
-                          perception_get_p_lvl(IMGB_CH_A),
-                          gcs_param[PID_TARGET_HEIGHT]);
-
+    /* 下发 g_bk (也独立于 V-shape) */
+    {
         const beacon_slot_t *slots = beacon_mgr_slots();
         extern bk_shared_t g_bk;
         g_bk.beacon_count = BEACON_COUNT;

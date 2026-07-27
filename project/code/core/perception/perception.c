@@ -61,13 +61,11 @@ static void precompute_all(void) {
 void perception_sync(void) { precompute_all(); }
 
 /* ═══════════════════════════════════════════════════════════════
- *  每帧状态 (ground 系结果, 相对飞机投影)
+ *  每帧状态 (V ground 结果, 信标匹配移至 beacon_manager)
  * ═══════════════════════════════════════════════════════════════ */
 
 static cam_v_ground_t  s_v[2];      /* 两路 V ground */
 static vision_pixel_t  s_raw[2];    /* 最后接收的原始像素数据 */
-static vec2f_t         s_circles[2][TRACKER_MAX_POINTS];
-static uint8           s_cir_n[2];
 static uint16          s_age[2];    /* 距上次新数据的 ticks, 超时失效 */
 static uint16          s_tick[2], s_interval[2];
 static float           s_dbg_px[2], s_dbg_py[2], s_dbg_h;
@@ -92,16 +90,10 @@ void perception_init(void) {
 
 const cam_v_ground_t *perception_v_ground(uint8 ch) { return &s_v[ch]; }
 
-uint8 perception_circles_ground(uint8 ch, vec2f_t *out, uint8 max_n) {
-    uint8 n = s_cir_n[ch];
-    if (n > max_n) n = max_n;
-    for (uint8 i = 0; i < n; i++) out[i] = s_circles[ch][i];
-    return n;
-}
-
 const float *perception_get_R_c2b(uint8 ch) { return R_c2b[ch]; }
 const float *perception_get_L(uint8 ch)     { return s_L[ch]; }
 const float *perception_get_p_lvl(uint8 ch) { return s_p_lvl[ch]; }
+const float *perception_get_p_cam(uint8 ch) { return p_cam[ch]; }
 const vision_pixel_t *perception_raw_pixel(uint8 ch) { return &s_raw[ch]; }
 
 uint8 perception_dbg_poll(float *ax, float *ay, float *bx, float *by, float *h) {
@@ -172,7 +164,6 @@ perception_frame_t perception_process_frame(const vision_pixel_t *raw,
     s_v[0].crx = crx;
     s_v[0].cry = cry;
     s_v[0].valid = false;
-    s_cir_n[0] = 0;
 
     if (raw->v_found) {
         float gr[2];
@@ -206,19 +197,7 @@ perception_frame_t perception_process_frame(const vision_pixel_t *raw,
         }
     }
 
-    /* ── 圆点 ── */
-    uint8 n = raw->circle_count;
-    if (n > PERC_MAX_CIRCLES) n = PERC_MAX_CIRCLES;
-    for (uint8 i = 0; i < n; i++) {
-        float ccx = (float)(raw->circles[i].x - (CAM_IMG_W / 2));
-        float ccy = (float)(raw->circles[i].y - (CAM_IMG_H / 2));
-        float rx, ry;
-        pixel_to_ray_vec(ccx, ccy, &rx, &ry);
-        ray2_to_ground(&f.circles[i].x, L, p_lvl, rx, ry, h);
-        s_circles[0][i] = f.circles[i];
-    }
-    f.circle_count = n;
-    s_cir_n[0] = n;
+    /* ── 圆点/信标: 匹配移至 beacon_manager (world→pixel 图像空间匹配) ── */
 
     /* 帧计数 */
     s_raw[0] = *raw;

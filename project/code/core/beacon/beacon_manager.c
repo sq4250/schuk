@@ -1,31 +1,43 @@
+/**
+ * beacon_manager.c — 信标图像空间匹配
+ *
+ * 流程:
+ *   1. 信标 world 坐标 → world_to_pixel() → 投影像素 (相对图像中心)
+ *   2. 检测圆绝对像素 → 转相对图像中心
+ *   3. 投影点 vs 检测圆: 找最近像素距离 < 门限 → 匹配
+ *   4. 贪心去重: 同一 circle 不能被多个信标匹配
+ *
+ * 不依赖: perception 层不做任何中间投影, 所有几何运算在本模块完成
+ */
+
 #include "beacon_manager.h"
 #include "config.h"
-#include "beacon_state.h"
+#include "core/image/projection.h"
 #include <string.h>
 #include <math.h>
 #include <stdio.h>
 
-/* ── 可调参数 ── */
-#define BEACON_MATCH_GATE   100.0f   /* 匹配门限 [cm] */
-#define CIRCLE_SCALE        1.2f    /* circle体轴坐标比例系数, 不改速度观测 */
+/* ═══════════════════════════════════════════════════════════════
+ *  信标先验 — world NWU (cm), 场地固定不变
+ * ═══════════════════════════════════════════════════════════════ */
 
-/* ── 信标世界坐标 (world NWU, cm) ── */
 static const float g_beacon_world[BEACON_COUNT][2] = {
-    // { 109.0f,  11.5f },   /* BK0 */
-    // { 367.5f,  78.5f },   /* BK1 */
-    // { 440.0f, -75.5f },   /* BK2 */
-    // { 417.0f, -273.0f },  /* BK3 */
-    // { 250.0f, -239.5f },  /* BK4 */
-    {171.5f,  81.5f}, /* 最左下 */  {344.5f, 143.0f}, /* 最左 */
-    {456.5f,   9.5f}, /* 最上   */  {370.0f,-148.0f}, /* 最右 */
-    {191.0f,-109.0f}, /* 最右下 */  {296.5f,  -7.5f}, /* 最中间 */
+    {171.5f,  81.5f},
+    {344.5f, 143.0f},
+    {456.5f,   9.5f},
+    {370.0f,-148.0f},
+    {191.0f,-109.0f},
+    {296.5f,  -7.5f},
 };
 
-static beacon_slot_t s_bk[BEACON_COUNT];
+/* ═══════════════════════════════════════════════════════════════
+ *  状态
+ * ═══════════════════════════════════════════════════════════════ */
 
-/* circle→world 结果快照, 供外部打印 */
-static uint8  s_cw_n;
-static vec2f_t s_cw[TRACKER_MAX_POINTS];
+static beacon_slot_t s_bk[BEACON_COUNT];   /* 信标槽位 */
+static uint8        s_proj_n;              /* 本帧成功投影数 */
+static float        s_proj_px[BEACON_COUNT]; /* 投影像素 (相对中心, 调试用) */
+static float        s_proj_py[BEACON_COUNT];
 
 void beacon_mgr_init(void) {
     memset(s_bk, 0, sizeof(s_bk));
@@ -38,80 +50,145 @@ void beacon_mgr_init(void) {
 /* ═══════════════════════════════════════════════════════════════
  *  beacon_mgr_update
  * ═══════════════════════════════════════════════════════════════ */
-void beacon_mgr_update(const vec2f_t *circles, uint8 n,
-                         float v_fwd, float v_left,
-                         float car_n, float car_w, float yaw,
-                         const float R_c2b[9], const float L[9],
-                         const float p_lvl[3], float h_cm) {
+
+void beacon_mgr_update(const vec2i16_t *circles, uint8 n,
+                       float car_n, float car_w, float h_cm,
+                       const float q[4],
+                       const float R_c2b[9], const float p_cam[3])
+{
     if (n > TRACKER_MAX_POINTS) n = TRACKER_MAX_POINTS;
-    float c = cosf(yaw), s = sinf(yaw);
 
-    /* 1. circle→world (以车为参考) */
-    vec2f_t cw[TRACKER_MAX_POINTS];  /* circle 世界坐标 */
+    /* ── 检测圆: 绝对像素 → 相对图像中心 ── */
+    float cr[TRACKER_MAX_POINTS][2];  /* [cx, cy] 相对中心 */
     for (uint8 i = 0; i < n; i++) {
-        float dx = (circles[i].x - v_fwd) * CIRCLE_SCALE;   /* circle 相对 V */
-        float dy = (circles[i].y - v_left) * CIRCLE_SCALE;
-        cw[i].x = car_n + (dx * c - dy * s);   /* body→world 旋转 */
-        cw[i].y = car_w + (dx * s + dy * c);
-    }
-    s_cw_n = n;
-    for (uint8 i = 0; i < n; i++) s_cw[i] = cw[i];
-
-    /* 2. 全局贪心匹配: 排 B×C 距离, 从小到大配对, 每对只用一次 */
-    {
-        float d2_mat[BEACON_COUNT][TRACKER_MAX_POINTS];
-        float gate2 = BEACON_MATCH_GATE * BEACON_MATCH_GATE;
-        bool  bk_used[BEACON_COUNT] = {0};
-        bool  ci_used[TRACKER_MAX_POINTS] = {0};
-
-        /* 计算所有距离 */
-        for (uint8 k = 0; k < BEACON_COUNT; k++) {
-            s_bk[k].matched = false;
-            s_bk[k].state   = BK_UNVISITED;
-            for (uint8 i = 0; i < n; i++) {
-                float dx = cw[i].x - s_bk[k].world.x;
-                float dy = cw[i].y - s_bk[k].world.y;
-                d2_mat[k][i] = dx*dx + dy*dy;
-            }
-        }
-
-        /* 贪心: 取最小的未使用的对 */
-        for (uint8 r = 0; r < BEACON_COUNT * n; r++) {
-            float best_d2 = gate2;
-            int8  best_k = -1, best_i = -1;
-            for (uint8 k = 0; k < BEACON_COUNT; k++) {
-                if (bk_used[k]) continue;
-                for (uint8 i = 0; i < n; i++) {
-                    if (ci_used[i]) continue;
-                    if (d2_mat[k][i] < best_d2) { best_d2 = d2_mat[k][i]; best_k = k; best_i = i; }
-                }
-            }
-            if (best_k < 0) break;  /* 无更多可匹配对 */
-            bk_used[best_k] = true;
-            ci_used[best_i] = true;
-            s_bk[best_k].matched    = true;
-            s_bk[best_k].circle_idx = (uint8)best_i;
-            s_bk[best_k].match_dist = sqrtf(best_d2);
-            s_bk[best_k].matched_nw[0] = cw[best_i].x;
-            s_bk[best_k].matched_nw[1] = cw[best_i].y;
-            s_bk[best_k].state = BK_LIT;
-        }
+        cr[i][0] = (float)circles[i].x - CAM_CX;
+        cr[i][1] = (float)circles[i].y - CAM_CY;
     }
 
+    float gate2 = BEACON_MATCH_PX_GATE * BEACON_MATCH_PX_GATE;
 
-    /* 3. 匹配变化: 本帧首次匹配 → just_matched */
+    /* ── 1. 逐信标投影 + 匹配 ── */
+    s_proj_n = 0;
     for (uint8 k = 0; k < BEACON_COUNT; k++) {
-        s_bk[k].just_matched = (s_bk[k].matched && !s_bk[k].was_matched);
-        s_bk[k].was_matched = s_bk[k].matched;
+        s_bk[k].matched = false;
+        s_bk[k].state   = BK_UNVISITED;
+        s_proj_px[k] = -999.0f;  /* 标记: 未投影 */
+        s_proj_py[k] = -999.0f;
+
+        /* 投影: world → 图像像素 (相对中心) */
+        float px, py;
+        if (!world_to_pixel(s_bk[k].world.x, s_bk[k].world.y,
+                            car_n, car_w, h_cm, q,
+                            R_c2b, p_cam, &px, &py))
+            continue;
+
+        s_proj_px[k] = px;
+        s_proj_py[k] = py;
+        if (k >= s_proj_n) s_proj_n = (uint8)(k + 1);
+
+        /* 找最近检测圆 */
+        float best_d2 = gate2;
+        int8  best_i  = -1;
+        for (uint8 i = 0; i < n; i++) {
+            float dx = px - cr[i][0];
+            float dy = py - cr[i][1];
+            float d2 = dx * dx + dy * dy;
+            if (d2 < best_d2) { best_d2 = d2; best_i = (int8)i; }
+        }
+
+        if (best_i >= 0) {
+            s_bk[k].matched       = true;
+            s_bk[k].circle_idx    = (uint8)best_i;
+            s_bk[k].match_dist_px = sqrtf(best_d2);
+            s_bk[k].state         = BK_LIT;
+            s_bk[k].matched_nw[0] = s_bk[k].world.x;
+            s_bk[k].matched_nw[1] = s_bk[k].world.y;
+        }
     }
+
+    /* ── 2. 贪心去重 + 滞后 ── */
+    {
+        bool ci_used[TRACKER_MAX_POINTS];
+        memset(ci_used, 0, sizeof(ci_used));
+
+        /* 收集已匹配信标, 按距离升序 (曾匹配过的 +5px 滞后偏置) */
+        uint8 order[BEACON_COUNT];
+        uint8 m = 0;
+        for (uint8 k = 0; k < BEACON_COUNT; k++)
+            if (s_bk[k].matched) order[m++] = k;
+
+        for (uint8 a = 1; a < m; a++) {
+            uint8 ka = order[a];
+            int8  j  = (int8)a - 1;
+            float da = s_bk[ka].match_dist_px - (s_bk[ka].was_matched ? 5.0f : 0.0f);
+            while (j >= 0) {
+                float dj = s_bk[order[j]].match_dist_px - (s_bk[order[j]].was_matched ? 5.0f : 0.0f);
+                if (dj <= da) break;
+                order[j + 1] = order[j];
+                j--;
+            }
+            order[j + 1] = ka;
+        }
+
+        /* 距离优先: circle 被占用时取消较远匹配 */
+        for (uint8 a = 0; a < m; a++) {
+            uint8 k  = order[a];
+            uint8 ci = s_bk[k].circle_idx;
+            if (ci_used[ci]) {
+                s_bk[k].matched = false;
+                s_bk[k].state   = BK_UNVISITED;
+            } else {
+                ci_used[ci] = true;
+            }
+        }
+    }
+
+    /* ── 3. 状态转移 ── */
+    for (uint8 k = 0; k < BEACON_COUNT; k++) {
+        s_bk[k].just_matched = s_bk[k].matched && !s_bk[k].was_matched;
+        s_bk[k].was_matched  = s_bk[k].matched;
+    }
+
+    /* ── 调试: 匹配结果 ── */
+    printf("[MATCH]");
+    for (uint8 k = 0; k < BEACON_COUNT; k++) {
+        if (s_bk[k].matched) {
+            printf(" BK%d->C%d(%.0fpx)", k, s_bk[k].circle_idx, s_bk[k].match_dist_px);
+        }
+    }
+    printf("\n");
 }
+
+/* ═══════════════════════════════════════════════════════════════
+ *  调试: 仅投影, 不依赖图像帧
+ * ═══════════════════════════════════════════════════════════════ */
+
+void beacon_mgr_print_proj(float car_n, float car_w, float h_cm,
+                           const float q[4],
+                           const float R_c2b[9], const float p_cam[3]) {
+    printf("[BCN]");
+    for (uint8 k = 0; k < BEACON_COUNT; k++) {
+        float px, py;
+        if (world_to_pixel(s_bk[k].world.x, s_bk[k].world.y,
+                           car_n, car_w, h_cm, q,
+                           R_c2b, p_cam, &px, &py)) {
+            printf(" BK%d:%.0f,%.0f", k, px, py);
+        }
+    }
+    printf("\n");
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ *  查询
+ * ═══════════════════════════════════════════════════════════════ */
 
 const beacon_slot_t *beacon_mgr_slots(void) { return s_bk; }
 
-uint8 beacon_mgr_circle_count(void) { return s_cw_n; }
-const float *beacon_mgr_circle_world(uint8 i) {
+uint8 beacon_mgr_proj_count(void) { return s_proj_n; }
+
+const float *beacon_mgr_proj_px(uint8 i) {
     static float out[2];
-    if (i < s_cw_n) { out[0] = s_cw[i].x; out[1] = s_cw[i].y; }
-    else { out[0] = 0; out[1] = 0; }
+    if (i < s_proj_n) { out[0] = s_proj_px[i]; out[1] = s_proj_py[i]; }
+    else              { out[0] = 0.0f; out[1] = 0.0f; }
     return out;
 }
