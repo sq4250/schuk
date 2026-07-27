@@ -134,18 +134,20 @@ void task_vis(void) {
         }
 
         hvel_update(f.v_fwd_cm, f.v_left_cm);
-    }
 
-    /* 信标匹配 — 独立于 V-shape, 有图像帧就跑 */
-    beacon_mgr_update(raw.circles, (uint8)raw.circle_count,
-                      g_car_n_cm, g_car_w_cm,
-                      gcs_param[PID_TARGET_HEIGHT],
-                      attitude_get()->q,
-                      perception_get_R_c2b(IMGB_CH_A),
-                      perception_get_p_cam(IMGB_CH_A));
+        /* 信标匹配:
+         *   车世界(INS) + V偏移(视觉) → 飞机世界
+         *   信标world → 世界相对车 → leveled系 → +V → 信标在飞机ground系 → cam → pixel */
+        beacon_mgr_update(raw.circles, (uint8)raw.circle_count,
+                          g_car_n_cm, g_car_w_cm,
+                          f.v_fwd_cm, f.v_left_cm,
+                          gcs_param[PID_TARGET_HEIGHT],
+                          attitude_get()->yaw_rad,
+                          attitude_get()->q,
+                          perception_get_R_c2b(IMGB_CH_A),
+                          perception_get_p_cam(IMGB_CH_A));
 
-    /* 下发 g_bk (也独立于 V-shape) */
-    {
+        /* 下发 g_bk */
         const beacon_slot_t *slots = beacon_mgr_slots();
         extern bk_shared_t g_bk;
         g_bk.beacon_count = BEACON_COUNT;

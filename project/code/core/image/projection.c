@@ -10,7 +10,7 @@
  *  像素 → cam系视线向量 (鱼眼模型)
  *
  *  r = √(px² + py²), θ = k·r
- *  ray = (sinθ·(-py/r), sinθ·(px/r), cosθ)
+ *  ray = (sinθ·(py/r), sinθ·(-px/r), cosθ)
  *
  *  cam系约定: +Z = 光轴指向场景, rz = cosθ > 0
  *  传输只传 (rx, ry), 接收端重建 rz = +√(1-rx²-ry²)
@@ -128,36 +128,30 @@ void world_to_ground(float *fwd_cm, float *left_cm,
 /* ================================================================
  *  world → 图像像素 (鱼眼前向投影, 含姿态补偿)
  *
- *  模型: world → leveled_frame → body → cam → pixel
+ *  正向管线 (pixel→ground): pixel → ray → leveled_ray → ground
+ *  逆变换: 信标world → 相对车 → leveled系 → +V偏移 = 信标ground
+ *          → M^T加回roll/pitch → R_b2c → cam系 → 逆鱼眼
  *
- *  正向管线 (pixel→ground) 先水平化 (消roll/pitch) 再投地面.
- *  逆变换必须对称: beacon在world→水平化坐标 → M^T 加回roll/pitch
- * → 得到真正的 body 系方向 → R_b2c → cam系 → 逆鱼眼.
- *
- *  d_cam = R_c2b^T · M^T · (b_lvl - M·p_cam)
- *
- *  其中 b_lvl = (fwd, left, -h) 由 yaw 旋转得到, M = leveling_matrix.
+ *  b_lvl = world_to_ground(beacon−car) + (v_fwd, v_left, 0)
+ *  d_cam = R_c2b^T · M^T · (b_lvl − M·p_cam)
  * ================================================================ */
 
 bool world_to_pixel(float world_n, float world_w,
-                    float car_n, float car_w, float h_cm,
-                    const float q[4],
+                    float car_n, float car_w,
+                    float v_fwd, float v_left, float h_cm,
+                    float yaw_rad, const float q[4],
                     const float R_c2b[9], const float p_cam[3],
                     float *out_px, float *out_py) {
-    /* ── yaw 提取 ── */
-    float w = q[0], x = q[1], y = q[2], z = q[3];
-    float yaw = atan2f(2.0f*(w*z + x*y), 1.0f - 2.0f*(y*y + z*z));
-
-    /* ── 1. world → leveled frame (仅 yaw, 水平面) ── */
+    /* ── 1. 信标相对车 → leveled系 + V偏移 = 信标飞机ground系 ── */
     float dn = world_n - car_n;
     float dw = world_w - car_w;
-    float c = cosf(yaw), s = sinf(yaw);
-    float lvl_fwd  =  dn * c + dw * s;      /* leveled 前向 */
-    float lvl_left = -dn * s + dw * c;      /* leveled 左向 */
-    float lvl_up   = -h_cm;                 /* 信标在地面, 飞机在h高度 */
+    float c = cosf(yaw_rad), s = sinf(yaw_rad);
+    float lvl_fwd  =  dn * c + dw * s + v_fwd;    /* 信标 水平前 */
+    float lvl_left = -dn * s + dw * c + v_left;   /* 信标 水平左 */
+    float lvl_up   = -h_cm;                       /* 信标在地面 */
 
-    /* ── 2. 水平化矩阵 M (body→leveled, 消roll/pitch) ── */
-    quat_t qq = { w, x, y, z };
+    /* ── 2. 水平化矩阵 M (body→leveled, 消roll/pitch, 仅用q) ── */
+    quat_t qq = { q[0], q[1], q[2], q[3] };
     float M[9];
     leveling_matrix_from_quat(M, &qq);
 

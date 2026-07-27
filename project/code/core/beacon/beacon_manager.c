@@ -52,8 +52,9 @@ void beacon_mgr_init(void) {
  * ═══════════════════════════════════════════════════════════════ */
 
 void beacon_mgr_update(const vec2i16_t *circles, uint8 n,
-                       float car_n, float car_w, float h_cm,
-                       const float q[4],
+                       float car_n, float car_w,
+                       float v_fwd, float v_left, float h_cm,
+                       float yaw_rad, const float q[4],
                        const float R_c2b[9], const float p_cam[3])
 {
     if (n > TRACKER_MAX_POINTS) n = TRACKER_MAX_POINTS;
@@ -78,13 +79,14 @@ void beacon_mgr_update(const vec2i16_t *circles, uint8 n,
         /* 投影: world → 图像像素 (相对中心) */
         float px, py;
         if (!world_to_pixel(s_bk[k].world.x, s_bk[k].world.y,
-                            car_n, car_w, h_cm, q,
+                            car_n, car_w, v_fwd, v_left, h_cm,
+                            yaw_rad, q,
                             R_c2b, p_cam, &px, &py))
             continue;
 
         s_proj_px[k] = px;
         s_proj_py[k] = py;
-        if (k >= s_proj_n) s_proj_n = (uint8)(k + 1);
+        s_proj_n++;
 
         /* 找最近检测圆 */
         float best_d2 = gate2;
@@ -163,14 +165,16 @@ void beacon_mgr_update(const vec2i16_t *circles, uint8 n,
  *  调试: 仅投影, 不依赖图像帧
  * ═══════════════════════════════════════════════════════════════ */
 
-void beacon_mgr_print_proj(float car_n, float car_w, float h_cm,
-                           const float q[4],
+void beacon_mgr_print_proj(float car_n, float car_w,
+                           float v_fwd, float v_left, float h_cm,
+                           float yaw_rad, const float q[4],
                            const float R_c2b[9], const float p_cam[3]) {
     printf("[BCN]");
     for (uint8 k = 0; k < BEACON_COUNT; k++) {
         float px, py;
         if (world_to_pixel(s_bk[k].world.x, s_bk[k].world.y,
-                           car_n, car_w, h_cm, q,
+                           car_n, car_w, v_fwd, v_left, h_cm,
+                           yaw_rad, q,
                            R_c2b, p_cam, &px, &py)) {
             printf(" BK%d:%.0f,%.0f", k, px, py);
         }

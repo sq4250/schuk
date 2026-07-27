@@ -31,10 +31,9 @@
 /* ── 相机内参 (图像板已不再做 pixel→ray, CYT4 本地转换) ── */
 #define CAM_IMG_W         188
 #define CAM_IMG_H         120
-#define CAM_K_DEG_PER_PIX 0.8026f
-// #define CAM_K_DEG_PER_PIX 0.753f
-#define CAM_CX            (CAM_IMG_W / 2.0f)
-#define CAM_CY            (CAM_IMG_H / 2.0f)
+#define CAM_K_DEG_PER_PIX 0.8345f  /* f=68.673 px/rad */
+#define CAM_CX            93.0537f  /* 标定光心 */
+#define CAM_CY            57.1708f  /* 标定光心 */
 
 /* ── 图像板 A UART (cam1, P13_0-1) ── */
 #define HW_IMGA_UART  UART_3

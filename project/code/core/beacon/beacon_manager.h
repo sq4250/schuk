@@ -42,19 +42,23 @@ void beacon_mgr_init(void);
 /* ── 主匹配 — 图像空间就近匹配 ──
  *   circles    : 检测圆像素 (cam直传, 绝对坐标, int16)
  *   n          : 检测圆数量
- *   car_n/w    : 飞机世界位置 NWU (cm)
+ *   car_n/w    : 车世界位置 NWU (cm, 来自车端INS)
+ *   v_fwd/left : V-shape 在飞机机体系 ground 位置 (cm, 来自视觉)
  *   h_cm       : 飞机距地面高度 (cm)
- *   q[4]       : 飞机姿态四元数 body→world (w,x,y,z)
+ *   yaw_rad    : 飞机世界航向 (rad)
+ *   q[4]       : 飞机姿态四元数 body→world (仅roll/pitch)
  *   R_c2b      : cam→body 旋转 (3×3 列主序)
  *   p_cam      : cam 在 body 系位置 (cm, 3分量) */
 void beacon_mgr_update(const vec2i16_t *circles, uint8 n,
-                       float car_n, float car_w, float h_cm,
-                       const float q[4],
+                       float car_n, float car_w,
+                       float v_fwd, float v_left, float h_cm,
+                       float yaw_rad, const float q[4],
                        const float R_c2b[9], const float p_cam[3]);
 
 const beacon_slot_t *beacon_mgr_slots(void);
 
-/* ── 调试: 仅投影打印, 不依赖图像帧 ── */
-void beacon_mgr_print_proj(float car_n, float car_w, float h_cm,
-                           const float q[4],
+/* ── 调试 ── */
+void beacon_mgr_print_proj(float car_n, float car_w,
+                           float v_fwd, float v_left, float h_cm,
+                           float yaw_rad, const float q[4],
                            const float R_c2b[9], const float p_cam[3]);

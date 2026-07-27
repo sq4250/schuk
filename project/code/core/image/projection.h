@@ -41,14 +41,14 @@ void world_to_ground(float *fwd_cm, float *left_cm,
 /* ═══════════════════════════════════════════════════════════════
  *  world → 图像像素 (鱼眼前向投影, 含姿态补偿)
  *
- *  信标 world 坐标 → 投影到图像 → 图像空间就近匹配
- *
- *  模型: world → leveled_frame(消roll/pitch) → body(加回roll/pitch) → cam → pixel
+ *  模型: 信标world → 相对车 → leveled系 → +V偏移 → cam系 → pixel
  *
  *  world_n/w : 信标世界位置 NWU (cm)
- *  car_n/w   : 飞机世界位置 NWU (cm)
- *  h_cm      : 飞机距地面高度 (cm), 信标在地面 (world Z=0)
- *  q[4]      : 飞机姿态四元数 body→world (w,x,y,z)
+ *  car_n/w   : 车世界位置 NWU (cm, 来自车端INS)
+ *  v_fwd/left: V-shape 在飞机机体系 ground 位置 (cm, 来自视觉)
+ *  h_cm      : 飞机距地面高度 (cm)
+ *  yaw_rad   : 飞机世界航向 (rad)
+ *  q[4]      : 飞机姿态四元数 body→world (仅用于roll/pitch)
  *  R_c2b     : cam→body 旋转矩阵 (3×3 列主序)
  *  p_cam     : cam 在 body 系位置 (cm, 3分量)
  *
@@ -56,7 +56,8 @@ void world_to_ground(float *fwd_cm, float *left_cm,
  *  返回 true 如果信标在相机前方且投影在图像内
  * ═══════════════════════════════════════════════════════════════ */
 bool world_to_pixel(float world_n, float world_w,
-                    float car_n, float car_w, float h_cm,
-                    const float q[4],
+                    float car_n, float car_w,
+                    float v_fwd, float v_left, float h_cm,
+                    float yaw_rad, const float q[4],
                     const float R_c2b[9], const float p_cam[3],
                     float *out_px, float *out_py);
