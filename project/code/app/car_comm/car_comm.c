@@ -57,6 +57,8 @@ void car_feed(uint8 byte) {
     memcpy((void *)&s_car.world_y, &s_buf[16], 4);
     memcpy((void *)&s_car.theta,   &s_buf[20], 4);
     s_car.seq++;
+    printf("[CAR] theta=%.1fdeg x=%.0f y=%.0f\n",
+           s_car.theta * (180.0f / 3.14159265f), s_car.world_x, s_car.world_y);
 }
 
 void car_init(void) {
