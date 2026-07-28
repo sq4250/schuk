@@ -147,7 +147,26 @@ void task_vis(void) {
                           perception_get_R_c2b(IMGB_CH_A),
                           perception_get_p_cam(IMGB_CH_A));
 
-        /* ── 测试: 发送期望信标位置到图像板叠加显示 ── */
+        /* 下发 g_bk (先于可视化, 避免 uart_write 阻塞延迟) */
+        {
+            const beacon_slot_t *slots = beacon_mgr_slots();
+            extern bk_shared_t g_bk;
+            g_bk.beacon_count = BEACON_COUNT;
+            for (uint8 i = 0; i < BEACON_COUNT; i++) {
+                g_bk.beacons[i].world_n   = slots[i].world.x;
+                g_bk.beacons[i].world_w   = slots[i].world.y;
+                g_bk.beacons[i].state     = (slots[i].state == BK_LIT) ? BK_ST_LIT : BK_ST_UNVISITED;
+                g_bk.beacons[i].in_view   = slots[i].matched;
+                g_bk.beacons[i].explored  = slots[i].explored;
+                g_bk.beacons[i].matched_n = slots[i].matched_nw[0];
+                g_bk.beacons[i].matched_w = slots[i].matched_nw[1];
+                g_bk.beacons[i].slot_id   = i;
+                g_bk.beacons[i].hidden    = false;
+            }
+            g_bk.stamp++;
+        }
+
+        /* ── 测试: 发送期望信标位置到图像板叠加显示 (低优先级, uart_write 阻塞 ~1ms) ── */
         {
             vec2i16_t proj[BEACON_COUNT];
             uint8 m = 0;
@@ -168,23 +187,6 @@ void task_vis(void) {
                 imgb_send_beacon_px(IMGB_CH_A, proj, m);
             }
         }
-
-        /* 下发 g_bk */
-        const beacon_slot_t *slots = beacon_mgr_slots();
-        extern bk_shared_t g_bk;
-        g_bk.beacon_count = BEACON_COUNT;
-        for (uint8 i = 0; i < BEACON_COUNT; i++) {
-            g_bk.beacons[i].world_n   = slots[i].world.x;
-            g_bk.beacons[i].world_w   = slots[i].world.y;
-            g_bk.beacons[i].state     = (slots[i].state == BK_LIT) ? BK_ST_LIT : BK_ST_UNVISITED;
-            g_bk.beacons[i].in_view   = slots[i].matched;
-            g_bk.beacons[i].explored  = slots[i].explored;
-            g_bk.beacons[i].matched_n = slots[i].matched_nw[0];
-            g_bk.beacons[i].matched_w = slots[i].matched_nw[1];
-            g_bk.beacons[i].slot_id   = i;
-            g_bk.beacons[i].hidden    = false;
-        }
-        g_bk.stamp++;
     }
 }
 
