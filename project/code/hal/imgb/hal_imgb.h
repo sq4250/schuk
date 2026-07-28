@@ -17,6 +17,7 @@
 #define IMG_CMD_PING   0x50
 #define IMG_CMD_START  0x51
 #define IMG_CMD_STOP   0x52
+#define IMG_CMD_BEACON 0x53  /* 期望信标像素位置 */
 
 /* 图像板 → MCU */
 #define IMG_CMD_PONG   0x60
@@ -64,3 +65,8 @@ bool imgb_poll(uint8 ch, vision_pixel_t *out);
 bool imgb_online(uint8 ch);
 void imgb_start(uint8 ch);
 void imgb_stop(uint8 ch);
+
+/* 发送期望信标像素位置到图像板叠加显示 (测试用)
+ *   proj: 绝对像素坐标数组 (int16)
+ *   n:    信标数量 (≤ IMG_MAX_CIRCLES) */
+void imgb_send_beacon_px(uint8 ch, const vec2i16_t *proj, uint8 n);

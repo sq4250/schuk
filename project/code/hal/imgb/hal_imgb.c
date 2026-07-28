@@ -154,3 +154,21 @@ bool imgb_online(uint8 ch) {
 
 void imgb_start(uint8 ch) { if (ch <= 1) send_frame(s_ch[ch].uart_ch, IMG_CMD_START, NULL, 0); }
 void imgb_stop(uint8 ch)  { if (ch <= 1) send_frame(s_ch[ch].uart_ch, IMG_CMD_STOP,  NULL, 0); }
+
+/* ═══════════════════════════════════════════════════════════════
+ *  测试: 发送期望信标像素到图像板叠加显示
+ * ═══════════════════════════════════════════════════════════════ */
+
+void imgb_send_beacon_px(uint8 ch, const vec2i16_t *proj, uint8 n) {
+    if (ch > 1 || !proj || n == 0) return;
+    if (n > IMG_MAX_CIRCLES) n = IMG_MAX_CIRCLES;
+
+    /* 打包: N × (int16 px_abs, int16 py_abs) */
+    uint8 pay[IMG_RX_BUF];
+    uint8 p = 0;
+    for (uint8 i = 0; i < n && p + 4 <= IMG_RX_BUF; i++) {
+        memcpy(&pay[p],     &proj[i].x, 2); p += 2;
+        memcpy(&pay[p],     &proj[i].y, 2); p += 2;
+    }
+    send_frame(s_ch[ch].uart_ch, IMG_CMD_BEACON, pay, p);
+}

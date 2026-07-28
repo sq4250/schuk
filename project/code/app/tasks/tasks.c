@@ -147,6 +147,28 @@ void task_vis(void) {
                           perception_get_R_c2b(IMGB_CH_A),
                           perception_get_p_cam(IMGB_CH_A));
 
+        /* ── 测试: 发送期望信标位置到图像板叠加显示 ── */
+        {
+            vec2i16_t proj[BEACON_COUNT];
+            uint8 m = 0;
+            for (uint8 i = 0; i < BEACON_COUNT && m < BEACON_COUNT; i++) {
+                const float *p = beacon_mgr_proj_px(i);
+                if (p[0] > -900.0f) {  /* 有效投影 (sentinel = -999) */
+                    float abs_px = p[0] + CAM_CX;
+                    float abs_py = p[1] + CAM_CY;
+                    if (abs_px >= 0 && abs_px < CAM_IMG_W &&
+                        abs_py >= 0 && abs_py < CAM_IMG_H) {
+                        proj[m].x = (int16)abs_px;
+                        proj[m].y = (int16)abs_py;
+                        m++;
+                    }
+                }
+            }
+            if (m > 0) {
+                imgb_send_beacon_px(IMGB_CH_A, proj, m);
+            }
+        }
+
         /* 下发 g_bk */
         const beacon_slot_t *slots = beacon_mgr_slots();
         extern bk_shared_t g_bk;
