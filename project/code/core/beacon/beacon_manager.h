@@ -62,3 +62,6 @@ void beacon_mgr_print_proj(float car_n, float car_w,
                            float v_fwd, float v_left, float h_cm,
                            float yaw_rad, const float q[4],
                            const float R_c2b[9], const float p_cam[3]);
+
+uint8        beacon_mgr_proj_count(void);
+const float *beacon_mgr_proj_px(uint8 i);    /* 返回 [px, py] 相对光心, 失败返回 [-999, -999] */
