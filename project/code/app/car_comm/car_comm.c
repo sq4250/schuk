@@ -43,6 +43,13 @@ void car_feed(uint8 byte) {
     }
     if (s_len < FRM_STATUS_SIZE) return;
 
+    /* 调试: 有 25 字节就打印前几个字节看格式 */
+    static uint8 dbg_cnt;
+    if (++dbg_cnt >= 40) { dbg_cnt = 0;
+        printf("[RAW] %02X %02X %02X %02X %02X\n",
+               s_buf[0], s_buf[1], s_buf[2], s_buf[3], s_buf[24]);
+    }
+
     if (s_buf[0] != FRM_HDR0 || s_buf[1] != FRM_HDR1) return;
     if (s_buf[2] != FRM_CMD_STATUS || s_buf[3] != FRM_STATUS_LEN) return;
 
