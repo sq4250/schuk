@@ -193,6 +193,6 @@ uint8 beacon_mgr_proj_count(void) { return s_proj_n; }
 const float *beacon_mgr_proj_px(uint8 i) {
     static float out[2];
     if (i < s_proj_n) { out[0] = s_proj_px[i]; out[1] = s_proj_py[i]; }
-    else              { out[0] = 0.0f; out[1] = 0.0f; }
+    else              { out[0] = -999.0f; out[1] = -999.0f; }
     return out;
 }
