@@ -35,6 +35,13 @@ static uint8  s_buf[FRM_STATUS_SIZE];
 static uint8  s_len;
 
 void car_feed(uint8 byte) {
+    /* 调试: 每 50 字节打印一次确认 ISR 在工作 */
+    static uint16 raw_n;
+    if (++raw_n == 1 || raw_n >= 50) {
+        if (raw_n >= 50) raw_n = 0;
+        printf("[CAR_RX] byte=%02X len=%u\n", byte, s_len);
+    }
+
     if (s_len < FRM_STATUS_SIZE) {
         s_buf[s_len++] = byte;
     } else {
@@ -43,10 +50,10 @@ void car_feed(uint8 byte) {
     }
     if (s_len < FRM_STATUS_SIZE) return;
 
-    /* 调试: 有 25 字节就打印前几个字节看格式 */
+    /* 调试: 有 25 字节就打印帧头 */
     static uint8 dbg_cnt;
-    if (++dbg_cnt >= 40) { dbg_cnt = 0;
-        printf("[RAW] %02X %02X %02X %02X %02X\n",
+    if (++dbg_cnt >= 20) { dbg_cnt = 0;
+        printf("[FRM] %02X %02X %02X %02X XOR=%02X\n",
                s_buf[0], s_buf[1], s_buf[2], s_buf[3], s_buf[24]);
     }
 
