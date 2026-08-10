@@ -35,13 +35,6 @@ static uint8  s_buf[FRM_STATUS_SIZE];
 static uint8  s_len;
 
 void car_feed(uint8 byte) {
-    /* 调试: 每 50 字节打印一次确认 ISR 在工作 */
-    static uint16 raw_n;
-    if (++raw_n == 1 || raw_n >= 50) {
-        if (raw_n >= 50) raw_n = 0;
-        printf("[CAR_RX] byte=%02X len=%u\n", byte, s_len);
-    }
-
     if (s_len < FRM_STATUS_SIZE) {
         s_buf[s_len++] = byte;
     } else {
@@ -49,13 +42,6 @@ void car_feed(uint8 byte) {
         s_buf[FRM_STATUS_SIZE - 1] = byte;
     }
     if (s_len < FRM_STATUS_SIZE) return;
-
-    /* 调试: 有 25 字节就打印帧头 */
-    static uint8 dbg_cnt;
-    if (++dbg_cnt >= 20) { dbg_cnt = 0;
-        printf("[FRM] %02X %02X %02X %02X XOR=%02X\n",
-               s_buf[0], s_buf[1], s_buf[2], s_buf[3], s_buf[24]);
-    }
 
     if (s_buf[0] != FRM_HDR0 || s_buf[1] != FRM_HDR1) return;
     if (s_buf[2] != FRM_CMD_STATUS || s_buf[3] != FRM_STATUS_LEN) return;
@@ -71,8 +57,6 @@ void car_feed(uint8 byte) {
     memcpy((void *)&s_car.world_y, &s_buf[16], 4);
     memcpy((void *)&s_car.theta,   &s_buf[20], 4);
     s_car.seq++;
-    printf("[CAR] theta=%.1fdeg x=%.0f y=%.0f\n",
-           s_car.theta * (180.0f / 3.14159265f), s_car.world_x, s_car.world_y);
 }
 
 void car_init(void) {
@@ -125,10 +109,6 @@ void car_send_cmd_wp(const uint8 *slot_ids, uint8 n) {
     uint8 x = 0;
     for (uint8 j = 0; j < 2 + n; j++) x ^= buf[2 + j];
     buf[4 + n] = x;
-
-    printf("[WP] %u lit:", (unsigned)n);
-    for (uint8 i = 0; i < n; i++) printf(" %u", (unsigned)slot_ids[i]);
-    printf("\r\n");
 
     uart_write(UART_CH_CAR, buf, (uint16)(5 + n));
 }

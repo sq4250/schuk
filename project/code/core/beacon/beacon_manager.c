@@ -72,7 +72,6 @@ void beacon_mgr_update(const vec2i16_t *circles, uint8 n,
     s_proj_n = 0;
     for (uint8 k = 0; k < BEACON_COUNT; k++) {
         s_bk[k].matched = false;
-        s_bk[k].state   = BK_UNVISITED;
         s_proj_px[k] = -999.0f;  /* 标记: 未投影 */
         s_proj_py[k] = -999.0f;
 
@@ -81,8 +80,11 @@ void beacon_mgr_update(const vec2i16_t *circles, uint8 n,
         if (!world_to_pixel(s_bk[k].world.x, s_bk[k].world.y,
                             car_n, car_w, v_fwd, v_left, h_cm,
                             yaw_rad, q,
-                            R_c2b, p_cam, &px, &py))
+                            R_c2b, p_cam, &px, &py)) {
+            s_bk[k].confirm_count = 0;
+            s_bk[k].state = BK_UNVISITED;
             continue;
+        }
 
         s_proj_px[k] = px;
         s_proj_py[k] = py;
@@ -102,9 +104,15 @@ void beacon_mgr_update(const vec2i16_t *circles, uint8 n,
             s_bk[k].matched       = true;
             s_bk[k].circle_idx    = (uint8)best_i;
             s_bk[k].match_dist_px = sqrtf(best_d2);
-            s_bk[k].state         = BK_LIT;
             s_bk[k].matched_nw[0] = s_bk[k].world.x;
             s_bk[k].matched_nw[1] = s_bk[k].world.y;
+
+            /* 连续 5 帧匹配才点亮 */
+            if (s_bk[k].confirm_count < 5) s_bk[k].confirm_count++;
+            if (s_bk[k].confirm_count >= 5) s_bk[k].state = BK_LIT;
+        } else {
+            s_bk[k].confirm_count = 0;
+            s_bk[k].state = BK_UNVISITED;
         }
     }
 

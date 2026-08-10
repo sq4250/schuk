@@ -32,6 +32,7 @@ typedef struct {
     uint8      circle_idx;      /* 匹配的检测圆序号                 */
     float      match_dist_px;   /* 匹配距离 (像素)                  */
     float      matched_nw[2];   /* 匹配圆的 world 坐标 (cm)         */
+    uint8      confirm_count;   /* 连续匹配帧数 (≥5 → BK_LIT)       */
     bool       explored;        /* 已知灭灯, 搜索排除               */
     uint8      lost_frames;     /* 连续未匹配帧数                   */
 } beacon_slot_t;

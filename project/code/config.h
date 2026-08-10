@@ -49,7 +49,7 @@
 
 /* ── 电机 PWM ── */
 #define HW_MOTOR_PWM_FREQ   50
-#define HW_MOTOR_PULSE_IDLE 500
+#define HW_MOTOR_PULSE_IDLE 00
 #define HW_MOTOR_PULSE_MAX  1000
 #define HW_MOTOR_ARM_MS     2000
 #define HW_MOTOR_CH_FR      TCPWM_CH05_P04_1
