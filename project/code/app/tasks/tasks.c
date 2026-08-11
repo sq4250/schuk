@@ -141,7 +141,7 @@ void task_vis(void) {
         beacon_mgr_update(raw.circles, (uint8)raw.circle_count,
                           g_car_n_cm, g_car_w_cm,
                           f.v_fwd_cm, f.v_left_cm,
-                          gcs_param[PID_TARGET_HEIGHT],
+                          vvel_position(),
                           attitude_get()->yaw_rad,
                           attitude_get()->q,
                           perception_get_R_c2b(IMGB_CH_A),
@@ -275,11 +275,8 @@ void task_car(void) {
         static uint8 was_wp;
 
         if (!test_active() && !cmd.patrol) {
-            static uint16 dark_ticks;
             uint8 slot_ids[6];
             uint8 n = waypoint_gen_all(slot_ids);
-            if (n == 0) { dark_ticks++; } else { dark_ticks = 0; }
-            if (dark_ticks > WP_DARK_TIMEOUT) { slot_ids[0] = 0; n = 1; dark_ticks = 0; }
             car_send_cmd_wp(slot_ids, n);
             if (!was_wp) car_send_cmd_start();
         } else if (was_wp) {
