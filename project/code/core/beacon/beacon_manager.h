@@ -18,7 +18,7 @@
  *    匹配距离: 图像像素距离
  * ═══════════════════════════════════════════════════════════════ */
 
-#define BEACON_COUNT         6     /* 场地信标总数 */
+#define BEACON_COUNT         7     /* 场地信标总数 */
 #define BEACON_MATCH_PX_GATE 15.0f /* 匹配门限 (像素) */
 
 typedef enum { BK_UNVISITED = 0, BK_LIT = 1 } bk_state_t;

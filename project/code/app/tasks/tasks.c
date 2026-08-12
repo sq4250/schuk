@@ -275,7 +275,7 @@ void task_car(void) {
         static uint8 was_wp;
 
         if (!test_active() && !cmd.patrol) {
-            uint8 slot_ids[6];
+            uint8 slot_ids[BEACON_COUNT];
             uint8 n = waypoint_gen_all(slot_ids);
             car_send_cmd_wp(slot_ids, n);
             if (!was_wp) car_send_cmd_start();

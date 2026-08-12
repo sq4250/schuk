@@ -90,13 +90,13 @@ static void  tw_psh(tsp_point_t p)  { s_tw_q[s_tw_h] = p; s_tw_h = (s_tw_h + 1) 
 static tsp_point_t tw_pop(void)     { tsp_point_t p = s_tw_q[s_tw_t]; s_tw_t = (s_tw_t + 1) & TW_M; return p; }
 static void  tw_clr(void)           { s_tw_h = s_tw_t = 0; }
 
-static const tsp_point_t s_tw_wp[BEACON_COUNT + 1] = {
+static const tsp_point_t s_tw_wp[6] = {
     { 109.0f,  11.5f },   /* BK0 */
     { 367.5f,  78.5f },   /* BK1 */
     { 440.0f, -75.5f },   /* BK2 */
     { 417.0f, -273.0f },  /* BK3 */
     { 250.0f, -239.5f },  /* BK4 */
-    {0, 0},
+    {0, 0},               /* 原点: 测试结束 */
 };
 #define TW_N (sizeof(s_tw_wp) / sizeof(s_tw_wp[0]))
 
@@ -140,8 +140,8 @@ static void test_wp_tick(void) {
     }
 
     if (s_tw_need && s_tw_n > 0) {
-            uint8 slot_ids[6];
-            for (uint8 i = 0; i < s_tw_n && i < 6; i++) slot_ids[i] = i;
+            uint8 slot_ids[BEACON_COUNT];
+            for (uint8 i = 0; i < s_tw_n && i < BEACON_COUNT; i++) slot_ids[i] = i;
             car_send_cmd_wp(slot_ids, s_tw_n); car_send_cmd_start();
         s_tw_need = false; s_tw_cool = 5;
     }
