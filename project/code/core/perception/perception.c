@@ -197,7 +197,23 @@ perception_frame_t perception_process_frame(const vision_pixel_t *raw,
         }
     }
 
-    /* ── 圆点/信标: 匹配移至 beacon_manager (world→pixel 图像空间匹配) ── */
+    /* ── circles 的 ground 位置 (像素 → ray → ground) ── */
+    f.c_count = 0;
+    if (raw->v_found && raw->circle_count > 0) {
+        uint16 nc = raw->circle_count;
+        if (nc > IMG_MAX_CIRCLES) nc = IMG_MAX_CIRCLES;
+        for (uint16 i = 0; i < nc; i++) {
+            float cpx = (float)raw->circles[i].x - CAM_CX;
+            float cpy = (float)raw->circles[i].y - CAM_CY;
+            float crx, cry;
+            pixel_to_ray_vec(cpx, cpy, &crx, &cry);
+            float cg[2];
+            ray2_to_ground(cg, L, p_lvl, crx, cry, h);
+            f.c_fwd_cm[f.c_count] = cg[0];
+            f.c_left_cm[f.c_count] = cg[1];
+            f.c_count++;
+        }
+    }
 
     /* 帧计数 */
     s_raw[0] = *raw;

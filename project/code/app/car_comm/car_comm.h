@@ -22,6 +22,9 @@ void car_send_cmd_accel(float a_n, float a_w);
 /* CMD 0x30: 下发 LIT 信标 slot_id (最多 6 个) */
 void car_send_cmd_wp(const uint8 *slot_ids, uint8 n);
 
+/* CMD 0x40: 下发多个目标相对小车的方向距离 (dist_cm[], bearing_rad[], n) */
+void car_send_cmd_rel(const float *dist_cm, const float *bearing_rad, uint8 n);
+
 /* CMD 0x31: 启动信号 */
 void car_send_cmd_start(void);
 

@@ -22,6 +22,10 @@
 #define FRM_WP_LEN      48                        /* 6路点 × 8B */
 #define FRM_WP_SIZE     (4 + FRM_WP_LEN + 1)      /* 53 */
 
+#define FRM_CMD_REL     0x40
+#define FRM_REL_MAX_N   8                         /* 最多 8 个目标 */
+#define FRM_REL_SIZE    (4 + FRM_REL_MAX_N * 8 + 1)  /* 69 */
+
 #define FRM_CMD_START   0x31
 #define FRM_START_LEN   0
 #define FRM_START_SIZE  (4 + FRM_START_LEN + 1)    /* 5 */
@@ -111,6 +115,27 @@ void car_send_cmd_wp(const uint8 *slot_ids, uint8 n) {
     buf[4 + n] = x;
 
     uart_write(UART_CH_CAR, buf, (uint16)(5 + n));
+}
+
+/* ── CMD 0x40: n 个 (dist_cm, bearing_rad 相对车航向) ── */
+void car_send_cmd_rel(const float *dist_cm, const float *bearing_rad, uint8 n) {
+    if (n > FRM_REL_MAX_N) n = FRM_REL_MAX_N;
+    uint8 buf[FRM_REL_SIZE];
+    buf[0] = FRM_HDR0;
+    buf[1] = FRM_HDR1;
+    buf[2] = FRM_CMD_REL;
+    buf[3] = n * 8;
+    for (uint8 i = 0; i < n; i++) {
+        memcpy(&buf[4 + i * 8], &dist_cm[i], sizeof(float));
+        memcpy(&buf[8 + i * 8], &bearing_rad[i], sizeof(float));
+    }
+
+    uint16 plen = 2 + n * 8;
+    uint8 x = 0;
+    for (uint16 j = 0; j < plen; j++) x ^= buf[2 + j];
+    buf[4 + n * 8] = x;
+
+    uart_write(UART_CH_CAR, buf, (uint16)(5 + n * 8));
 }
 
 /* ── CMD 0x31: 启动信号 ── */

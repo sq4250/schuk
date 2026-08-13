@@ -120,6 +120,9 @@ void task_est(void) {
  *  无帧时快速退出
  * ═══════════════════════════════════════════════════════════════ */
 
+/* rel 下发降频系数: 实际下发率 = 相机帧率 / REL_SEND_DIV (相机帧率由图像板决定, 按需调) */
+#define REL_SEND_DIV  5
+
 void task_vis(void) {
     vision_pixel_t raw;
     if (!perception_poll_ch(IMGB_CH_A, &raw)) return;
@@ -134,6 +137,24 @@ void task_vis(void) {
         }
 
         hvel_update(f.v_fwd_cm, f.v_left_cm);
+
+        /* ── circles 相对小车方向距离 → 下发多个 (可行性验证) ──
+         *   降频: 每 REL_SEND_DIV 帧下发一次, 避免 200Hz 视觉管线顶满串口 */
+        if (f.c_count > 0) {
+            static uint8 rel_div = 0;
+            if (++rel_div >= REL_SEND_DIV) {
+                rel_div = 0;
+                float dist[IMG_MAX_CIRCLES], bearing[IMG_MAX_CIRCLES];
+                float hf = -f.v_dir_fwd, hl = -f.v_dir_left;   /* 车头 = -dir */
+                for (uint8 i = 0; i < f.c_count; i++) {
+                    float dx = f.c_fwd_cm[i] - f.v_fwd_cm;
+                    float dy = f.c_left_cm[i] - f.v_left_cm;
+                    dist[i] = sqrtf(dx * dx + dy * dy);
+                    bearing[i] = atan2f(hf * dy - hl * dx, hf * dx + hl * dy);
+                }
+                car_send_cmd_rel(dist, bearing, f.c_count);
+            }
+        }
 
         /* 信标匹配:
          *   车世界(INS) + V偏移(视觉) → 飞机世界
